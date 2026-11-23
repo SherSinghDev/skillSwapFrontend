@@ -695,15 +695,17 @@ export default function LoginScreen() {
             end={{ x: 1, y: 1 }}
             style={styles.headerGradient}
           >
-            <TouchableOpacity
-              style={styles.backToHomePill}
-              onPress={() => router.replace('/')}
-              activeOpacity={0.8}
-              accessibilityLabel="Back to Home"
-            >
-              <ArrowLeft size={16} color="#FFFFFF" />
-              <Text style={styles.backToHomePillText}>Home</Text>
-            </TouchableOpacity>
+            {Platform.OS === 'web' && (
+              <TouchableOpacity
+                style={styles.backToHomePill}
+                onPress={() => router.replace('/')}
+                activeOpacity={0.8}
+                accessibilityLabel="Back to Home"
+              >
+                <ArrowLeft size={16} color="#FFFFFF" />
+                <Text style={styles.backToHomePillText}>Home</Text>
+              </TouchableOpacity>
+            )}
 
             <View style={styles.logoContainer}>
               <View style={styles.logoWrapper}>
@@ -1401,15 +1403,17 @@ export default function LoginScreen() {
               By continuing you agree to our Terms and Privacy Policy
             </Text>
 
-            <TouchableOpacity
-              onPress={() => router.replace('/')}
-              style={styles.goToHomeButton}
-              activeOpacity={0.85}
-              accessibilityLabel="Go to Homepage"
-            >
-              <Home size={16} color={Colors.light.primary} />
-              <Text style={styles.goToHomeButtonText}>Go to Homepage</Text>
-            </TouchableOpacity>
+            {Platform.OS === 'web' && (
+              <TouchableOpacity
+                onPress={() => router.replace('/')}
+                style={styles.goToHomeButton}
+                activeOpacity={0.85}
+                accessibilityLabel="Go to Homepage"
+              >
+                <Home size={16} color={Colors.light.primary} />
+                <Text style={styles.goToHomeButtonText}>Go to Homepage</Text>
+              </TouchableOpacity>
+            )}
 
             <TouchableOpacity testID="skip" onPress={async () => {
               await auth.skipLogin();
