@@ -87,7 +87,7 @@ function CardAvatar({ uri, style }: { uri: string; style: any }) {
       style={style}
       resizeMode="cover"
       onError={() => setImageError(true)}
-      {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
+      {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
     />
   );
 }
@@ -1036,7 +1036,7 @@ export default function WebHomePage() {
                       <Image
                         source={{ uri: sub.image }}
                         style={styles.subCategoryImage}
-                        {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
+                        {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
                       />
                       <View style={styles.subCategoryContent}>
                         <View style={styles.subCategoryTop}>
@@ -1156,7 +1156,7 @@ export default function WebHomePage() {
                     source={{ uri: post.coverImage }}
                     style={styles.homeBlogCover}
                     resizeMode="cover"
-                    {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
+                    {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
                   />
                   <View style={styles.homeBlogBadgeWrap}>
                     <View style={[styles.categoryBadge, { backgroundColor: '#FFFFFF' }]}>
@@ -1190,7 +1190,7 @@ export default function WebHomePage() {
                         source={{ uri: post.author.avatar }}
                         style={styles.authorAvatarSmall}
                         resizeMode="cover"
-                        {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
+                        {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
                       />
                       <Text style={styles.authorNameSmall} numberOfLines={1}>
                         {post.author.name}

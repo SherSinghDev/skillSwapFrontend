@@ -20,9 +20,9 @@ export default function Root({ children }: PropsWithChildren) {
         {/* High-priority Preconnect & DNS-Prefetch to eliminate handshake latency (Boosts LCP & Speed Index) */}
         <link rel="preconnect" href="https://api.leteski.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://api.leteski.com" />
-        <link rel="preconnect" href="https://images.unsplash.com" />
+        <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
-        <link rel="preconnect" href="https://i.pravatar.cc" />
+        <link rel="preconnect" href="https://i.pravatar.cc" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://i.pravatar.cc" />
 
         {/* Agentic Resource Discovery & LLM Discoverability */}

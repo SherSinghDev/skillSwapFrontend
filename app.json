@@ -80,8 +80,7 @@
       [
         "expo-router",
         {
-          "origin": "https://leteski.com/",
-          "asyncRoutes": true
+          "origin": "https://leteski.com/"
         }
       ],
       "expo-apple-authentication",

@@ -450,6 +450,7 @@ export default function BlogsPage() {
                   source={{ uri: featuredPost.coverImage }}
                   style={[styles.featuredCover, isDesktop && styles.featuredCoverDesktop]}
                   resizeMode="cover"
+                  {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
                 />
                 <View style={styles.featuredBody}>
                   <View style={styles.cardMetaRow}>
@@ -469,7 +470,12 @@ export default function BlogsPage() {
 
                   <View style={styles.featuredFooter}>
                     <View style={styles.authorRow}>
-                      <Image source={{ uri: featuredPost.author.avatar }} style={styles.authorAvatar} resizeMode="cover" />
+                      <Image
+                        source={{ uri: featuredPost.author.avatar }}
+                        style={styles.authorAvatar}
+                        resizeMode="cover"
+                        {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
+                      />
                       <View>
                         <Text style={styles.authorName}>{featuredPost.author.name}</Text>
                         <Text style={styles.authorRole}>{featuredPost.author.role}</Text>
@@ -524,7 +530,12 @@ export default function BlogsPage() {
                     activeOpacity={0.88}
                   >
                     <View style={styles.postCoverWrapper}>
-                      <Image source={{ uri: post.coverImage }} style={styles.postCover} resizeMode="cover" />
+                      <Image
+                        source={{ uri: post.coverImage }}
+                        style={styles.postCover}
+                        resizeMode="cover"
+                        {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
+                      />
                       <View style={styles.postCategoryBadgeWrap}>
                         <View style={[styles.categoryBadge, { backgroundColor: '#FFFFFF' }]}>
                           <Text style={[styles.categoryBadgeText, { color: post.categoryColor }]}>{post.category}</Text>
@@ -551,7 +562,12 @@ export default function BlogsPage() {
 
                       <View style={styles.postCardFooter}>
                         <View style={styles.authorRowSmall}>
-                          <Image source={{ uri: post.author.avatar }} style={styles.authorAvatarSmall} resizeMode="cover" />
+                          <Image
+                            source={{ uri: post.author.avatar }}
+                            style={styles.authorAvatarSmall}
+                            resizeMode="cover"
+                            {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
+                          />
                           <Text style={styles.authorNameSmall} numberOfLines={1}>
                             {post.author.name}
                           </Text>
