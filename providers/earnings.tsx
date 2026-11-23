@@ -98,6 +98,10 @@ export const [EarningsProvider, useEarnings] = createContextHook<EarningsContext
       const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
       if (!pathname.startsWith('/admin') && !pathname.startsWith('admin')) return;
     }
+    if (Platform.OS === 'web') {
+      const token = typeof window !== 'undefined' && window.localStorage ? window.localStorage.getItem('@skillswap/auth_token') : null;
+      if (!token) return;
+    }
     try {
       const res = await fetch(`${url}/earnings/admin/payouts`);
       if (res.ok) {

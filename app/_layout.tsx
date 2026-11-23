@@ -83,7 +83,7 @@ function RootLayoutNav() {
     const isLogin = segment0 === 'login' || currentPath === '/login' || currentPath.startsWith('/login');
     const isOnboarding = segment0 === 'onboarding' || currentPath === '/onboarding' || currentPath.startsWith('/onboarding');
     const isRootWeb = Platform.OS === 'web' && (segment0 === '' || currentPath === '/' || currentPath === '/index' || currentPath === '');
-    const publicRoutes = ['login', 'terms', 'privacy', 'about', 'contact', 'help', 'admin', 'banned', 'reset-password'];
+    const publicRoutes = ['login', 'terms', 'privacy', 'about', 'contact', 'help', 'admin', 'banned', 'reset-password', 'blogs', 'blog'];
     const isPublic = publicRoutes.includes(segment0) || isLogin || currentPath.startsWith('/admin') || isRootWeb;
 
     const isDemo = authUser?.isDemo === true || authUser?.email === 'guest@skillswap.com' || user?.isDemo === true || user?.id === '1';
@@ -114,7 +114,7 @@ function RootLayoutNav() {
       const currentPath = pathname || (typeof window !== 'undefined' ? window.location.pathname : '') || '';
       const segment0: any = segments[0] || '';
       const isRootWeb = segment0 === '' || currentPath === '/' || currentPath === '/index' || currentPath === '';
-      const publicRoutes = ['login', 'terms', 'privacy', 'about', 'contact', 'help', 'admin', 'banned', 'reset-password'];
+      const publicRoutes = ['login', 'terms', 'privacy', 'about', 'contact', 'help', 'admin', 'banned', 'reset-password', 'blogs', 'blog'];
       const isPublic = isRootWeb || publicRoutes.includes(segment0);
       if (!isPublic) {
         return (
@@ -233,6 +233,12 @@ function RootLayoutNav() {
       />
       <Stack.Screen
         name="feature-audit"
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="blogs"
         options={{
           headerShown: false,
         }}

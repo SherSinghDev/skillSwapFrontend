@@ -11,6 +11,7 @@
 
 ## Information & Policies
 - [About Us](https://leteski.com/about): Our mission, platform model, and peer-to-peer learning philosophy.
+- [Blogs & Guides](https://leteski.com/blogs): Tutorials, success stories, and expert guides on skill swapping, teaching, and credit economics.
 - [Terms of Service](https://leteski.com/terms): Guidelines, credit economy rules, and terms of service.
 - [Privacy Policy](https://leteski.com/privacy): User privacy, security practices, and data protection policy.
 - [Help & Support](https://leteski.com/help): FAQ, support contact, and dispute resolution.

@@ -13,7 +13,7 @@ export function resolveImageUrl(
   fallback?: string,
 ): string | undefined {
   if (!path || typeof path !== 'string' || path.trim() === '') {
-    return fallback || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
+    return fallback || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?fit=crop&w=150&h=150&q=80&auto=format';
   }
 
   let cleanPath = path.trim().replace(/\\/g, '/');

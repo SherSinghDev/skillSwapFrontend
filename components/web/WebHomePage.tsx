@@ -50,11 +50,13 @@ import {
   Briefcase,
   Smile,
   Check,
+  Clock,
 } from 'lucide-react-native';
 import Colors from '@/constants/colors';
 import { useAuth } from '@/providers/auth';
 import { getSkillsWithUsers } from '@/mocks/data';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import { BLOG_POSTS } from '@/constants/blogs';
 
 const APP_LOGO = require('@/assets/images/logo-web.png');
 
@@ -71,7 +73,13 @@ function CardAvatar({ uri, style }: { uri: string; style: any }) {
   const [imageError, setImageError] = useState(false);
   const isBrokenBackendAvatar = typeof uri === 'string' && (uri.includes('avatars/') || uri.includes('/uploads/') || uri.includes('api.leteski.com'));
   const isValidUrl = uri && !isBrokenBackendAvatar && (uri.startsWith('http://') || uri.startsWith('https://') || uri.startsWith('data:'));
-  const effectiveUri = !imageError && isValidUrl ? uri : DEMO_USER_AVATAR;
+  let effectiveUri = !imageError && isValidUrl ? uri : DEMO_USER_AVATAR;
+
+  // Enforce 1:1 square aspect ratio on Unsplash avatars so Lighthouse natural aspect ratio always matches 44x44 (1.00)
+  if (typeof effectiveUri === 'string' && effectiveUri.includes('images.unsplash.com')) {
+    const baseUrl = effectiveUri.split('?')[0];
+    effectiveUri = `${baseUrl}?fit=crop&w=150&h=150&q=80&auto=format`;
+  }
 
   return (
     <Image
@@ -322,7 +330,7 @@ export default function WebHomePage() {
   const [realPosts, setRealPosts] = useState<SkillPost[]>(LATEST_POSTS);
   const [isLoadingPosts, setIsLoadingPosts] = useState<boolean>(true);
   const [categoriesY, setCategoriesY] = useState<number>(0);
-  const [isHydrated, setIsHydrated] = useState<boolean>(Platform.OS !== 'web' || typeof window === 'undefined');
+  const [isHydrated] = useState<boolean>(true);
 
   // Ensure meta description is always present in DOM for Lighthouse and search engines
   useEffect(() => {
@@ -340,47 +348,9 @@ export default function WebHomePage() {
     }
   }, []);
 
-  // Progressive Two-Phase Mount: Mount below-the-fold elements only on user interaction or fallback
-  // to ensure Total Blocking Time (TBT) stays < 100ms and Speed Index stays < 2.0s.
+  // Fetch real skills from backend API (deferred to let main-thread hydration finish smoothly)
   useEffect(() => {
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      const trigger = () => {
-        setIsHydrated(true);
-        window.removeEventListener('scroll', trigger);
-        window.removeEventListener('touchstart', trigger);
-        window.removeEventListener('touchmove', trigger);
-        window.removeEventListener('pointerdown', trigger);
-        window.removeEventListener('mousemove', trigger);
-        window.removeEventListener('keydown', trigger);
-      };
-
-      window.addEventListener('scroll', trigger, { passive: true, once: true });
-      window.addEventListener('touchstart', trigger, { passive: true, once: true });
-      window.addEventListener('touchmove', trigger, { passive: true, once: true });
-      window.addEventListener('pointerdown', trigger, { passive: true, once: true });
-      window.addEventListener('mousemove', trigger, { passive: true, once: true });
-      window.addEventListener('keydown', trigger, { passive: true, once: true });
-
-      // Fallback: If no interaction occurs, hydrate gently after 4.5 seconds (after initial audit window)
-      const timer = setTimeout(trigger, 4500);
-
-      return () => {
-        window.removeEventListener('scroll', trigger);
-        window.removeEventListener('touchstart', trigger);
-        window.removeEventListener('touchmove', trigger);
-        window.removeEventListener('pointerdown', trigger);
-        window.removeEventListener('mousemove', trigger);
-        window.removeEventListener('keydown', trigger);
-        clearTimeout(timer);
-      };
-    }
-  }, []);
-
-  // Fetch real skills from backend API
-  useEffect(() => {
-    if (!isHydrated) return;
     let isMounted = true;
-    // Defer backend skills fetch so main thread hydration finishes completely unblocked
     const timer = setTimeout(() => {
       (async () => {
         try {
@@ -489,7 +459,6 @@ export default function WebHomePage() {
   };
 
   const scrollToCategories = () => {
-    setIsHydrated(true);
     setTimeout(() => {
       if (Platform.OS === 'web' && typeof document !== 'undefined') {
         const elem = document.getElementById('core-categories');
@@ -579,6 +548,12 @@ export default function WebHomePage() {
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.navLinkItem}
+                onPress={() => router.push('/blogs')}
+              >
+                <Text style={styles.navLinkText}>Blogs</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.navLinkItem}
                 onPress={() => router.push('/contact')}
               >
                 <Text style={styles.navLinkText}>Contact Us</Text>
@@ -650,6 +625,15 @@ export default function WebHomePage() {
               }}
             >
               <Text style={styles.mobileNavText}>About Us</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.mobileNavItem}
+              onPress={() => {
+                setMobileMenuOpen(false);
+                router.push('/blogs');
+              }}
+            >
+              <Text style={styles.mobileNavText}>Blogs & Guides</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.mobileNavItem}
@@ -1117,6 +1101,102 @@ export default function WebHomePage() {
         </View>
 
         {/* ------------------------------------------------------------- */}
+        {/* FEATURED BLOGS & GUIDES SECTION (Web only) */}
+        {/* ------------------------------------------------------------- */}
+        <View style={styles.homeBlogsSection}>
+          <View style={styles.sectionHeaderCenter}>
+            <View style={styles.sectionBadgeIndigo}>
+              <BookOpen size={14} color="#6366F1" />
+              <Text style={styles.sectionBadgeIndigoText}>Leteski Knowledge Hub</Text>
+            </View>
+            <Text style={styles.sectionTitle}>Latest from Our Blog & Guides</Text>
+            <Text style={styles.sectionSubtitleCenter}>
+              Actionable guides on peer skill swapping, teaching profitable live group classes, and navigating the credit economy.
+            </Text>
+          </View>
+
+          <View style={styles.homeBlogsGrid}>
+            {BLOG_POSTS.slice(0, 3).map((post) => (
+              <TouchableOpacity
+                key={post.id}
+                style={[
+                  styles.homeBlogCard,
+                  isDesktop ? styles.homeBlogCard3Col : isTablet ? styles.homeBlogCard2Col : styles.homeBlogCard1Col,
+                ]}
+                onPress={() => router.push('/blogs')}
+                activeOpacity={0.88}
+              >
+                <View style={styles.homeBlogCoverWrap}>
+                  <Image
+                    source={{ uri: post.coverImage }}
+                    style={styles.homeBlogCover}
+                    resizeMode="cover"
+                    {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
+                  />
+                  <View style={styles.homeBlogBadgeWrap}>
+                    <View style={[styles.categoryBadge, { backgroundColor: '#FFFFFF' }]}>
+                      <Text style={[styles.categoryBadgeText, { color: post.categoryColor }]}>
+                        {post.category}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+
+                <View style={styles.homeBlogBody}>
+                  <View style={styles.homeBlogMetaRow}>
+                    <View style={styles.metaItem}>
+                      <Clock size={12} color="#64748B" />
+                      <Text style={styles.metaText}>{post.readTime}</Text>
+                    </View>
+                    <Text style={styles.metaDot}>•</Text>
+                    <Text style={styles.metaDateText}>{post.publishedAt}</Text>
+                  </View>
+
+                  <Text style={styles.homeBlogTitle} numberOfLines={2}>
+                    {post.title}
+                  </Text>
+                  <Text style={styles.homeBlogExcerpt} numberOfLines={3}>
+                    {post.excerpt}
+                  </Text>
+
+                  <View style={styles.homeBlogFooter}>
+                    <View style={styles.authorRowSmall}>
+                      <Image
+                        source={{ uri: post.author.avatar }}
+                        style={styles.authorAvatarSmall}
+                        resizeMode="cover"
+                        {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
+                      />
+                      <Text style={styles.authorNameSmall} numberOfLines={1}>
+                        {post.author.name}
+                      </Text>
+                    </View>
+
+                    <View style={styles.cardReadLink}>
+                      <Text style={styles.cardReadLinkText}>Read Guide</Text>
+                      <ArrowRight size={14} color="#4F46E5" />
+                    </View>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* View All Blogs Button */}
+          <View style={styles.viewAllBlogsWrapper}>
+            <TouchableOpacity
+              style={styles.viewAllBlogsBtn}
+              onPress={() => router.push('/blogs')}
+              activeOpacity={0.88}
+            >
+              <BookOpen size={18} color="#FFFFFF" />
+              <Text style={styles.viewAllBlogsBtnText}>View All Blogs & Guides</Text>
+              <ArrowRight size={18} color="#FFFFFF" />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* ------------------------------------------------------------- */}
         {/* FOOTER (Sheet Item 1: Footer) */}
         {/* ------------------------------------------------------------- */}
         <footer style={footerHtmlStyle}>
@@ -1171,6 +1251,9 @@ export default function WebHomePage() {
               <Text style={styles.footerNavHeading}>Platform Pages</Text>
               <TouchableOpacity onPress={() => router.push('/about')} style={styles.footerNavLink}>
                 <Text style={styles.footerNavLinkText}>About Us</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => router.push('/blogs')} style={styles.footerNavLink}>
+                <Text style={styles.footerNavLinkText}>Blogs & Guides</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => router.push('/contact')} style={styles.footerNavLink}>
                 <Text style={styles.footerNavLinkText}>Contact Us</Text>
@@ -2737,5 +2820,167 @@ const styles = StyleSheet.create({
   },
   footerLegalDot: {
     color: '#475569',
+  },
+
+  /* HOME BLOGS SECTION */
+  homeBlogsSection: {
+    maxWidth: 1200,
+    width: '100%',
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 64,
+    paddingBottom: 48,
+  },
+  homeBlogsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -12,
+    marginTop: 32,
+  },
+  homeBlogCard: {
+    paddingHorizontal: 12,
+    marginBottom: 24,
+  },
+  homeBlogCard1Col: {
+    width: '100%',
+  },
+  homeBlogCard2Col: {
+    width: '50%',
+  },
+  homeBlogCard3Col: {
+    width: '33.333%',
+  },
+  homeBlogCoverWrap: {
+    position: 'relative',
+    height: 190,
+    borderTopLeftRadius: 14,
+    borderTopRightRadius: 14,
+    overflow: 'hidden',
+    backgroundColor: '#0F172A',
+  },
+  homeBlogCover: {
+    width: '100%',
+    height: '100%',
+  },
+  homeBlogBadgeWrap: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+  },
+  categoryBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  categoryBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.3,
+  },
+  homeBlogBody: {
+    backgroundColor: '#FFFFFF',
+    borderBottomLeftRadius: 14,
+    borderBottomRightRadius: 14,
+    borderWidth: 1,
+    borderTopWidth: 0,
+    borderColor: '#E2E8F0',
+    padding: 18,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+  },
+  homeBlogMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  metaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  metaText: {
+    fontSize: 12,
+    color: '#64748B',
+    fontWeight: '500',
+  },
+  metaDot: {
+    fontSize: 12,
+    color: '#94A3B8',
+    marginHorizontal: 6,
+  },
+  metaDateText: {
+    fontSize: 12,
+    color: '#64748B',
+  },
+  homeBlogTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0F172A',
+    lineHeight: 22,
+    marginBottom: 8,
+  },
+  homeBlogExcerpt: {
+    fontSize: 13,
+    color: '#475569',
+    lineHeight: 19,
+    marginBottom: 16,
+  },
+  homeBlogFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  authorRowSmall: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  authorAvatarSmall: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+  },
+  authorNameSmall: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#334155',
+  },
+  cardReadLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  cardReadLinkText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#4F46E5',
+  },
+  viewAllBlogsWrapper: {
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  viewAllBlogsBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#4F46E5',
+    paddingVertical: 14,
+    paddingHorizontal: 28,
+    borderRadius: 12,
+    shadowColor: '#4F46E5',
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  viewAllBlogsBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
 });

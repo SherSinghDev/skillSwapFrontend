@@ -6,6 +6,7 @@ Allow: /contact
 Allow: /privacy
 Allow: /terms
 Allow: /help
+Allow: /blogs
 Allow: /login
 
 # Disallow private user flows & admin
