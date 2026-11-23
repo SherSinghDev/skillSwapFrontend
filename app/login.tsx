@@ -7,7 +7,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import Colors from '@/constants/colors';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Mail, Phone, Apple, Chrome, Sparkles, Lock, User, ArrowLeft, Eye, EyeOff, KeyRound, CheckCircle2 } from 'lucide-react-native';
+import { Mail, Phone, Apple, Chrome, Sparkles, Lock, User, ArrowLeft, Eye, EyeOff, KeyRound, CheckCircle2, Home } from 'lucide-react-native';
 import { useAuth } from '@/providers/auth';
 import url from '@/constants/backurl';
 import * as Linking from 'expo-linking';
@@ -695,6 +695,16 @@ export default function LoginScreen() {
             end={{ x: 1, y: 1 }}
             style={styles.headerGradient}
           >
+            <TouchableOpacity
+              style={styles.backToHomePill}
+              onPress={() => router.replace('/')}
+              activeOpacity={0.8}
+              accessibilityLabel="Back to Home"
+            >
+              <ArrowLeft size={16} color="#FFFFFF" />
+              <Text style={styles.backToHomePillText}>Home</Text>
+            </TouchableOpacity>
+
             <View style={styles.logoContainer}>
               <View style={styles.logoWrapper}>
                 <Image source={APP_LOGO} style={styles.logo} resizeMode="contain" />
@@ -1391,6 +1401,16 @@ export default function LoginScreen() {
               By continuing you agree to our Terms and Privacy Policy
             </Text>
 
+            <TouchableOpacity
+              onPress={() => router.replace('/')}
+              style={styles.goToHomeButton}
+              activeOpacity={0.85}
+              accessibilityLabel="Go to Homepage"
+            >
+              <Home size={16} color={Colors.light.primary} />
+              <Text style={styles.goToHomeButtonText}>Go to Homepage</Text>
+            </TouchableOpacity>
+
             <TouchableOpacity testID="skip" onPress={async () => {
               await auth.skipLogin();
               router.replace('/home');
@@ -1416,10 +1436,31 @@ const createStyles = (isSmallScreen: boolean) => StyleSheet.create({
     flexGrow: 1,
   },
   headerGradient: {
+    position: 'relative',
     alignItems: 'center',
     paddingTop: isSmallScreen ? 20 : 40,
     paddingBottom: isSmallScreen ? 24 : 48,
     paddingHorizontal: isSmallScreen ? 16 : 20,
+  },
+  backToHomePill: {
+    position: 'absolute',
+    top: isSmallScreen ? 14 : 20,
+    left: isSmallScreen ? 14 : 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+    zIndex: 10,
+  },
+  backToHomePillText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600' as const,
   },
   logoContainer: {
     position: 'relative',
@@ -1753,5 +1794,24 @@ const createStyles = (isSmallScreen: boolean) => StyleSheet.create({
     color: '#065F46',
     fontWeight: '600' as const,
     fontSize: isSmallScreen ? 12 : 14,
+  },
+  goToHomeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: 12,
+    backgroundColor: '#EEF2FF',
+    borderWidth: 1,
+    borderColor: '#C7D2FE',
+    marginTop: 14,
+    alignSelf: 'center',
+  },
+  goToHomeButtonText: {
+    color: Colors.light.primary,
+    fontSize: isSmallScreen ? 13 : 14,
+    fontWeight: '600' as const,
   },
 });
