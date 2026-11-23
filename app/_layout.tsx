@@ -191,6 +191,12 @@ function RootLayoutNav() {
         }}
       />
       <Stack.Screen
+        name="admin/blogs"
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
         name="profile/[id]"
         options={{
           headerShown: false,

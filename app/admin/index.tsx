@@ -28,6 +28,7 @@ import {
   ShieldX,
   Award,
   Coins,
+  BookOpen,
 } from 'lucide-react-native';
 import { useAdmin } from '../../providers/admin';
 import { useEarnings } from '@/providers/earnings';
@@ -155,6 +156,14 @@ export default function AdminDashboard() {
       color: '#F97316',
       bg: '#FFF7ED',
       route: '/admin/classes',
+    },
+    {
+      title: 'Blog Management',
+      subtitle: 'Create, edit & upload articles to website',
+      icon: BookOpen,
+      color: '#4F46E5',
+      bg: '#EEF2FF',
+      route: '/admin/blogs',
     },
     {
       title: 'User Reports',

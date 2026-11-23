@@ -56,7 +56,7 @@ import Colors from '@/constants/colors';
 import { useAuth } from '@/providers/auth';
 import { getSkillsWithUsers } from '@/mocks/data';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
-import { BLOG_POSTS } from '@/constants/blogs';
+import { BLOG_POSTS, BlogPost, getPersistedBlogs } from '@/constants/blogs';
 
 const APP_LOGO = require('@/assets/images/logo-web.png');
 
@@ -328,9 +328,34 @@ export default function WebHomePage() {
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('All');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [realPosts, setRealPosts] = useState<SkillPost[]>(LATEST_POSTS);
+  const [homeBlogs, setHomeBlogs] = useState<BlogPost[]>(BLOG_POSTS);
   const [isLoadingPosts, setIsLoadingPosts] = useState<boolean>(true);
   const [categoriesY, setCategoriesY] = useState<number>(0);
   const [isHydrated] = useState<boolean>(true);
+
+  // Sync blogs from local/admin storage
+  useEffect(() => {
+    let isMounted = true;
+    const fetchBlogs = async () => {
+      try {
+        const stored = await getPersistedBlogs();
+        if (isMounted && stored && stored.length > 0) {
+          setHomeBlogs(stored);
+        }
+      } catch (e) {}
+    };
+    fetchBlogs();
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.addEventListener('leteski:blogs-updated', fetchBlogs);
+      return () => {
+        isMounted = false;
+        window.removeEventListener('leteski:blogs-updated', fetchBlogs);
+      };
+    }
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Ensure meta description is always present in DOM for Lighthouse and search engines
   useEffect(() => {
@@ -1116,7 +1141,7 @@ export default function WebHomePage() {
           </View>
 
           <View style={styles.homeBlogsGrid}>
-            {BLOG_POSTS.slice(0, 3).map((post) => (
+            {homeBlogs.slice(0, 3).map((post) => (
               <TouchableOpacity
                 key={post.id}
                 style={[

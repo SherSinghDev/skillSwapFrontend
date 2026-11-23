@@ -1,3 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+export const ADMIN_BLOGS_STORAGE_KEY = '@skillswap/admin_blogs';
+
 export interface BlogPost {
   id: string;
   slug: string;
@@ -283,4 +287,30 @@ export function getBlogPostBySlug(slug: string): BlogPost | undefined {
 
 export function getFeaturedBlogs(): BlogPost[] {
   return BLOG_POSTS.filter((p) => p.featured);
+}
+
+export async function getPersistedBlogs(): Promise<BlogPost[]> {
+  try {
+    const raw = await AsyncStorage.getItem(ADMIN_BLOGS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch (e) {
+    console.warn('[Blogs] Failed to read stored blogs:', e);
+  }
+  return BLOG_POSTS;
+}
+
+export async function savePersistedBlogs(blogs: BlogPost[]): Promise<void> {
+  try {
+    await AsyncStorage.setItem(ADMIN_BLOGS_STORAGE_KEY, JSON.stringify(blogs));
+    if (typeof window !== 'undefined' && window.dispatchEvent) {
+      window.dispatchEvent(new Event('leteski:blogs-updated'));
+    }
+  } catch (e) {
+    console.error('[Blogs] Failed to save blogs:', e);
+  }
 }

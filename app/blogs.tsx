@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
   Text,
@@ -35,7 +35,7 @@ import {
   Youtube,
   Linkedin,
 } from 'lucide-react-native';
-import { BLOG_POSTS, BLOG_CATEGORIES, BlogPost } from '@/constants/blogs';
+import { BLOG_POSTS, BLOG_CATEGORIES, BlogPost, getPersistedBlogs } from '@/constants/blogs';
 import { useAuth } from '@/providers/auth';
 
 const APP_LOGO = require('@/assets/images/logo-web.png');
@@ -74,11 +74,35 @@ export default function BlogsPage() {
   const isTablet = width >= 768 && width < 1024;
   const isMobile = width < 768;
 
+  const [blogList, setBlogList] = useState<BlogPost[]>(BLOG_POSTS);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeArticle, setActiveArticle] = useState<BlogPost | null>(null);
   const [copySuccess, setCopySuccess] = useState(false);
+
+  // Sync with persisted / admin-uploaded blogs
+  useEffect(() => {
+    let isMounted = true;
+    const fetchPersisted = async () => {
+      const stored = await getPersistedBlogs();
+      if (isMounted && stored && stored.length > 0) {
+        setBlogList(stored);
+      }
+    };
+    fetchPersisted();
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.addEventListener('leteski:blogs-updated', fetchPersisted);
+      return () => {
+        isMounted = false;
+        window.removeEventListener('leteski:blogs-updated', fetchPersisted);
+      };
+    }
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const handleLoginPress = () => {
     router.push('/login');
@@ -94,7 +118,7 @@ export default function BlogsPage() {
 
   // Filter blog posts by search query and category
   const filteredPosts = useMemo(() => {
-    return BLOG_POSTS.filter((post) => {
+    return blogList.filter((post) => {
       if (selectedCategory !== 'All' && post.category !== selectedCategory) {
         return false;
       }
@@ -107,11 +131,11 @@ export default function BlogsPage() {
         post.tags.some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [searchQuery, selectedCategory]);
+  }, [blogList, searchQuery, selectedCategory]);
 
   const featuredPost = useMemo(() => {
-    return BLOG_POSTS.find((p) => p.featured) || BLOG_POSTS[0];
-  }, []);
+    return blogList.find((p) => p.featured) || blogList[0];
+  }, [blogList]);
 
   const handleShare = (post: BlogPost) => {
     if (typeof window !== 'undefined' && window.navigator && window.navigator.clipboard) {
