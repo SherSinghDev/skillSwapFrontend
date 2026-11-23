@@ -33,7 +33,7 @@ import {
 import { BLOG_POSTS, BLOG_CATEGORIES, BlogPost } from '@/constants/blogs';
 import { useAuth } from '@/providers/auth';
 
-const APP_LOGO = require('@/assets/images/logo.png');
+const APP_LOGO = require('@/assets/images/logo-web.png');
 
 export default function BlogsPage() {
   const router = useRouter();
