@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeTopInset } from '@/lib/safeArea';
 import Colors from '@/constants/colors';
 import { categories as defaultCategories } from '@/mocks/data';
-import { useClasses } from '@/providers/classes';
+import { useClasses, getNextClassSessionDate } from '@/providers/classes';
 import { useCurrentUser } from '@/providers/current-user';
 import { useSafety } from '@/providers/safety';
 import type { ClassWithTeacher } from '@/types';
@@ -27,6 +27,11 @@ function ClassCardItem({ item, router, isEnrolledUser, cardWidth, numColumns, is
   const isCancelled = item.status === 'cancelled';
   const isCompleted = item.status === 'completed';
   const isRecurring = item.sessionType && item.sessionType !== 'single';
+
+  const nextSession = useMemo(() => getNextClassSessionDate(item), [item]);
+  const diffMs = nextSession ? nextSession.getTime() - Date.now() : -1;
+  const isStartingSoon = isEnrolledUser && !isCancelled && !isCompleted && diffMs > 0 && diffMs <= 5 * 60 * 1000;
+  const minutesRemaining = isStartingSoon ? Math.max(1, Math.ceil(diffMs / 60000)) : 0;
 
   const [coverUrl, setCoverUrl] = useState(() => resolveImageUrl(item.coverImageUrl, DEFAULT_COVER) || DEFAULT_COVER);
   const [avatarUrl, setAvatarUrl] = useState(() => resolveImageUrl(item.teacher.avatarUrl, DEFAULT_AVATAR) || DEFAULT_AVATAR);
@@ -83,6 +88,8 @@ function ClassCardItem({ item, router, isEnrolledUser, cardWidth, numColumns, is
                 <View style={s.statusCompletedPill}><Text style={s.statusCompletedText}>Completed</Text></View>
               ) : item.isLive ? (
                 <View style={s.statusLivePill}><Text style={s.statusLiveText}>🔴 Live</Text></View>
+              ) : isStartingSoon ? (
+                <View style={s.statusStartingSoonPill}><Text style={s.statusStartingSoonText}>⏰ Starts in {minutesRemaining}m</Text></View>
               ) : (
                 <View style={s.statusOpenPill}><Text style={s.statusOpenText}>Open</Text></View>
               )}
@@ -157,14 +164,14 @@ function ClassCardItem({ item, router, isEnrolledUser, cardWidth, numColumns, is
               )}
             </View>
 
-            {Boolean(item.isLive) && !isCancelled && !isCompleted && isEnrolledUser && (
+            {Boolean(item.isLive || isStartingSoon) && !isCancelled && !isCompleted && isEnrolledUser && (
               <TouchableOpacity
-                style={s.joinCardBtn}
-                onPress={() => router.push(`/class/call/${item.id}` as any)}
+                style={[s.joinCardBtn, isStartingSoon && !item.isLive && { backgroundColor: '#DC2626' }]}
+                onPress={() => item.isLive ? router.push(`/class/call/${item.id}` as any) : router.push(`/class/${item.id}` as any)}
                 activeOpacity={0.8}
               >
-                <Video size={12} color="#FFFFFF" />
-                <Text style={s.joinCardBtnText}>Join</Text>
+                {item.isLive ? <Video size={12} color="#FFFFFF" /> : <Clock size={12} color="#FFFFFF" />}
+                <Text style={s.joinCardBtnText}>{item.isLive ? 'Join' : 'Ready'}</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -244,6 +251,20 @@ export default function ClassesScreen() {
       all: valid.length,
     };
   }, [allClasses]);
+
+  const startingSoonClasses = useMemo(() => {
+    if (!currentUser?.id) return [];
+    const now = Date.now();
+    return allClasses.filter(cls => {
+      if (cls.status === 'cancelled' || cls.status === 'completed') return false;
+      const enrolled = isEnrolled(cls.id, currentUser.id);
+      if (!enrolled) return false;
+      const sessionDate = getNextClassSessionDate(cls, now);
+      if (!sessionDate) return false;
+      const diffMs = sessionDate.getTime() - now;
+      return diffMs > 0 && diffMs <= 5 * 60 * 1000;
+    });
+  }, [allClasses, currentUser?.id, isEnrolled]);
 
   const filteredClasses = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -417,6 +438,30 @@ export default function ClassesScreen() {
           </TouchableOpacity>
         </ScrollView>
       </View>
+
+      {/* Active Starting Soon Banner for Enrolled Classes */}
+      {startingSoonClasses.length > 0 && (
+        <View style={[s.startingSoonBanner, isSmallScreen && s.startingSoonBannerMobile]}>
+          <View style={s.startingSoonHeader}>
+            <View style={s.startingSoonIconWrap}>
+              <Clock size={16} color="#DC2626" />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={s.startingSoonTitle}>⏰ Class Starting in 5 Minutes!</Text>
+              <Text style={s.startingSoonSubtitle} numberOfLines={1}>
+                "{startingSoonClasses[0].title}" begins soon. Please get ready!
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={s.startingSoonBtn}
+              onPress={() => router.push(`/class/${startingSoonClasses[0].id}` as any)}
+              activeOpacity={0.8}
+            >
+              <Text style={s.startingSoonBtnText}>Open Class</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
 
       <View style={[s.resultsHeader, isSmallScreen && s.resultsHeaderMobile]}>
         <Text style={[s.resultsText, isSmallScreen && s.resultsTextMobile]}>
@@ -596,6 +641,55 @@ const s = StyleSheet.create({
     color: Colors.light.error,
   },
   resultsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 12 },
+  startingSoonBanner: {
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 14,
+    padding: 12,
+    marginHorizontal: 20,
+    marginTop: 10,
+    marginBottom: 6,
+  },
+  startingSoonBannerMobile: {
+    marginHorizontal: 16,
+    padding: 10,
+    borderRadius: 12,
+  },
+  startingSoonHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  startingSoonIconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#FEE2E2',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  startingSoonTitle: {
+    fontSize: 13,
+    fontWeight: '700' as const,
+    color: '#991B1B',
+  },
+  startingSoonSubtitle: {
+    fontSize: 11.5,
+    color: '#7F1D1D',
+    marginTop: 1,
+  },
+  startingSoonBtn: {
+    backgroundColor: '#DC2626',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  startingSoonBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700' as const,
+  },
   resultsText: { fontSize: 14, fontWeight: '600' as const, color: Colors.light.textSecondary },
   myClassesLink: { fontSize: 14, fontWeight: '700' as const, color: Colors.light.primary },
   listContent: { paddingHorizontal: 20, paddingBottom: 100, maxWidth: 1280, width: '100%', alignSelf: 'center' },
@@ -625,6 +719,8 @@ const s = StyleSheet.create({
   levelText: { fontSize: 10, fontWeight: '700' as const, color: Colors.light.primary },
   statusLivePill: { backgroundColor: 'rgba(239,68,68,0.12)', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 },
   statusLiveText: { fontSize: 10, fontWeight: '700' as const, color: '#EF4444' },
+  statusStartingSoonPill: { backgroundColor: '#FEE2E2', borderWidth: 1, borderColor: '#FCA5A5', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 },
+  statusStartingSoonText: { fontSize: 10, fontWeight: '700' as const, color: '#B91C1C' },
   statusCancelledPill: { backgroundColor: 'rgba(239,68,68,0.12)', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 },
   statusCancelledText: { fontSize: 10, fontWeight: '700' as const, color: Colors.light.error },
   statusCompletedPill: { backgroundColor: 'rgba(139,92,246,0.12)', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 6 },

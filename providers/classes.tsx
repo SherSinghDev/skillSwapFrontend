@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform } from 'react-native';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { Platform, Vibration } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import createContextHook from '@nkzw/create-context-hook';
+import { useRouter } from 'expo-router';
 import { mockUsers, mockClasses, mockEnrollments } from '../mocks/data';
 import type { GroupClass, ClassEnrollment, ClassWithTeacher, ClassStatus, ClassSessionType, ClassBillingCycle, SkillCategory, SkillLevel } from '../types';
 import { useCurrentUser } from './current-user';
@@ -9,6 +10,7 @@ import { useEarnings } from './earnings';
 import { useNotifications } from './notifications';
 import { useSafety } from './safety';
 import { useSocket } from './socket';
+import { useAlert } from './alert';
 import { getClassEnrollmentCost, getClassTeacherEarnings } from '../lib/payments';
 import { logCoursePurchase } from '@/lib/analytics';
 import url from '@/constants/backurl';
@@ -52,6 +54,67 @@ function computeSessionCount(
   return count || 1;
 }
 
+/**
+ * Calculates the exact upcoming session date for a class (single, daily, or weekly).
+ */
+export function getNextClassSessionDate(cls: GroupClass, nowMs: number = Date.now()): Date | null {
+  if (!cls || cls.status === 'cancelled' || cls.status === 'completed' || !cls.startISO) {
+    return null;
+  }
+  const startDate = new Date(cls.startISO);
+  if (isNaN(startDate.getTime())) return null;
+
+  // Single session or unspecified
+  if (!cls.sessionType || cls.sessionType === 'single') {
+    return startDate;
+  }
+
+  const startHour = startDate.getHours();
+  const startMinute = startDate.getMinutes();
+  const startSecond = startDate.getSeconds();
+
+  const endDate = cls.endISO ? new Date(cls.endISO) : null;
+  const nowDate = new Date(nowMs);
+
+  // Daily recurring
+  if (cls.sessionType === 'daily') {
+    const todaySession = new Date(nowDate);
+    todaySession.setHours(startHour, startMinute, startSecond, 0);
+
+    if (todaySession.getTime() - nowMs > -60000) {
+      if (!endDate || todaySession.getTime() <= endDate.getTime() + 86400000) {
+        return todaySession;
+      }
+    }
+    const tomorrowSession = new Date(todaySession.getTime() + 86400000);
+    if (!endDate || tomorrowSession.getTime() <= endDate.getTime() + 86400000) {
+      return tomorrowSession;
+    }
+    return null;
+  }
+
+  // Weekly recurring
+  if (cls.sessionType === 'weekly') {
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const activeDays = (cls.scheduleDays && cls.scheduleDays.length > 0) ? cls.scheduleDays : [dayNames[startDate.getDay()]];
+
+    for (let dayOffset = 0; dayOffset <= 7; dayOffset++) {
+      const candidate = new Date(nowDate.getTime() + dayOffset * 86400000);
+      const dayName = dayNames[candidate.getDay()];
+      if (activeDays.includes(dayName)) {
+        candidate.setHours(startHour, startMinute, startSecond, 0);
+        if (candidate.getTime() - nowMs > -60000) {
+          if (!endDate || candidate.getTime() <= endDate.getTime() + 86400000) {
+            return candidate;
+          }
+        }
+      }
+    }
+  }
+
+  return startDate;
+}
+
 interface ClassesContextValue {
   classes: GroupClass[];
   enrollments: ClassEnrollment[];
@@ -69,12 +132,15 @@ interface ClassesContextValue {
   completeClass: (classId: string) => void;
   cancelClass: (classId: string) => void;
   refreshClasses: () => Promise<void>;
+  getNextSessionDate: (cls: GroupClass) => Date | null;
 }
 
 const generateId = (prefix: string): string =>
   `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 export const [ClassesProvider, useClasses] = createContextHook<ClassesContextValue>(() => {
+  const router = useRouter();
+  const { showAlert } = useAlert();
   const { currentUser, allUsers, spendCredits, earnCredits, loadUser } = useCurrentUser();
   const { awardPoints, refreshUserEarnings } = useEarnings();
   const { addNotification } = useNotifications();
@@ -82,6 +148,7 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
 
   const [classes, setClasses] = useState<GroupClass[]>(() => mockClasses.map(c => ({ ...c })));
   const [enrollments, setEnrollments] = useState<ClassEnrollment[]>(() => mockEnrollments.map(e => ({ ...e })));
+  const alertedClassRemindersRef = useRef<Set<string>>(new Set<string>());
 
   // Fetch classes and enrollments from backend API
   const fetchClassesFromBackend = useCallback(async () => {
@@ -210,6 +277,102 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
     const interval = setInterval(checkMonthlyClasses, 60000);
     return () => clearInterval(interval);
   }, [enrollments, classes, currentUser, socket, spendCredits]);
+
+  // Automated 5-minute reminder check for enrolled students across all classes
+  useEffect(() => {
+    if (!currentUser?.id || currentUser?.id === '1' || (currentUser as any).isDemo) return;
+
+    const checkClassReminders = async () => {
+      const now = Date.now();
+      const studentId = String(currentUser.id || (currentUser as any)._id);
+
+      for (const enr of enrollments) {
+        if (String(enr.studentId) !== studentId || enr.status !== 'enrolled') continue;
+
+        const cls = classes.find(c => String(c.id) === String(enr.classId) || String((c as any)._id) === String(enr.classId));
+        if (!cls || cls.status === 'cancelled' || cls.status === 'completed' || !cls.startISO) continue;
+
+        const sessionDate = getNextClassSessionDate(cls, now);
+        if (!sessionDate) continue;
+
+        const sessionTime = sessionDate.getTime();
+        const diffMs = sessionTime - now;
+
+        // Trigger when class starts within 5 minutes (0 < diffMs <= 300,000 ms)
+        if (diffMs > 0 && diffMs <= 5 * 60 * 1000) {
+          const sessionDateStr = sessionDate.toISOString().slice(0, 16);
+          const alertKey = `@skillswap_class_reminder_5m_${cls.id}_${sessionDateStr}_${studentId}`;
+
+          if (alertedClassRemindersRef.current.has(alertKey)) continue;
+          alertedClassRemindersRef.current.add(alertKey);
+
+          try {
+            const stored = await AsyncStorage.getItem(alertKey);
+            if (stored) continue;
+            await AsyncStorage.setItem(alertKey, 'true');
+          } catch {}
+
+          const formattedTime = sessionDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+          const minutesRemaining = Math.max(1, Math.ceil(diffMs / 60000));
+          const teacher = allUsers.find(u => String(u.id) === String(cls.teacherId)) || (cls as any).teacher;
+          const teacherName = teacher?.name || 'your teacher';
+
+          // 1. Notification in tab & Push Notification
+          addNotification({
+            category: 'class',
+            title: `⏰ Class Starts in ${minutesRemaining} Minute${minutesRemaining === 1 ? '' : 's'}!`,
+            body: `"${cls.title}" begins at ${formattedTime} with ${teacherName}. Get your notes ready and be prepared to join!`,
+            metadata: {
+              classId: cls.id,
+              type: 'class-video-call',
+              isClass: true,
+              isSocketEvent: true,
+              startsAt: sessionDate.toISOString(),
+            },
+            skipPopup: false,
+            eventKey: alertKey,
+          });
+
+          // 2. Device Vibration on Mobile
+          if (Platform.OS !== 'web') {
+            try {
+              Vibration.vibrate([0, 500, 200, 500]);
+            } catch {}
+          }
+
+          // 3. Interactive Pop Up Alert Dialog
+          showAlert(
+            `⏰ Class Starts in ${minutesRemaining} Min!`,
+            `Your enrolled class "${cls.title}" begins at ${formattedTime}${teacherName ? ` (hosted by ${teacherName})` : ''}.\n\nPlease get ready to join!`,
+            [
+              {
+                text: 'Dismiss',
+                style: 'cancel',
+              },
+              {
+                text: 'Open Class',
+                style: 'default',
+                onPress: () => {
+                  router.push(`/class/${cls.id}` as any);
+                },
+              },
+              ...(cls.isLive || cls.hasStarted ? [{
+                text: 'Join Live Call',
+                style: 'default' as const,
+                onPress: () => {
+                  router.push(`/call/${cls.id}?mode=video` as any);
+                },
+              }] : []),
+            ]
+          );
+        }
+      }
+    };
+
+    checkClassReminders();
+    const interval = setInterval(checkClassReminders, 15000);
+    return () => clearInterval(interval);
+  }, [enrollments, classes, currentUser, allUsers, addNotification, showAlert, router]);
 
   const activeEnrollments = useCallback(
     (classId: string) => enrollments.filter(e => e.classId === classId && e.status === 'enrolled'),
@@ -584,6 +747,7 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
     completeClass,
     cancelClass,
     refreshClasses: fetchClassesFromBackend,
+    getNextSessionDate: getNextClassSessionDate,
   }), [
     classes, enrollments, openClasses, getClassesWithTeachers, getClassById,
     getMyTeachingClasses, getClassesByTeacher, getMyEnrolledClasses, getEnrollmentsForClass, isEnrolled,
