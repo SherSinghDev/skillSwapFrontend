@@ -375,75 +375,86 @@ export default function WebHomePage() {
     }
   }, []);
 
-  // Fetch real skills from backend API (deferred to let main-thread hydration finish smoothly)
+  // Fetch real skills from backend API (deferred to idle time so main-thread TBT stays minimal)
   useEffect(() => {
     let isMounted = true;
-    const timer = setTimeout(() => {
-      (async () => {
-        try {
-          const skills = await getSkillsWithUsers();
-          if (skills && Array.isArray(skills) && skills.length > 0 && isMounted) {
-            const mapped: SkillPost[] = skills.map((s, idx) => {
-              const author = s.user || ({} as any);
-              const authorName = author.name || 'Community Member';
-              const authorRole =
-                author.teacherProfile?.qualifications?.[0] ||
-                author.bio?.slice(0, 45) ||
-                s.category ||
-                'Skill Tutor';
-              const rawAvatar = author.avatarUrl;
-              const isBrokenBackendAvatar = typeof rawAvatar === 'string' && (rawAvatar.includes('avatars/') || rawAvatar.includes('/uploads/') || rawAvatar.includes('api.leteski.com'));
-              const avatar = (!rawAvatar || isBrokenBackendAvatar)
-                ? `https://i.pravatar.cc/150?img=${(idx % 30) + 1}`
-                : (resolveImageUrl(rawAvatar, `https://i.pravatar.cc/150?img=${(idx % 30) + 1}`) || `https://i.pravatar.cc/150?img=${(idx % 30) + 1}`);
-              const offering = s.title || 'Skill Coaching';
-              const offeringCategory = s.category || 'Tech';
-              const wants =
-                Array.isArray(author.skillsWanted) && author.skillsWanted.length > 0
-                  ? author.skillsWanted.join(', ')
-                  : 'Open to skill exchanges';
-              const wantsCategory = s.subCategory || s.subcategory || 'Exchange';
-              const level = s.level || 'All Levels';
-              const rating = Number(author.rating) || 4.9;
-              const reviewsCount = Number(author.totalSwaps) || (idx * 3 + 14);
-              const tag = s.promoted
-                ? 'Featured'
-                : author.isVerified
-                ? 'Verified'
-                : idx % 2 === 0
-                ? 'Trending'
-                : 'Popular';
+    let timerId: any = null;
 
-              return {
-                id: String(s.id || s._id || `skill-${idx}`),
-                authorName,
-                authorRole,
-                avatar,
-                offering,
-                offeringCategory,
-                wants,
-                wantsCategory,
-                level,
-                rating,
-                reviewsCount,
-                timeAgo: 'Live Now',
-                tag,
-              };
-            });
-            setRealPosts(mapped);
-          }
-        } catch (err) {
-          console.warn('[WebHomePage] Failed fetching live skills from backend:', err);
-        } finally {
-          if (isMounted) setIsLoadingPosts(false);
+    const fetchSkills = async () => {
+      try {
+        const skills = await getSkillsWithUsers();
+        if (skills && Array.isArray(skills) && skills.length > 0 && isMounted) {
+          const mapped: SkillPost[] = skills.map((s, idx) => {
+            const author = s.user || ({} as any);
+            const authorName = author.name || 'Community Member';
+            const authorRole =
+              author.teacherProfile?.qualifications?.[0] ||
+              author.bio?.slice(0, 45) ||
+              s.category ||
+              'Skill Tutor';
+            const rawAvatar = author.avatarUrl;
+            const isBrokenBackendAvatar = typeof rawAvatar === 'string' && (rawAvatar.includes('avatars/') || rawAvatar.includes('/uploads/') || rawAvatar.includes('api.leteski.com'));
+            const avatar = (!rawAvatar || isBrokenBackendAvatar)
+              ? `https://i.pravatar.cc/150?img=${(idx % 30) + 1}`
+              : (resolveImageUrl(rawAvatar, `https://i.pravatar.cc/150?img=${(idx % 30) + 1}`) || `https://i.pravatar.cc/150?img=${(idx % 30) + 1}`);
+            const offering = s.title || 'Skill Coaching';
+            const offeringCategory = s.category || 'Tech';
+            const wants =
+              Array.isArray(author.skillsWanted) && author.skillsWanted.length > 0
+                ? author.skillsWanted.join(', ')
+                : 'Open to skill exchanges';
+            const wantsCategory = s.subCategory || s.subcategory || 'Exchange';
+            const level = s.level || 'All Levels';
+            const rating = Number(author.rating) || 4.9;
+            const reviewsCount = Number(author.totalSwaps) || (idx * 3 + 14);
+            const tag = s.promoted
+              ? 'Featured'
+              : author.isVerified
+              ? 'Verified'
+              : idx % 2 === 0
+              ? 'Trending'
+              : 'Popular';
+
+            return {
+              id: String(s.id || s._id || `skill-${idx}`),
+              authorName,
+              authorRole,
+              avatar,
+              offering,
+              offeringCategory,
+              wants,
+              wantsCategory,
+              level,
+              rating,
+              reviewsCount,
+              timeAgo: 'Live Now',
+              tag,
+            };
+          });
+          setRealPosts(mapped);
         }
-      })();
-    }, 1200);
-
-    return () => {
-      isMounted = false;
-      clearTimeout(timer);
+      } catch (err) {
+        console.warn('[WebHomePage] Failed fetching live skills from backend:', err);
+      } finally {
+        if (isMounted) setIsLoadingPosts(false);
+      }
     };
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      timerId = (window as any).requestIdleCallback(fetchSkills, { timeout: 4500 });
+      return () => {
+        isMounted = false;
+        if (timerId && typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+          (window as any).cancelIdleCallback(timerId);
+        }
+      };
+    } else {
+      timerId = setTimeout(fetchSkills, 4500);
+      return () => {
+        isMounted = false;
+        clearTimeout(timerId);
+      };
+    }
   }, []);
 
   const scrollRef = useRef<ScrollView>(null);
@@ -1825,12 +1836,24 @@ const styles = StyleSheet.create({
     marginHorizontal: 'auto',
     paddingHorizontal: 20,
     paddingVertical: 48,
+    ...Platform.select({
+      web: {
+        contentVisibility: 'auto',
+        containIntrinsicSize: '1px 700px',
+      } as any,
+    }),
   },
   sectionContainerGray: {
     backgroundColor: '#F1F5F9',
     width: '100%',
     paddingHorizontal: 20,
     paddingVertical: 48,
+    ...Platform.select({
+      web: {
+        contentVisibility: 'auto',
+        containIntrinsicSize: '1px 700px',
+      } as any,
+    }),
   },
   sectionContainerDark: {
     backgroundColor: '#0F172A',
@@ -1925,6 +1948,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 48,
     paddingBottom: 24,
+    ...Platform.select({
+      web: {
+        contentVisibility: 'auto',
+        containIntrinsicSize: '1px 600px',
+      } as any,
+    }),
   },
   featuresGrid: {
     display: 'grid' as any,
@@ -2297,7 +2326,7 @@ const styles = StyleSheet.create({
   },
   subCategoryImage: {
     width: '100%',
-    height: 140,
+    aspectRatio: 370 / 140,
     backgroundColor: '#334155',
     resizeMode: 'cover',
   },
@@ -2889,7 +2918,8 @@ const styles = StyleSheet.create({
   },
   homeBlogCoverWrap: {
     position: 'relative',
-    height: 190,
+    width: '100%',
+    aspectRatio: 16 / 9,
     borderTopLeftRadius: 14,
     borderTopRightRadius: 14,
     overflow: 'hidden',
@@ -2898,6 +2928,7 @@ const styles = StyleSheet.create({
   homeBlogCover: {
     width: '100%',
     height: '100%',
+    aspectRatio: 16 / 9,
   },
   homeBlogBadgeWrap: {
     position: 'absolute',

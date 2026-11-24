@@ -1367,7 +1367,8 @@ const styles = StyleSheet.create({
   },
   postCoverWrapper: {
     position: 'relative',
-    height: 200,
+    width: '100%',
+    aspectRatio: 16 / 9,
     borderTopLeftRadius: 14,
     borderTopRightRadius: 14,
     overflow: 'hidden',
@@ -1375,6 +1376,7 @@ const styles = StyleSheet.create({
   postCover: {
     width: '100%',
     height: '100%',
+    aspectRatio: 16 / 9,
   },
   postCategoryBadgeWrap: {
     position: 'absolute',
