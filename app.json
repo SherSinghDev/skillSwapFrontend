@@ -54,7 +54,7 @@
     },
     "web": {
       "bundler": "metro",
-      "output": "single",
+      "output": "static",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -80,7 +80,10 @@
       [
         "expo-router",
         {
-          "origin": "https://leteski.com/"
+          "origin": "https://leteski.com/",
+          "asyncRoutes": {
+            "web": true
+          }
         }
       ],
       "expo-apple-authentication",
