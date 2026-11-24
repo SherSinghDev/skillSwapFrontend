@@ -25,6 +25,9 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="preconnect" href="https://i.pravatar.cc" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://i.pravatar.cc" />
 
+        {/* Instant Logo Preload for zero render delay on homepage and login */}
+        <link rel="preload" as="image" href="/logo-web.png" fetchPriority="high" />
+
         {/* Agentic Resource Discovery & LLM Discoverability */}
         <link rel="ard" href="/.well-known/ard.json" />
         <link rel="alternate" type="text/markdown" href="/llms.txt" />
@@ -53,6 +56,10 @@ export default function Root({ children }: PropsWithChildren) {
               .cv-auto {
                 content-visibility: auto;
                 contain-intrinsic-size: 1px 700px;
+              }
+              img {
+                image-rendering: -webkit-optimize-contrast;
+                content-visibility: auto;
               }
             `,
           }}

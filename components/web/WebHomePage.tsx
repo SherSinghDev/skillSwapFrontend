@@ -58,7 +58,9 @@ import { getSkillsWithUsers } from '@/mocks/data';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
 import { BLOG_POSTS, BlogPost, getPersistedBlogs } from '@/constants/blogs';
 
-const APP_LOGO = require('@/assets/images/logo-web.png');
+const APP_LOGO = Platform.OS === 'web'
+  ? { uri: '/logo-web.png' }
+  : require('@/assets/images/logo-web.png');
 
 const SOCIAL_LINKS = {
   facebook: 'https://www.facebook.com/profile.php?id=61596870262574',
@@ -84,7 +86,7 @@ function CardAvatar({ uri, style }: { uri: string; style: any }) {
   return (
     <Image
       source={{ uri: effectiveUri }}
-      style={style}
+      style={[{ backgroundColor: '#E2E8F0' }, style]}
       resizeMode="cover"
       onError={() => setImageError(true)}
       {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
@@ -552,7 +554,12 @@ export default function WebHomePage() {
             activeOpacity={0.8}
           >
             <View style={styles.logoImageWrapper}>
-              <Image source={APP_LOGO} style={styles.logoImage} resizeMode="contain" />
+              <Image
+                source={APP_LOGO}
+                style={styles.logoImage}
+                resizeMode="contain"
+                {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto', fetchPriority: 'high' } : {})}
+              />
             </View>
             <View>
               <Text style={styles.logoText}>
@@ -1230,7 +1237,12 @@ export default function WebHomePage() {
               {/* Logo */}
               <View style={styles.footerLogoRow}>
                 <View style={styles.footerLogoImageWrapper}>
-                  <Image source={APP_LOGO} style={styles.footerLogoImage} resizeMode="contain" />
+                  <Image
+                    source={APP_LOGO}
+                    style={styles.footerLogoImage}
+                    resizeMode="contain"
+                    {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
+                  />
                 </View>
                 <Text style={styles.footerLogoText}>
                   Leteski<Text style={styles.logoHighlight}>.com</Text>

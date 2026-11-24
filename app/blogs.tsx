@@ -38,7 +38,9 @@ import {
 import { BLOG_POSTS, BLOG_CATEGORIES, BlogPost, getPersistedBlogs } from '@/constants/blogs';
 import { useAuth } from '@/providers/auth';
 
-const APP_LOGO = require('@/assets/images/logo-web.png');
+const APP_LOGO = Platform.OS === 'web'
+  ? { uri: '/logo-web.png' }
+  : require('@/assets/images/logo-web.png');
 
 const SOCIAL_LINKS = {
   facebook: 'https://www.facebook.com/profile.php?id=61596870262574',
@@ -229,7 +231,12 @@ export default function BlogsPage() {
               activeOpacity={0.8}
             >
               <View style={styles.logoImageWrapper}>
-                <Image source={APP_LOGO} style={styles.logoImage} resizeMode="contain" />
+                <Image
+                  source={APP_LOGO}
+                  style={styles.logoImage}
+                  resizeMode="contain"
+                  {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto', fetchPriority: 'high' } : {})}
+                />
               </View>
               <View>
                 <Text style={styles.logoText}>
@@ -612,7 +619,12 @@ export default function BlogsPage() {
                 {/* Logo */}
                 <View style={styles.footerLogoRow}>
                   <View style={styles.footerLogoImageWrapper}>
-                    <Image source={APP_LOGO} style={styles.footerLogoImage} resizeMode="contain" />
+                    <Image
+                      source={APP_LOGO}
+                      style={styles.footerLogoImage}
+                      resizeMode="contain"
+                      {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
+                    />
                   </View>
                   <Text style={styles.footerLogoText}>
                     Leteski<Text style={styles.logoHighlight}>.com</Text>

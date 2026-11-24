@@ -20,7 +20,9 @@ WebBrowser.maybeCompleteAuthSession();
 type AuthMode = 'otp' | 'social' | 'email';
 type AuthFlow = 'signin' | 'signup' | 'forgot' | 'mobile_otp';
 
-const APP_LOGO = require('../assets/images/icon.png');
+const APP_LOGO = Platform.OS === 'web'
+  ? { uri: '/logo-web.png' }
+  : require('../assets/images/icon.png');
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -709,7 +711,12 @@ export default function LoginScreen() {
 
             <View style={styles.logoContainer}>
               <View style={styles.logoWrapper}>
-                <Image source={APP_LOGO} style={styles.logo} resizeMode="contain" />
+                <Image
+                  source={APP_LOGO}
+                  style={styles.logo}
+                  resizeMode="contain"
+                  {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto', fetchPriority: 'high' } : {})}
+                />
               </View>
               <Sparkles size={24} color="#FFFFFF" style={styles.sparkle1} />
               <Sparkles size={16} color="rgba(255,255,255,0.6)" style={styles.sparkle2} />
