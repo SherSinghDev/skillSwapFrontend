@@ -94,6 +94,31 @@ function CardAvatar({ uri, style }: { uri: string; style: any }) {
   );
 }
 
+// Semantic HTML Heading helpers for SEO (renders real h1/h2/h3 on web, styled Text on native)
+const WebH1 = ({ style, children, ...props }: any) => {
+  if (Platform.OS === 'web') {
+    const flat = StyleSheet.flatten(style) || {};
+    return <h1 style={{ margin: 0, padding: 0, font: 'inherit', ...flat }} {...props}>{children}</h1>;
+  }
+  return <Text style={style} {...props}>{children}</Text>;
+};
+
+const WebH2 = ({ style, children, ...props }: any) => {
+  if (Platform.OS === 'web') {
+    const flat = StyleSheet.flatten(style) || {};
+    return <h2 style={{ margin: 0, padding: 0, font: 'inherit', ...flat }} {...props}>{children}</h2>;
+  }
+  return <Text style={style} {...props}>{children}</Text>;
+};
+
+const WebH3 = ({ style, children, ...props }: any) => {
+  if (Platform.OS === 'web') {
+    const flat = StyleSheet.flatten(style) || {};
+    return <h3 style={{ margin: 0, padding: 0, font: 'inherit', ...flat }} {...props}>{children}</h3>;
+  }
+  return <Text style={style} {...props}>{children}</Text>;
+};
+
 // -------------------------------------------------------------
 // DATA DEFINITIONS (Based on Sheet Specifications)
 // -------------------------------------------------------------
@@ -757,14 +782,10 @@ export default function WebHomePage() {
             <Text style={styles.heroBadgeText}>Trade Skills, Not Money • leteski</Text>
           </View>
 
-          <Text
-            style={[styles.heroTitle, isMobile && styles.heroTitleMobile]}
-            accessibilityRole="header"
-            {...(Platform.OS === 'web' ? { role: 'heading', 'aria-level': 1 } : {})}
-          >
+          <WebH1 style={[styles.heroTitle, isMobile && styles.heroTitleMobile]}>
             Teach What You Know.{'\n'}
             <Text style={styles.heroTitleGradient}>Learn What You Love.</Text>
-          </Text>
+          </WebH1>
 
           <Text style={[styles.heroSubtitle, isMobile && styles.heroSubtitleMobile]}>
             leteski is a skill-exchange platform where people teach what they know and learn what they don't — trading skills with each other, joining live group classes, and earning real money while they teach. Powered by a simple credit economy.
@@ -817,7 +838,7 @@ export default function WebHomePage() {
               <Sparkles size={14} color="#6366F1" />
               <Text style={styles.sectionBadgeIndigoText}>Peer-to-Peer Learning Marketplace</Text>
             </View>
-            <Text style={styles.sectionTitle}>What You Can Do on leteski</Text>
+            <WebH2 style={styles.sectionTitle}>What You Can Do on Leteski</WebH2>
             <Text style={styles.sectionSubtitleCenter}>
               leteski is a peer-to-peer learning marketplace where everyone is both a teacher and a learner. Instead of paying heavy course fees, you trade: offer a skill you're good at — photography, coding, Spanish, yoga — and learn a skill you want, from a real person, in a live session.
             </Text>
@@ -916,7 +937,7 @@ export default function WebHomePage() {
                 <Zap size={14} color="#EA580C" />
                 <Text style={styles.sectionBadgeText}>Live Community Feed</Text>
               </View>
-              <Text style={styles.sectionTitle}>Latest Posts & Skill Exchanges</Text>
+              <WebH2 style={styles.sectionTitle}>Latest Posts & Skill Exchanges</WebH2>
               <Text style={styles.sectionSubtitle}>
                 Discover real-time barter offers posted by members today. Find your ideal learning match.
               </Text>
@@ -1047,7 +1068,7 @@ export default function WebHomePage() {
               <Layers size={14} color="#818CF8" />
               <Text style={styles.sectionBadgePurpleText}>Structured Learning Paths</Text>
             </View>
-            <Text style={styles.sectionTitleWhite}>Explore Our 3 Core Categories</Text>
+            <WebH2 style={styles.sectionTitleWhite}>Explore Our 3 Core Categories</WebH2>
             <Text style={styles.sectionSubtitleMuted}>
               Every category features dedicated sub-specialties with verified peer tutors ready to exchange knowledge.
             </Text>
@@ -1064,7 +1085,7 @@ export default function WebHomePage() {
                   </View>
                   <View style={styles.mainCategoryTitleGroup}>
                     <Text style={styles.mainCategoryNumber}>CATEGORY {index + 1}</Text>
-                    <Text style={styles.mainCategoryTitle}>{mainCat.title}</Text>
+                    <WebH3 style={styles.mainCategoryTitle}>{mainCat.title}</WebH3>
                     <Text style={styles.mainCategoryTagline}>{mainCat.tagline}</Text>
                   </View>
                 </View>
@@ -1113,7 +1134,7 @@ export default function WebHomePage() {
         {/* ------------------------------------------------------------- */}
         <View style={styles.howItWorksSection}>
           <Text style={styles.howItWorksPre}>Simple. Seamless. Collaborative.</Text>
-          <Text style={styles.howItWorksTitle}>How Leteski Barter Works in 3 Steps</Text>
+          <WebH2 style={styles.howItWorksTitle}>How Leteski Barter Works in 3 Steps</WebH2>
           <View style={styles.howStepsRow}>
             <View style={styles.howStepCard}>
               <View style={styles.howStepNumberBadge}>
@@ -1174,7 +1195,7 @@ export default function WebHomePage() {
               <BookOpen size={14} color="#6366F1" />
               <Text style={styles.sectionBadgeIndigoText}>Leteski Knowledge Hub</Text>
             </View>
-            <Text style={styles.sectionTitle}>Latest from Our Blog & Guides</Text>
+            <WebH2 style={styles.sectionTitle}>Latest from Our Blog & Guides</WebH2>
             <Text style={styles.sectionSubtitleCenter}>
               Actionable guides on peer skill swapping, teaching profitable live group classes, and navigating the credit economy.
             </Text>
