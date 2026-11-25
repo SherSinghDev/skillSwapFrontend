@@ -422,8 +422,8 @@ export default function BlogsPage() {
               )}
             </View>
 
-            {/* Category Pills */}
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryScroll}>
+            {/* Category Pills - Responsive Wrapped Grid on Mobile / Centered on Desktop */}
+            <View style={styles.categoryPillsWrapper}>
               {BLOG_CATEGORIES.map((cat) => {
                 const isActive = selectedCategory === cat;
                 return (
@@ -437,7 +437,7 @@ export default function BlogsPage() {
                   </TouchableOpacity>
                 );
               })}
-            </ScrollView>
+            </View>
           </View>
 
           {/* FEATURED SPOTLIGHT ARTICLE (When 'All' selected and no search) */}
@@ -1184,14 +1184,24 @@ const styles = StyleSheet.create({
   searchClearBtn: {
     padding: 4,
   },
+  categoryPillsWrapper: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    width: '100%',
+    maxWidth: 820,
+    paddingHorizontal: 8,
+  },
   categoryScroll: {
     flexDirection: 'row',
     gap: 8,
     paddingBottom: 4,
   },
   categoryPill: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
@@ -1202,7 +1212,7 @@ const styles = StyleSheet.create({
     borderColor: '#4F46E5',
   },
   categoryPillText: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: '600',
     color: '#64748B',
   },
