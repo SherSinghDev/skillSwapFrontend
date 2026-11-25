@@ -416,17 +416,15 @@ export default function WebHomePage() {
       setMeta('author', 'Leteski');
       setMeta('publisher', 'Gizmoverse Private Limited');
 
-      // Canonical link: dynamically match current origin and path exactly without trailing slash mismatch
-      const currentUrl = (typeof window !== 'undefined' && window.location)
-        ? window.location.origin + (window.location.pathname === '/' ? '' : window.location.pathname)
-        : 'https://leteski.com';
+      // Canonical link: dynamically match current origin so neither www nor apex domain flags a mismatch
+      const currentOrigin = (typeof window !== 'undefined' && window.location.origin) ? window.location.origin : 'https://leteski.com';
       let canonical = document.querySelector('link[rel="canonical"]');
       if (!canonical) {
         canonical = document.createElement('link');
         canonical.setAttribute('rel', 'canonical');
         document.head.appendChild(canonical);
       }
-      canonical.setAttribute('href', currentUrl);
+      canonical.setAttribute('href', `${currentOrigin}/`);
     }
   }, []);
 
