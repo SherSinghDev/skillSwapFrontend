@@ -941,14 +941,14 @@ export default function WebHomePage() {
         {/* LATEST POST SECTION (Sheet Item 3: Latest Post Section) */}
         {/* ------------------------------------------------------------- */}
         <View style={styles.sectionContainer}>
-          <View style={styles.sectionHeader}>
-            <View>
+          <View style={[styles.sectionHeader, isMobile && styles.sectionHeaderMobile]}>
+            <View style={[styles.sectionHeaderLeft, isMobile && styles.sectionHeaderLeftMobile]}>
               <View style={styles.sectionBadge}>
                 <Zap size={14} color="#EA580C" />
                 <Text style={styles.sectionBadgeText}>Live Community Feed</Text>
               </View>
               <WebH2 style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>Latest Posts & Skill Exchanges</WebH2>
-              <Text style={styles.sectionSubtitle}>
+              <Text style={[styles.sectionSubtitle, isMobile && styles.sectionSubtitleMobile]}>
                 Discover real-time barter offers posted by members today. Find your ideal learning match.
               </Text>
             </View>
@@ -1948,6 +1948,20 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 20,
     marginBottom: 32,
+    width: '100%',
+  },
+  sectionHeaderMobile: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 16,
+  },
+  sectionHeaderLeft: {
+    maxWidth: 680,
+    width: '100%',
+  },
+  sectionHeaderLeftMobile: {
+    maxWidth: '100%',
+    width: '100%',
   },
   sectionHeaderCenter: {
     alignItems: 'center',
@@ -2012,6 +2026,8 @@ const styles = StyleSheet.create({
     marginTop: 8,
     textAlign: 'center',
     maxWidth: 760,
+    width: '100%',
+    flexShrink: 1,
     lineHeight: 25,
   },
   featuresSectionContainer: {
@@ -2124,6 +2140,15 @@ const styles = StyleSheet.create({
     color: '#64748B',
     marginTop: 6,
     maxWidth: 620,
+    width: '100%',
+    flexShrink: 1,
+  },
+  sectionSubtitleMobile: {
+    fontSize: 13.5,
+    lineHeight: 20,
+    maxWidth: '100%',
+    width: '100%',
+    flexShrink: 1,
   },
   sectionSubtitleMuted: {
     fontSize: 16,
@@ -2131,6 +2156,8 @@ const styles = StyleSheet.create({
     marginTop: 8,
     textAlign: 'center',
     maxWidth: 680,
+    width: '100%',
+    flexShrink: 1,
   },
 
   // Filter pills
