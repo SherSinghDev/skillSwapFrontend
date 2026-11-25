@@ -13,7 +13,7 @@ export default function Root({ children }: PropsWithChildren) {
         <title>Leteski — Peer-to-Peer Skill Exchange &amp; Learning Marketplace</title>
         <meta
           name="description"
-          content="leteski is a skill-exchange platform where people teach what they know and learn what they don't — trading skills with each other, joining live group classes, and earning real money while they teach."
+          content="Leteski is a peer-to-peer skill exchange platform where people teach what they know, join live classes, and learn what they love."
         />
         <meta
           name="keywords"

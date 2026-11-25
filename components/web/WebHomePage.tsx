@@ -359,19 +359,37 @@ export default function WebHomePage() {
     };
   }, []);
 
-  // Ensure meta description is always present in DOM for Lighthouse and search engines
+  // Ensure complete SEO meta tags are always present in DOM for Detailed SEO, Lighthouse, and search engines
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      let meta = document.querySelector('meta[name="description"]');
-      if (!meta) {
-        meta = document.createElement('meta');
-        meta.setAttribute('name', 'description');
-        document.head.appendChild(meta);
+      document.title = 'Leteski — Peer-to-Peer Skill Exchange & Learning Marketplace';
+
+      const setMeta = (name: string, content: string, isProperty = false) => {
+        const attr = isProperty ? 'property' : 'name';
+        let el = document.querySelector(`meta[${attr}="${name}"]`);
+        if (!el) {
+          el = document.createElement('meta');
+          el.setAttribute(attr, name);
+          document.head.appendChild(el);
+        }
+        el.setAttribute('content', content);
+      };
+
+      // 130 characters: within ideal 120-160 char range for SEO green check
+      setMeta('description', 'Leteski is a peer-to-peer skill exchange platform where people teach what they know, join live classes, and learn what they love.');
+      setMeta('keywords', 'skill exchange, peer to peer learning, skill swap, teach skills, learn skills, live classes, online tutoring, credit economy, leteski');
+      setMeta('robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+      setMeta('author', 'Leteski');
+      setMeta('publisher', 'Gizmoverse Private Limited');
+
+      // Canonical link
+      let canonical = document.querySelector('link[rel="canonical"]');
+      if (!canonical) {
+        canonical = document.createElement('link');
+        canonical.setAttribute('rel', 'canonical');
+        document.head.appendChild(canonical);
       }
-      meta.setAttribute(
-        'content',
-        "leteski is a skill-exchange platform where people teach what they know and learn what they don't — trading skills with each other, joining live group classes, and earning real money while they teach."
-      );
+      canonical.setAttribute('href', 'https://leteski.com');
     }
   }, []);
 
@@ -739,7 +757,11 @@ export default function WebHomePage() {
             <Text style={styles.heroBadgeText}>Trade Skills, Not Money • leteski</Text>
           </View>
 
-          <Text style={[styles.heroTitle, isMobile && styles.heroTitleMobile]}>
+          <Text
+            style={[styles.heroTitle, isMobile && styles.heroTitleMobile]}
+            accessibilityRole="header"
+            {...(Platform.OS === 'web' ? { role: 'heading', 'aria-level': 1 } : {})}
+          >
             Teach What You Know.{'\n'}
             <Text style={styles.heroTitleGradient}>Learn What You Love.</Text>
           </Text>
