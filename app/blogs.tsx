@@ -399,13 +399,13 @@ export default function BlogsPage() {
               <Sparkles size={14} color="#6366F1" />
               <Text style={styles.heroBadgeText}>Leteski Knowledge Hub</Text>
             </View>
-            <Text style={styles.heroTitle}>Stories, Guides & Insights for Skill Swappers</Text>
-            <Text style={styles.heroSubtitle}>
+            <Text style={[styles.heroTitle, isMobile && styles.heroTitleMobile]}>Stories, Guides & Insights for Skill Swappers</Text>
+            <Text style={[styles.heroSubtitle, isMobile && styles.heroSubtitleMobile]}>
               Practical guides to help you master 1-on-1 swaps, launch live group classes, build credit wealth, and learn anything from real practitioners worldwide.
             </Text>
 
             {/* Search bar */}
-            <View style={styles.searchContainer}>
+            <View style={[styles.searchContainer, isMobile && styles.searchContainerMobile]}>
               <Search size={18} color="#94A3B8" style={styles.searchIcon} />
               <TextInput
                 style={styles.searchInput}
@@ -455,11 +455,11 @@ export default function BlogsPage() {
               >
                 <Image
                   source={{ uri: featuredPost.coverImage }}
-                  style={[styles.featuredCover, isDesktop && styles.featuredCoverDesktop]}
+                  style={[styles.featuredCover, isDesktop && styles.featuredCoverDesktop, isMobile && styles.featuredCoverMobile]}
                   resizeMode="cover"
                   {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
                 />
-                <View style={styles.featuredBody}>
+                <View style={[styles.featuredBody, isMobile && styles.featuredBodyMobile]}>
                   <View style={styles.cardMetaRow}>
                     <View style={[styles.categoryBadge, { backgroundColor: '#EEF2FF' }]}>
                       <Text style={[styles.categoryBadgeText, { color: featuredPost.categoryColor }]}>
@@ -472,10 +472,10 @@ export default function BlogsPage() {
                     </View>
                   </View>
 
-                  <Text style={styles.featuredTitle}>{featuredPost.title}</Text>
-                  <Text style={styles.featuredExcerpt}>{featuredPost.excerpt}</Text>
+                  <Text style={[styles.featuredTitle, isMobile && styles.featuredTitleMobile]}>{featuredPost.title}</Text>
+                  <Text style={[styles.featuredExcerpt, isMobile && styles.featuredExcerptMobile]}>{featuredPost.excerpt}</Text>
 
-                  <View style={styles.featuredFooter}>
+                  <View style={[styles.featuredFooter, isMobile && styles.featuredFooterMobile]}>
                     <View style={styles.authorRow}>
                       <Image
                         source={{ uri: featuredPost.author.avatar }}
@@ -593,17 +593,17 @@ export default function BlogsPage() {
           </View>
 
           {/* CTA BANNER (No "free" mentions) */}
-          <View style={styles.ctaBanner}>
+          <View style={[styles.ctaBanner, isMobile && styles.ctaBannerMobile]}>
             <View style={styles.ctaBannerInner}>
               <View style={styles.ctaBadge}>
                 <Layers size={14} color="#10B981" />
                 <Text style={styles.ctaBadgeText}>Join 15,000+ Learners</Text>
               </View>
-              <Text style={styles.ctaTitle}>Ready to swap your first skill on Leteski?</Text>
-              <Text style={styles.ctaSubtitle}>
+              <Text style={[styles.ctaTitle, isMobile && styles.ctaTitleMobile]}>Ready to swap your first skill on Leteski?</Text>
+              <Text style={[styles.ctaSubtitle, isMobile && styles.ctaSubtitleMobile]}>
                 Join today, list what you can teach, connect with expert mentors, and book your first 1-on-1 swap or live group class.
               </Text>
-              <TouchableOpacity style={styles.ctaButton} onPress={handleLoginPress} activeOpacity={0.88}>
+              <TouchableOpacity style={[styles.ctaButton, isMobile && styles.ctaButtonMobile]} onPress={handleLoginPress} activeOpacity={0.88}>
                 <Text style={styles.ctaButtonText}>Get Started</Text>
                 <ArrowRight size={16} color="#FFFFFF" />
               </TouchableOpacity>
@@ -777,18 +777,18 @@ export default function BlogsPage() {
 
             {/* Article Content */}
             <ScrollView style={styles.modalScrollView} contentContainerStyle={styles.modalContentContainer}>
-              <View style={styles.articleHeader}>
+              <View style={[styles.articleHeader, isMobile && styles.articleHeaderMobile]}>
                 <View style={[styles.categoryBadge, { backgroundColor: '#EEF2FF', alignSelf: 'flex-start', marginBottom: 16 }]}>
                   <Text style={[styles.categoryBadgeText, { color: activeArticle.categoryColor }]}>
                     {activeArticle.category}
                   </Text>
                 </View>
 
-                <Text style={styles.articleTitle}>{activeArticle.title}</Text>
+                <Text style={[styles.articleTitle, isMobile && styles.articleTitleMobile]}>{activeArticle.title}</Text>
 
-                <View style={styles.articleAuthorCard}>
+                <View style={[styles.articleAuthorCard, isMobile && styles.articleAuthorCardMobile]}>
                   <Image source={{ uri: activeArticle.author.avatar }} style={styles.articleAuthorAvatar} resizeMode="cover" />
-                  <View style={{ flex: 1 }}>
+                  <View style={{ flex: 1, minWidth: 150 }}>
                     <Text style={styles.articleAuthorName}>{activeArticle.author.name}</Text>
                     <Text style={styles.articleAuthorRole}>{activeArticle.author.role}</Text>
                   </View>
@@ -799,17 +799,17 @@ export default function BlogsPage() {
                 </View>
               </View>
 
-              <Image source={{ uri: activeArticle.coverImage }} style={styles.articleHeroImage} resizeMode="cover" />
+              <Image source={{ uri: activeArticle.coverImage }} style={[styles.articleHeroImage, isMobile && styles.articleHeroImageMobile]} resizeMode="cover" />
 
-              <View style={styles.articleBodyContainer}>
-                <Text style={styles.articleLeadParagraph}>{activeArticle.excerpt}</Text>
+              <View style={[styles.articleBodyContainer, isMobile && styles.articleBodyContainerMobile]}>
+                <Text style={[styles.articleLeadParagraph, isMobile && styles.articleLeadParagraphMobile]}>{activeArticle.excerpt}</Text>
 
                 {activeArticle.content.map((sec, idx) => (
                   <View key={idx} style={styles.articleSection}>
-                    {sec.heading && <Text style={styles.articleHeading}>{sec.heading}</Text>}
+                    {sec.heading && <Text style={[styles.articleHeading, isMobile && styles.articleHeadingMobile]}>{sec.heading}</Text>}
 
                     {sec.paragraphs.map((p, pIdx) => (
-                      <Text key={pIdx} style={styles.articleParagraph}>
+                      <Text key={pIdx} style={[styles.articleParagraph, isMobile && styles.articleParagraphMobile]}>
                         {p}
                       </Text>
                     ))}
@@ -1130,6 +1130,12 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     lineHeight: 44,
   },
+  heroTitleMobile: {
+    fontSize: 26,
+    lineHeight: 32,
+    marginBottom: 10,
+    letterSpacing: -0.4,
+  },
   heroSubtitle: {
     fontSize: 16,
     color: '#475569',
@@ -1137,6 +1143,11 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     maxWidth: 680,
     marginBottom: 28,
+  },
+  heroSubtitleMobile: {
+    fontSize: 14,
+    lineHeight: 22,
+    marginBottom: 20,
   },
   searchContainer: {
     width: '100%',
@@ -1154,6 +1165,11 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.04,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
+  },
+  searchContainerMobile: {
+    height: 44,
+    paddingHorizontal: 12,
+    marginBottom: 18,
   },
   searchIcon: {
     marginRight: 10,
@@ -1237,10 +1253,16 @@ const styles = StyleSheet.create({
     width: '48%',
     height: 360,
   },
+  featuredCoverMobile: {
+    height: 200,
+  },
   featuredBody: {
     flex: 1,
     padding: 28,
     justifyContent: 'space-between',
+  },
+  featuredBodyMobile: {
+    padding: 16,
   },
   cardMetaRow: {
     flexDirection: 'row',
@@ -1275,11 +1297,21 @@ const styles = StyleSheet.create({
     lineHeight: 32,
     marginBottom: 12,
   },
+  featuredTitleMobile: {
+    fontSize: 18,
+    lineHeight: 24,
+    marginBottom: 8,
+  },
   featuredExcerpt: {
     fontSize: 15,
     color: '#475569',
     lineHeight: 22,
     marginBottom: 20,
+  },
+  featuredExcerptMobile: {
+    fontSize: 13,
+    lineHeight: 19,
+    marginBottom: 14,
   },
   featuredFooter: {
     flexDirection: 'row',
@@ -1288,6 +1320,11 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     borderTopWidth: 1,
     borderTopColor: '#F1F5F9',
+  },
+  featuredFooterMobile: {
+    flexWrap: 'wrap',
+    gap: 12,
+    paddingTop: 12,
   },
   authorRow: {
     flexDirection: 'row',
@@ -1498,6 +1535,10 @@ const styles = StyleSheet.create({
     paddingVertical: 56,
     paddingHorizontal: 20,
   },
+  ctaBannerMobile: {
+    paddingVertical: 36,
+    paddingHorizontal: 16,
+  },
   ctaBannerInner: {
     maxWidth: 780,
     width: '100%',
@@ -1527,12 +1568,22 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 12,
   },
+  ctaTitleMobile: {
+    fontSize: 22,
+    lineHeight: 28,
+    marginBottom: 10,
+  },
   ctaSubtitle: {
     fontSize: 15,
     color: '#94A3B8',
     textAlign: 'center',
     lineHeight: 23,
     marginBottom: 24,
+  },
+  ctaSubtitleMobile: {
+    fontSize: 13,
+    lineHeight: 20,
+    marginBottom: 18,
   },
   ctaButton: {
     flexDirection: 'row',
@@ -1542,6 +1593,11 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 28,
     borderRadius: 10,
+  },
+  ctaButtonMobile: {
+    width: '100%',
+    justifyContent: 'center',
+    paddingVertical: 12,
   },
   ctaButtonText: {
     fontSize: 15,
@@ -1726,6 +1782,11 @@ const styles = StyleSheet.create({
     paddingTop: 36,
     paddingBottom: 20,
   },
+  articleHeaderMobile: {
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 14,
+  },
   articleTitle: {
     fontSize: 32,
     fontWeight: '900',
@@ -1733,6 +1794,11 @@ const styles = StyleSheet.create({
     lineHeight: 40,
     letterSpacing: -0.6,
     marginBottom: 20,
+  },
+  articleTitleMobile: {
+    fontSize: 22,
+    lineHeight: 28,
+    marginBottom: 14,
   },
   articleAuthorCard: {
     flexDirection: 'row',
@@ -1742,6 +1808,10 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderBottomWidth: 1,
     borderColor: '#F1F5F9',
+  },
+  articleAuthorCardMobile: {
+    flexWrap: 'wrap',
+    gap: 8,
   },
   articleAuthorAvatar: {
     width: 46,
@@ -1778,11 +1848,19 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     marginVertical: 24,
   },
+  articleHeroImageMobile: {
+    height: 200,
+    borderRadius: 10,
+    marginVertical: 16,
+  },
   articleBodyContainer: {
     maxWidth: 780,
     width: '100%',
     alignSelf: 'center',
     paddingHorizontal: 20,
+  },
+  articleBodyContainerMobile: {
+    paddingHorizontal: 16,
   },
   articleLeadParagraph: {
     fontSize: 18,
@@ -1791,6 +1869,11 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     marginBottom: 28,
     fontStyle: 'italic',
+  },
+  articleLeadParagraphMobile: {
+    fontSize: 15,
+    lineHeight: 23,
+    marginBottom: 20,
   },
   articleSection: {
     marginBottom: 28,
@@ -1802,11 +1885,21 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     marginTop: 8,
   },
+  articleHeadingMobile: {
+    fontSize: 18,
+    lineHeight: 24,
+    marginBottom: 10,
+  },
   articleParagraph: {
     fontSize: 16,
     color: '#334155',
     lineHeight: 26,
     marginBottom: 16,
+  },
+  articleParagraphMobile: {
+    fontSize: 14,
+    lineHeight: 22,
+    marginBottom: 12,
   },
   articleQuoteBox: {
     borderLeftWidth: 4,

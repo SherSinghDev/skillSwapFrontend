@@ -803,34 +803,34 @@ export default function WebHomePage() {
 
           {/* Quick Hero Actions */}
           <View style={styles.heroActionGroup}>
-            <TouchableOpacity style={styles.heroPrimaryBtn} onPress={handleLoginPress} activeOpacity={0.85}>
+            <TouchableOpacity style={[styles.heroPrimaryBtn, isMobile && styles.heroBtnMobile]} onPress={handleLoginPress} activeOpacity={0.85}>
               <Text style={styles.heroPrimaryBtnText}>Start Swapping Now</Text>
               <ArrowRight size={18} color="#FFFFFF" />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.heroSecondaryBtn} onPress={scrollToCategories} activeOpacity={0.85}>
+            <TouchableOpacity style={[styles.heroSecondaryBtn, isMobile && styles.heroBtnMobile]} onPress={scrollToCategories} activeOpacity={0.85}>
               <Compass size={18} color="#4F46E5" />
               <Text style={styles.heroSecondaryBtnText}>Explore Categories</Text>
             </TouchableOpacity>
           </View>
 
           {/* Statistics Bar */}
-          <View style={styles.statsBar}>
-            <View style={styles.statItem}>
+          <View style={[styles.statsBar, isMobile && styles.statsBarMobile]}>
+            <View style={[styles.statItem, isMobile && styles.statItemMobile]}>
               <Text style={styles.statNumber}>5,000+</Text>
               <Text style={styles.statLabel}>Skills Shared</Text>
             </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
+            {!isMobile && <View style={styles.statDivider} />}
+            <View style={[styles.statItem, isMobile && styles.statItemMobile]}>
               <Text style={styles.statNumber}>15,000+</Text>
               <Text style={styles.statLabel}>Active Learners</Text>
             </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
+            {!isMobile && <View style={styles.statDivider} />}
+            <View style={[styles.statItem, isMobile && styles.statItemMobile]}>
               <Text style={styles.statNumber}>98.4%</Text>
               <Text style={styles.statLabel}>Match Satisfaction</Text>
             </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
+            {!isMobile && <View style={styles.statDivider} />}
+            <View style={[styles.statItem, isMobile && styles.statItemMobile]}>
               <Text style={styles.statNumber}>100%</Text>
               <Text style={styles.statLabel}>Peer-Powered</Text>
             </View>
@@ -848,7 +848,7 @@ export default function WebHomePage() {
               <Sparkles size={14} color="#6366F1" />
               <Text style={styles.sectionBadgeIndigoText}>Peer-to-Peer Learning Marketplace</Text>
             </View>
-            <WebH2 style={styles.sectionTitle}>What You Can Do on Leteski</WebH2>
+            <WebH2 style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>What You Can Do on Leteski</WebH2>
             <Text style={styles.sectionSubtitleCenter}>
               leteski is a peer-to-peer learning marketplace where everyone is both a teacher and a learner. Instead of paying heavy course fees, you trade: offer a skill you're good at — photography, coding, Spanish, yoga — and learn a skill you want, from a real person, in a live session.
             </Text>
@@ -947,7 +947,7 @@ export default function WebHomePage() {
                 <Zap size={14} color="#EA580C" />
                 <Text style={styles.sectionBadgeText}>Live Community Feed</Text>
               </View>
-              <WebH2 style={styles.sectionTitle}>Latest Posts & Skill Exchanges</WebH2>
+              <WebH2 style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>Latest Posts & Skill Exchanges</WebH2>
               <Text style={styles.sectionSubtitle}>
                 Discover real-time barter offers posted by members today. Find your ideal learning match.
               </Text>
@@ -1078,7 +1078,7 @@ export default function WebHomePage() {
               <Layers size={14} color="#818CF8" />
               <Text style={styles.sectionBadgePurpleText}>Structured Learning Paths</Text>
             </View>
-            <WebH2 style={styles.sectionTitleWhite}>Explore Our 3 Core Categories</WebH2>
+            <WebH2 style={[styles.sectionTitleWhite, isMobile && styles.sectionTitleWhiteMobile]}>Explore Our 3 Core Categories</WebH2>
             <Text style={styles.sectionSubtitleMuted}>
               Every category features dedicated sub-specialties with verified peer tutors ready to exchange knowledge.
             </Text>
@@ -1095,7 +1095,7 @@ export default function WebHomePage() {
                   </View>
                   <View style={styles.mainCategoryTitleGroup}>
                     <Text style={styles.mainCategoryNumber}>CATEGORY {index + 1}</Text>
-                    <WebH3 style={styles.mainCategoryTitle}>{mainCat.title}</WebH3>
+                    <WebH3 style={[styles.mainCategoryTitle, isMobile && styles.mainCategoryTitleMobile]}>{mainCat.title}</WebH3>
                     <Text style={styles.mainCategoryTagline}>{mainCat.tagline}</Text>
                   </View>
                 </View>
@@ -1144,9 +1144,9 @@ export default function WebHomePage() {
         {/* ------------------------------------------------------------- */}
         <View style={styles.howItWorksSection}>
           <Text style={styles.howItWorksPre}>Simple. Seamless. Collaborative.</Text>
-          <WebH2 style={styles.howItWorksTitle}>How Leteski Barter Works in 3 Steps</WebH2>
-          <View style={styles.howStepsRow}>
-            <View style={styles.howStepCard}>
+          <WebH2 style={[styles.howItWorksTitle, isMobile && styles.howItWorksTitleMobile]}>How Leteski Barter Works in 3 Steps</WebH2>
+          <View style={[styles.howStepsRow, isMobile && styles.howStepsRowMobile]}>
+            <View style={[styles.howStepCard, isMobile && styles.howStepCardMobile]}>
               <View style={styles.howStepNumberBadge}>
                 <Text style={styles.howStepNumberText}>1</Text>
               </View>
@@ -1157,11 +1157,13 @@ export default function WebHomePage() {
               </Text>
             </View>
 
-            <View style={styles.howStepArrow}>
-              <ArrowRight size={22} color="#CBD5E1" />
-            </View>
+            {!isMobile && (
+              <View style={styles.howStepArrow}>
+                <ArrowRight size={22} color="#CBD5E1" />
+              </View>
+            )}
 
-            <View style={styles.howStepCard}>
+            <View style={[styles.howStepCard, isMobile && styles.howStepCardMobile]}>
               <View style={styles.howStepNumberBadge}>
                 <Text style={styles.howStepNumberText}>2</Text>
               </View>
@@ -1172,11 +1174,13 @@ export default function WebHomePage() {
               </Text>
             </View>
 
-            <View style={styles.howStepArrow}>
-              <ArrowRight size={22} color="#CBD5E1" />
-            </View>
+            {!isMobile && (
+              <View style={styles.howStepArrow}>
+                <ArrowRight size={22} color="#CBD5E1" />
+              </View>
+            )}
 
-            <View style={styles.howStepCard}>
+            <View style={[styles.howStepCard, isMobile && styles.howStepCardMobile]}>
               <View style={styles.howStepNumberBadge}>
                 <Text style={styles.howStepNumberText}>3</Text>
               </View>
@@ -1802,6 +1806,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#FFFFFF',
   },
+  heroBtnMobile: {
+    width: '100%',
+    maxWidth: 360,
+    justifyContent: 'center',
+    paddingVertical: 14,
+  },
   heroSecondaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1862,8 +1872,18 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 16,
   },
+  statsBarMobile: {
+    paddingVertical: 16,
+    paddingHorizontal: 12,
+    gap: 10,
+    borderRadius: 14,
+  },
   statItem: {
     alignItems: 'center',
+  },
+  statItemMobile: {
+    width: '45%',
+    marginVertical: 4,
   },
   statNumber: {
     fontSize: 26,
@@ -2010,9 +2030,9 @@ const styles = StyleSheet.create({
   },
   featuresGrid: {
     display: 'grid' as any,
-    gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))',
-    gap: 20,
-    marginTop: 32,
+    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 270px), 1fr))',
+    gap: 16,
+    marginTop: 24,
   },
   featureCard: {
     backgroundColor: '#FFFFFF',
@@ -2082,12 +2102,22 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     letterSpacing: -0.5,
   },
+  sectionTitleMobile: {
+    fontSize: 24,
+    lineHeight: 30,
+    letterSpacing: -0.3,
+  },
   sectionTitleWhite: {
     fontSize: 34,
     fontWeight: '800',
     color: '#FFFFFF',
     textAlign: 'center',
     letterSpacing: -0.5,
+  },
+  sectionTitleWhiteMobile: {
+    fontSize: 24,
+    lineHeight: 30,
+    letterSpacing: -0.3,
   },
   sectionSubtitle: {
     fontSize: 15,
@@ -2107,6 +2137,7 @@ const styles = StyleSheet.create({
   filterPillGroup: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
     gap: 8,
   },
   filterPill: {
@@ -2133,18 +2164,18 @@ const styles = StyleSheet.create({
   // Cards Grid
   cardsGrid: {
     display: 'grid' as any,
-    gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-    gap: 20,
+    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
+    gap: 16,
   },
   cardsGridThree: {
     display: 'grid' as any,
-    gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-    gap: 24,
+    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
+    gap: 20,
   },
   cardsGridTwo: {
     display: 'grid' as any,
-    gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))',
-    gap: 24,
+    gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))',
+    gap: 20,
     maxWidth: 1240,
     marginHorizontal: 'auto',
   },
@@ -2359,6 +2390,10 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     letterSpacing: -0.3,
   },
+  mainCategoryTitleMobile: {
+    fontSize: 19,
+    lineHeight: 25,
+  },
   mainCategoryTagline: {
     fontSize: 13,
     color: '#94A3B8',
@@ -2367,8 +2402,8 @@ const styles = StyleSheet.create({
   // Sub Category Grid
   subCategoryGrid: {
     display: 'grid' as any,
-    gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-    gap: 20,
+    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
+    gap: 16,
   },
   subCategoryCard: {
     backgroundColor: '#1E293B',
@@ -2764,6 +2799,11 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     marginBottom: 40,
   },
+  howItWorksTitleMobile: {
+    fontSize: 24,
+    lineHeight: 30,
+    marginBottom: 28,
+  },
   howStepsRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2772,6 +2812,10 @@ const styles = StyleSheet.create({
     gap: 16,
     marginBottom: 40,
     width: '100%',
+  },
+  howStepsRowMobile: {
+    flexDirection: 'column',
+    gap: 24,
   },
   howStepCard: {
     flex: 1,
@@ -2789,6 +2833,11 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.04,
     shadowRadius: 10,
+  },
+  howStepCardMobile: {
+    width: '100%',
+    maxWidth: '100%',
+    minWidth: '100%',
   },
   howStepNumberBadge: {
     position: 'absolute',
