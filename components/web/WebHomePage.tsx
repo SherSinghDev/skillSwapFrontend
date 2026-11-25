@@ -94,30 +94,39 @@ function CardAvatar({ uri, style }: { uri: string; style: any }) {
   );
 }
 
-// Semantic HTML Heading helpers for SEO (renders real h1/h2/h3 on web, styled Text on native)
-const WebH1 = ({ style, children, ...props }: any) => {
-  if (Platform.OS === 'web') {
-    const flat = StyleSheet.flatten(style) || {};
-    return <h1 style={{ margin: 0, padding: 0, font: 'inherit', ...flat }} {...props}>{children}</h1>;
-  }
-  return <Text style={style} {...props}>{children}</Text>;
-};
+// Semantic HTML Heading helpers for SEO (uses React Native Text with heading ARIA roles to keep 100% layout fidelity)
+const WebH1 = ({ style, children, ...props }: any) => (
+  <Text
+    style={style}
+    accessibilityRole="heading"
+    {...(Platform.OS === 'web' ? { role: 'heading', 'aria-level': 1 } : {})}
+    {...props}
+  >
+    {children}
+  </Text>
+);
 
-const WebH2 = ({ style, children, ...props }: any) => {
-  if (Platform.OS === 'web') {
-    const flat = StyleSheet.flatten(style) || {};
-    return <h2 style={{ margin: 0, padding: 0, font: 'inherit', ...flat }} {...props}>{children}</h2>;
-  }
-  return <Text style={style} {...props}>{children}</Text>;
-};
+const WebH2 = ({ style, children, ...props }: any) => (
+  <Text
+    style={style}
+    accessibilityRole="heading"
+    {...(Platform.OS === 'web' ? { role: 'heading', 'aria-level': 2 } : {})}
+    {...props}
+  >
+    {children}
+  </Text>
+);
 
-const WebH3 = ({ style, children, ...props }: any) => {
-  if (Platform.OS === 'web') {
-    const flat = StyleSheet.flatten(style) || {};
-    return <h3 style={{ margin: 0, padding: 0, font: 'inherit', ...flat }} {...props}>{children}</h3>;
-  }
-  return <Text style={style} {...props}>{children}</Text>;
-};
+const WebH3 = ({ style, children, ...props }: any) => (
+  <Text
+    style={style}
+    accessibilityRole="heading"
+    {...(Platform.OS === 'web' ? { role: 'heading', 'aria-level': 3 } : {})}
+    {...props}
+  >
+    {children}
+  </Text>
+);
 
 // -------------------------------------------------------------
 // DATA DEFINITIONS (Based on Sheet Specifications)
