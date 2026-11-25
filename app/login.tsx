@@ -21,7 +21,7 @@ type AuthMode = 'otp' | 'social' | 'email';
 type AuthFlow = 'signin' | 'signup' | 'forgot' | 'mobile_otp';
 
 const APP_LOGO = Platform.OS === 'web'
-  ? { uri: '/logo-web.png' }
+  ? { uri: '/logo-web.webp' }
   : require('../assets/images/icon.png');
 
 export default function LoginScreen() {

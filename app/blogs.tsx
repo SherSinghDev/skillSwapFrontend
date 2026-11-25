@@ -39,8 +39,8 @@ import { BLOG_POSTS, BLOG_CATEGORIES, BlogPost, getPersistedBlogs } from '@/cons
 import { useAuth } from '@/providers/auth';
 
 const APP_LOGO = Platform.OS === 'web'
-  ? { uri: '/logo-web.png' }
-  : require('@/assets/images/logo-web.png');
+  ? { uri: '/logo-web.webp' }
+  : require('@/assets/images/logo-web.webp');
 
 const SOCIAL_LINKS = {
   facebook: 'https://www.facebook.com/profile.php?id=61596870262574',

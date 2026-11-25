@@ -26,7 +26,7 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="dns-prefetch" href="https://i.pravatar.cc" />
 
         {/* Instant Logo Preload for zero render delay on homepage and login */}
-        <link rel="preload" as="image" href="/logo-web.png" fetchPriority="high" />
+        <link rel="preload" as="image" href="/logo-web.webp" type="image/webp" fetchPriority="high" />
 
         {/* Agentic Resource Discovery & LLM Discoverability */}
         <link rel="ard" href="/.well-known/ard.json" />
@@ -37,6 +37,11 @@ export default function Root({ children }: PropsWithChildren) {
         <style
           dangerouslySetInnerHTML={{
             __html: `
+              @supports (font-display: swap) {
+                * {
+                  font-display: swap;
+                }
+              }
               html, body {
                 margin: 0;
                 padding: 0;
@@ -59,7 +64,6 @@ export default function Root({ children }: PropsWithChildren) {
               }
               img {
                 image-rendering: -webkit-optimize-contrast;
-                content-visibility: auto;
               }
             `,
           }}
