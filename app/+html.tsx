@@ -15,6 +15,38 @@ export default function Root({ children }: PropsWithChildren) {
           name="description"
           content="leteski is a skill-exchange platform where people teach what they know and learn what they don't — trading skills with each other, joining live group classes, and earning real money while they teach."
         />
+        <meta
+          name="keywords"
+          content="skill exchange, peer to peer learning, skill swap, teach skills, learn skills, live classes, online tutoring, credit economy, leteski"
+        />
+        <meta name="author" content="Leteski" />
+        <meta name="publisher" content="Gizmoverse Private Limited" />
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+        <link rel="canonical" href="https://leteski.com" />
+
+        {/* Open Graph / Social Media */}
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content="Leteski — Peer-to-Peer Skill Exchange &amp; Learning Marketplace" />
+        <meta
+          property="og:description"
+          content="leteski is a skill-exchange platform where people teach what they know and learn what they don't — trading skills with each other, joining live group classes, and earning real money while they teach."
+        />
+        <meta property="og:url" content="https://leteski.com" />
+        <meta property="og:site_name" content="Leteski" />
+        <meta property="og:image" content="https://leteski.com/logo-web.png" />
+        <meta property="og:image:width" content="512" />
+        <meta property="og:image:height" content="512" />
+        <meta property="og:image:alt" content="Leteski Logo" />
+
+        {/* Twitter Cards */}
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="Leteski — Peer-to-Peer Skill Exchange &amp; Learning Marketplace" />
+        <meta
+          name="twitter:description"
+          content="Trade skills, join live classes, and learn what you love on Leteski."
+        />
+        <meta name="twitter:image" content="https://leteski.com/logo-web.png" />
+
         <meta name="theme-color" content="#4338CA" />
 
         {/* High-priority Preconnect & DNS-Prefetch to eliminate handshake latency (Boosts LCP & Speed Index) */}
