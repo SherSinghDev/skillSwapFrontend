@@ -14,11 +14,13 @@
       "usesAppleSignIn": true,
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
-        "NSCalendarsUsageDescription": "Allow $(PRODUCT_NAME) to access your calendar",
-        "NSRemindersUsageDescription": "Allow $(PRODUCT_NAME) to access your reminders",
-        "NSCameraUsageDescription": "Allow $(PRODUCT_NAME) to use your camera for video calls and profile pictures",
-        "NSMicrophoneUsageDescription": "Allow $(PRODUCT_NAME) to use your microphone for voice and video calls",
-        "NSPhotoLibraryUsageDescription": "Allow $(PRODUCT_NAME) to access your photos for profile pictures and certificates",
+        "NSLocationWhenInUseUsageDescription": "Leteski uses your location to discover nearby skill teachers, tutors, and in-person skill exchange classes in your local area.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Leteski uses your location to discover nearby skill teachers, tutors, and in-person skill exchange classes in your local area.",
+        "NSCalendarsUsageDescription": "Leteski adds scheduled live classes, skill exchange sessions, and reminders to your personal calendar.",
+        "NSRemindersUsageDescription": "Leteski sets reminders for your upcoming skill swap sessions and scheduled classes.",
+        "NSCameraUsageDescription": "Leteski uses your camera for live video 1-on-1 skill swap calls, live classes, and uploading profile pictures.",
+        "NSMicrophoneUsageDescription": "Leteski uses your microphone for two-way voice communication during live video calls and skill swap sessions.",
+        "NSPhotoLibraryUsageDescription": "Leteski accesses your photo library to select profile avatars, skill cover photos, and certificate verification documents.",
         "UIBackgroundModes": [
           "audio",
           "voip"

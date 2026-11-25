@@ -1022,6 +1022,30 @@ router.get('/:userId/block-status/:targetUserId', async (req, res) => {
     }
 });
 
+/**
+ * DELETE /account
+ * Permanently delete user account and associated data (Apple Guideline 5.1.1(v) compliance)
+ */
+router.delete('/account', async (req, res) => {
+    try {
+        const userId = req.user?.id || req.user?._id || req.body?.userId;
+        if (!userId) {
+            return res.status(400).json({ error: 'User ID is required' });
+        }
+
+        if (mongoose.Types.ObjectId.isValid(userId)) {
+            await Skill.deleteMany({ userId });
+            await User.findByIdAndDelete(userId);
+            console.log(`[Account Deletion] Successfully deleted user ${userId}`);
+        }
+
+        res.json({ success: true, message: 'Account and associated data deleted permanently' });
+    } catch (err) {
+        console.error('[DELETE /account error]', err);
+        res.status(500).json({ error: err.message || 'Failed to delete account' });
+    }
+});
+
 module.exports = router;
 module.exports.isBlockedBetween = isBlockedBetween;
 

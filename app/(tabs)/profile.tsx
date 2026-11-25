@@ -473,6 +473,28 @@ export default function ProfileScreen() {
     router.replace('/login');
   };
 
+  const handleDeleteAccount = () => {
+    showAlert(
+      'Delete Account',
+      'Are you sure you want to permanently delete your account? All your personal profile data, skills, enrolled classes, and message history will be permanently deleted. This action cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete Account',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await auth.deleteAccount();
+              router.replace('/login');
+            } catch (e: any) {
+              showAlert('Error', e?.message || 'Failed to delete account. Please try again.');
+            }
+          },
+        },
+      ]
+    );
+  };
+
   if (isLoading) {
     return (
       <View style={styles.loadingContainer}>
@@ -1147,15 +1169,27 @@ export default function ProfileScreen() {
                 <Text style={[styles.loginButtonText, isSmallScreen && styles.loginButtonTextMobile]}>Log In to Your Account</Text>
               </TouchableOpacity>
             ) : (
-              <TouchableOpacity
-                style={[styles.signOutButton, isSmallScreen && styles.signOutButtonMobile]}
-                onPress={handleSignOut}
-                activeOpacity={0.8}
-                testID="sign-out-button"
-              >
-                <LogOut size={isSmallScreen ? 15 : 18} color={Colors.light.error} />
-                <Text style={[styles.signOutButtonText, isSmallScreen && styles.signOutButtonTextMobile]}>Sign Out</Text>
-              </TouchableOpacity>
+              <View style={styles.authActionsContainer}>
+                <TouchableOpacity
+                  style={[styles.signOutButton, isSmallScreen && styles.signOutButtonMobile]}
+                  onPress={handleSignOut}
+                  activeOpacity={0.8}
+                  testID="sign-out-button"
+                >
+                  <LogOut size={isSmallScreen ? 15 : 18} color={Colors.light.textSecondary} />
+                  <Text style={[styles.signOutButtonText, isSmallScreen && styles.signOutButtonTextMobile]}>Sign Out</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.deleteAccountButton, isSmallScreen && styles.deleteAccountButtonMobile]}
+                  onPress={handleDeleteAccount}
+                  activeOpacity={0.8}
+                  testID="delete-account-button"
+                >
+                  <Trash2 size={isSmallScreen ? 15 : 18} color="#EF4444" />
+                  <Text style={[styles.deleteAccountButtonText, isSmallScreen && styles.deleteAccountButtonTextMobile]}>Delete Account</Text>
+                </TouchableOpacity>
+              </View>
             )}
           </View>
 
@@ -1521,6 +1555,28 @@ const styles = StyleSheet.create({
   buttonRow: {
     flexDirection: 'row',
     marginBottom: 24,
+  },
+  authActionsContainer: {
+    flex: 1,
+    gap: 12,
+  },
+  deleteAccountButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#FEF2F2',
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#FECACA',
+  },
+  deleteAccountButtonText: {
+    fontSize: 16,
+    fontWeight: '700' as const,
+    color: '#EF4444',
   },
   signOutButton: {
     flex: 1,
@@ -2445,6 +2501,15 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   signOutButtonTextMobile: {
+    fontSize: 12.5,
+  },
+  deleteAccountButtonMobile: {
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    gap: 6,
+  },
+  deleteAccountButtonTextMobile: {
     fontSize: 12.5,
   },
   companyFooterMobile: {

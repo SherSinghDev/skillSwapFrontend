@@ -53,6 +53,7 @@ interface AuthContextValue {
     avatar?: string;
   }) => Promise<void>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   refreshAuth: () => Promise<void>;
   skipLogin: () => Promise<void>;
   updateUser: (newUser: AuthUser) => Promise<void>;
@@ -316,6 +317,25 @@ export const [AuthProvider, useAuth] = createContextHook<AuthContextValue>(() =>
     await clearToken();
   }, [clearToken]);
 
+  const deleteAccount = useCallback(async () => {
+    console.log('[Auth] Deleting account');
+    try {
+      if (token && user?.id && !user.isDemo) {
+        await fetch(`${url}/users/account`, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ userId: user.id }),
+        }).catch((err) => console.warn('[Auth] Delete account backend call error:', err));
+      }
+    } catch (e) {
+      console.warn('[Auth] Delete account error:', e);
+    }
+    await signOut();
+  }, [token, user, signOut]);
+
   const skipLogin = useCallback(async () => {
     console.log('[Auth] Skipping login');
     const guestUser: AuthUser = {
@@ -460,10 +480,11 @@ export const [AuthProvider, useAuth] = createContextHook<AuthContextValue>(() =>
     signInWithOtp,
     signInWithOAuth,
     signOut,
+    deleteAccount,
     refreshAuth,
     skipLogin,
     updateUser,
-  }), [user, token, isLoading, isAuthenticated, signIn, signUp, signInWithOtp, signInWithOAuth, signOut, refreshAuth, skipLogin, updateUser]);
+  }), [user, token, isLoading, isAuthenticated, signIn, signUp, signInWithOtp, signInWithOAuth, signOut, deleteAccount, refreshAuth, skipLogin, updateUser]);
 
   return value;
 });

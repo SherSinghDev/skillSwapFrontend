@@ -780,6 +780,16 @@ export default function LoginScreen() {
                     </LinearGradient>
                   </TouchableOpacity>
 
+                  {Platform.OS === 'ios' && (
+                    <AppleAuthentication.AppleAuthenticationButton
+                      buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+                      buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                      cornerRadius={isSmallScreen ? 12 : 16}
+                      style={styles.appleBtn}
+                      onPress={signInWithApple}
+                    />
+                  )}
+
                   <TouchableOpacity
                     style={[styles.googleBtn, isLoading && { opacity: 0.7 }]}
                     onPress={signInWithGoogle}
@@ -1672,7 +1682,8 @@ const createStyles = (isSmallScreen: boolean) => StyleSheet.create({
     width: '100%',
     height: isSmallScreen ? 44 : 56,
     borderRadius: isSmallScreen ? 12 : 16,
-    marginBottom: isSmallScreen ? 8 : 12,
+    marginTop: isSmallScreen ? 8 : 12,
+    marginBottom: 0,
   },
   appleFallback: {
     flexDirection: 'row',
