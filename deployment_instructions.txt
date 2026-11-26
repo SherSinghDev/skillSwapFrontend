@@ -108,4 +108,7 @@ camera and mic all fucntionality  are not working fine in the call preview scree
 
 nothing fixed facing same issues with the new apk file in android device 
 
+
+app specific : zzln-hptl-roqr-vsca
+
  
