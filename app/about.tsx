@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View, ScrollView, useWindowDimensions } from 'react-native';
 import { Stack } from 'expo-router';
+import Head from 'expo-router/head';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   Heart,
@@ -53,12 +54,60 @@ const STATS = [
   { value: 'High', label: 'Satisfaction Rate', icon: <TrendingUp size={20} color={Colors.light.secondary} /> },
 ];
 
+const ABOUT_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "CreativeWork",
+  "@id": "https://leteski.com/#creativework",
+  "name": "About LETESKI - Learn. Teach. Exchange.",
+  "url": "https://leteski.com/",
+  "description": "LETESKI is a hybrid skill-exchange platform that brings people together to share knowledge, exchange skills and learn from one another. Members can participate in peer-to-peer skill exchanges without money and also access paid classes and learning opportunities. The platform supports knowledge sharing, teaching, personal development and community-based learning.",
+  "inLanguage": "en-IN",
+  "creator": {
+    "@id": "https://leteski.com/#organization"
+  },
+  "publisher": {
+    "@id": "https://leteski.com/#organization"
+  },
+  "about": {
+    "@id": "https://leteski.com/#organization"
+  },
+  "mainEntityOfPage": {
+    "@id": "https://leteski.com/#webpage"
+  },
+  "keywords": [
+    "LETESKI",
+    "Skill Exchange",
+    "Learn and Teach",
+    "Knowledge Sharing",
+    "Peer-to-Peer Learning",
+    "Online Learning",
+    "Skill Development",
+    "Hybrid Learning Platform"
+  ],
+  "learningResourceType": [
+    "Skill Exchange Platform",
+    "Online Learning",
+    "Peer-to-Peer Education"
+  ]
+};
+
 export default function AboutScreen() {
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
   return (
     <View style={styles.container}>
+      <Head>
+        <title>About LETESKI - Learn. Teach. Exchange.</title>
+        <meta
+          name="description"
+          content="LETESKI is a hybrid skill-exchange platform that brings people together to share knowledge, exchange skills and learn from one another. Members can participate in peer-to-peer skill exchanges without money and also access paid classes and learning opportunities."
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(ABOUT_SCHEMA) }}
+        />
+      </Head>
       <Stack.Screen options={{ title: 'About Us' }} />
       <ScrollView
         style={styles.scrollView}
