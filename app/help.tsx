@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Stack } from 'expo-router';
+import Head from 'expo-router/head';
 import {
   ChevronDown,
   ChevronUp,
@@ -90,6 +91,85 @@ const FAQ_ITEMS: FaqItem[] = [
   },
 ];
 
+const FAQ_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "How does skill exchange work?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Leteski connects you with people who want to learn what you know, and who can teach you what you want to learn. Browse skills on the Explore tab, find a match, and send an exchange request. Both participants teach each other their skills in scheduled sessions — no money changes hands, just knowledge."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do credits work?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Credits let you unlock premium features, boost your profile visibility, and access exclusive resources. You can earn free credits by completing exchanges, leaving reviews, and verifying your account. Additional credits can be purchased from the Store."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I schedule a session?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Once an exchange request is accepted, you can propose times through the chat in the exchange detail screen. Both participants agree on a time, and the session is added to your calendar. You can also use the built-in video call feature when it's time to meet."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What is the Trust Score?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Your Trust Score reflects how reliable and verified you are on the platform. It's based on completed verifications (identity, email, phone, LinkedIn), positive reviews from exchange partners, and your exchange completion rate. A higher score helps you get more exchange requests."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I leave a review?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "After completing a swap, you'll be prompted to rate and review your partner. Reviews help build trust in the community. You can rate from 1–5 stars and leave a written comment about your experience."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I verify my account?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Go to your Profile tab, tap \"Account Verification,\" and follow the steps to verify your identity, email, phone, or LinkedIn profile. Each verification boosts your Trust Score and makes your profile more trustworthy to other users."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What if someone doesn't show up?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "If your swap partner doesn't attend a scheduled session, you can report it through the swap detail screen. Repeated no-shows affect a user's Trust Score and may result in account restrictions. We encourage communication first — reach out via chat to reschedule."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I report inappropriate behavior?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "If you experience harassment, spam, or any inappropriate behavior, open the user's profile and tap \"Report User\". Choose a reason (harassment, inappropriate content, spam/scam, fake profile, hate speech, threats, or other), describe what happened, and submit. Our admin team reviews all reports within 24 hours and takes action ranging from warnings to permanent bans. You can also report individual reviews from the reviews section."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I block someone?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Open the user's profile and tap \"Block\". Blocked users cannot send you swap requests or messages. You can unblock them at any time from their profile — just tap \"Unblock\". Your blocked list is stored on your device and persists across sessions."
+      }
+    }
+  ]
+};
+
 export default function HelpScreen() {
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
@@ -105,6 +185,17 @@ export default function HelpScreen() {
 
   return (
     <View style={styles.container}>
+      <Head>
+        <title>Leteski Help Center – FAQs & Support</title>
+        <meta
+          name="description"
+          content="Find answers to common questions about Leteski. Get help with skill exchanges, learning, teaching, account management, and using our platform."
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_SCHEMA) }}
+        />
+      </Head>
       <Stack.Screen options={{ title: 'Help & Support' }} />
       <ScrollView
         style={styles.scrollView}

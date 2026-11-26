@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View, ScrollView, useWindowDimensions } from 'react-native';
 import { Stack } from 'expo-router';
+import Head from 'expo-router/head';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FileText, Scale } from 'lucide-react-native';
 import Colors from '@/constants/colors';
@@ -72,6 +73,13 @@ export default function TermsScreen() {
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
   return (
     <View style={styles.container}>
+      <Head>
+        <title>Terms &amp; Conditions – Leteski</title>
+        <meta
+          name="description"
+          content="Read Leteski's Terms and Conditions to understand the rules, responsibilities, and guidelines for using our skill exchange and learning marketplace."
+        />
+      </Head>
       <Stack.Screen options={{ title: 'Terms & Conditions' }} />
       <ScrollView
         style={styles.scrollView}

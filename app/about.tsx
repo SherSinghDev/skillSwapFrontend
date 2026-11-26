@@ -98,10 +98,10 @@ export default function AboutScreen() {
   return (
     <View style={styles.container}>
       <Head>
-        <title>About LETESKI - Learn. Teach. Exchange.</title>
+        <title>About Leteski – Learn, Teach &amp; Exchange Skills</title>
         <meta
           name="description"
-          content="LETESKI is a hybrid skill-exchange platform that brings people together to share knowledge, exchange skills and learn from one another. Members can participate in peer-to-peer skill exchanges without money and also access paid classes and learning opportunities."
+          content="Discover Leteski, a peer-to-peer skill exchange platform where you can share your knowledge, learn new skills, and connect with people through learning and skill barter."
         />
         <script
           type="application/ld+json"

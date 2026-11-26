@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View, ScrollView, useWindowDimensions } from 'react-native';
 import { Stack } from 'expo-router';
+import Head from 'expo-router/head';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Shield, Eye, Lock, Database, Share2, Bell } from 'lucide-react-native';
 import Colors from '@/constants/colors';
@@ -77,6 +78,13 @@ export default function PrivacyScreen() {
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
   return (
     <View style={styles.container}>
+      <Head>
+        <title>Privacy Policy – Leteski</title>
+        <meta
+          name="description"
+          content="Learn how Leteski collects, uses, and protects your personal information. Read our Privacy Policy to understand your data rights and privacy practices."
+        />
+      </Head>
       <Stack.Screen options={{ title: 'Privacy Policy' }} />
       <ScrollView
         style={styles.scrollView}

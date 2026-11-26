@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Stack } from 'expo-router';
+import Head from 'expo-router/head';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Mail, MessageSquare, Send, Clock, MapPin } from 'lucide-react-native';
 import Colors from '@/constants/colors';
@@ -58,6 +59,13 @@ export default function ContactScreen() {
 
   return (
     <View style={styles.container}>
+      <Head>
+        <title>Contact Leteski – Get in Touch</title>
+        <meta
+          name="description"
+          content="Have questions or need assistance? Contact Leteski for support, inquiries, and help with our peer-to-peer skill exchange and learning platform."
+        />
+      </Head>
       <Stack.Screen options={{ title: 'Contact Us' }} />
       <KeyboardAvoidingView
         style={styles.flex}
