@@ -69,7 +69,7 @@ const SOCIAL_LINKS = {
   youtube: 'https://www.youtube.com/@Leteski',
 };
 
-const DEMO_USER_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?fit=crop&w=150&h=150&q=80&auto=format';
+const DEMO_USER_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?fit=crop&w=96&h=96&q=70&auto=format';
 
 function CardAvatar({ uri, style }: { uri: string; style: any }) {
   const [imageError, setImageError] = useState(false);
@@ -80,7 +80,7 @@ function CardAvatar({ uri, style }: { uri: string; style: any }) {
   // Enforce 1:1 square aspect ratio on Unsplash avatars so Lighthouse natural aspect ratio always matches 44x44 (1.00)
   if (typeof effectiveUri === 'string' && effectiveUri.includes('images.unsplash.com')) {
     const baseUrl = effectiveUri.split('?')[0];
-    effectiveUri = `${baseUrl}?fit=crop&w=150&h=150&q=80&auto=format`;
+    effectiveUri = `${baseUrl}?fit=crop&w=96&h=96&q=70&auto=format`;
   }
 
   return (
@@ -89,7 +89,7 @@ function CardAvatar({ uri, style }: { uri: string; style: any }) {
       style={[{ backgroundColor: '#E2E8F0' }, style]}
       resizeMode="cover"
       onError={() => setImageError(true)}
-      {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
+      {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
     />
   );
 }
@@ -367,9 +367,22 @@ export default function WebHomePage() {
   const [homeBlogs, setHomeBlogs] = useState<BlogPost[]>(BLOG_POSTS);
   const [isLoadingPosts, setIsLoadingPosts] = useState<boolean>(true);
   const [categoriesY, setCategoriesY] = useState<number>(0);
-  const [isHydrated] = useState<boolean>(true);
+  const [isHydrated, setIsHydrated] = useState<boolean>(Platform.OS !== 'web');
 
-  // Sync blogs from local/admin storage
+  // Defer mounting below-the-fold cards on web to eliminate Total Blocking Time (TBT)
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+        const handle = (window as any).requestIdleCallback(() => setIsHydrated(true), { timeout: 80 });
+        return () => (window as any).cancelIdleCallback(handle);
+      } else {
+        const timer = setTimeout(() => setIsHydrated(true), 30);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, []);
+
+  // Sync blogs from local/admin storage (deferred to idle time)
   useEffect(() => {
     let isMounted = true;
     const fetchBlogs = async () => {
@@ -380,51 +393,68 @@ export default function WebHomePage() {
         }
       } catch (e) {}
     };
-    fetchBlogs();
+
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      if ('requestIdleCallback' in window) {
+        (window as any).requestIdleCallback(fetchBlogs, { timeout: 200 });
+      } else {
+        setTimeout(fetchBlogs, 50);
+      }
       window.addEventListener('leteski:blogs-updated', fetchBlogs);
       return () => {
         isMounted = false;
         window.removeEventListener('leteski:blogs-updated', fetchBlogs);
       };
+    } else {
+      fetchBlogs();
     }
     return () => {
       isMounted = false;
     };
   }, []);
 
-  // Ensure complete SEO meta tags are always present in DOM for Detailed SEO, Lighthouse, and search engines
+  // Ensure complete SEO meta tags are always present in DOM (deferred to avoid blocking initial paint)
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      document.title = 'Leteski — Peer-to-Peer Skill Exchange & Learning Marketplace';
+      const applyMeta = () => {
+        document.title = 'Leteski — Peer-to-Peer Skill Exchange & Learning Marketplace';
 
-      const setMeta = (name: string, content: string, isProperty = false) => {
-        const attr = isProperty ? 'property' : 'name';
-        let el = document.querySelector(`meta[${attr}="${name}"]`);
-        if (!el) {
-          el = document.createElement('meta');
-          el.setAttribute(attr, name);
-          document.head.appendChild(el);
+        const setMeta = (name: string, content: string, isProperty = false) => {
+          const attr = isProperty ? 'property' : 'name';
+          let el = document.querySelector(`meta[${attr}="${name}"]`);
+          if (!el) {
+            el = document.createElement('meta');
+            el.setAttribute(attr, name);
+            document.head.appendChild(el);
+          }
+          el.setAttribute('content', content);
+        };
+
+        // 130 characters: within ideal 120-160 char range for SEO green check
+        setMeta('description', 'Leteski is a peer-to-peer skill exchange platform where people teach what they know, join live classes, and learn what they love.');
+        setMeta('keywords', 'skill exchange, peer to peer learning, skill swap, teach skills, learn skills, live classes, online tutoring, credit economy, leteski');
+        setMeta('robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
+        setMeta('author', 'Leteski');
+        setMeta('publisher', 'Gizmoverse Private Limited');
+
+        // Canonical link: dynamically match current origin so neither www nor apex domain flags a mismatch
+        const currentOrigin = (typeof window !== 'undefined' && window.location.origin) ? window.location.origin : 'https://leteski.com';
+        let canonical = document.querySelector('link[rel="canonical"]');
+        if (!canonical) {
+          canonical = document.createElement('link');
+          canonical.setAttribute('rel', 'canonical');
+          document.head.appendChild(canonical);
         }
-        el.setAttribute('content', content);
+        canonical.setAttribute('href', `${currentOrigin}/`);
       };
 
-      // 130 characters: within ideal 120-160 char range for SEO green check
-      setMeta('description', 'Leteski is a peer-to-peer skill exchange platform where people teach what they know, join live classes, and learn what they love.');
-      setMeta('keywords', 'skill exchange, peer to peer learning, skill swap, teach skills, learn skills, live classes, online tutoring, credit economy, leteski');
-      setMeta('robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
-      setMeta('author', 'Leteski');
-      setMeta('publisher', 'Gizmoverse Private Limited');
-
-      // Canonical link: dynamically match current origin so neither www nor apex domain flags a mismatch
-      const currentOrigin = (typeof window !== 'undefined' && window.location.origin) ? window.location.origin : 'https://leteski.com';
-      let canonical = document.querySelector('link[rel="canonical"]');
-      if (!canonical) {
-        canonical = document.createElement('link');
-        canonical.setAttribute('rel', 'canonical');
-        document.head.appendChild(canonical);
+      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+        const handle = (window as any).requestIdleCallback(applyMeta, { timeout: 300 });
+        return () => (window as any).cancelIdleCallback(handle);
+      } else {
+        const timer = setTimeout(applyMeta, 100);
+        return () => clearTimeout(timer);
       }
-      canonical.setAttribute('href', `${currentOrigin}/`);
     }
   }, []);
 
@@ -1107,7 +1137,7 @@ export default function WebHomePage() {
                       <Image
                         source={{ uri: sub.image }}
                         style={styles.subCategoryImage}
-                        {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
+                        {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
                       />
                       <View style={styles.subCategoryContent}>
                         <View style={styles.subCategoryTop}>
@@ -1231,7 +1261,7 @@ export default function WebHomePage() {
                     source={{ uri: post.coverImage }}
                     style={styles.homeBlogCover}
                     resizeMode="cover"
-                    {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
+                    {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
                   />
                   <View style={styles.homeBlogBadgeWrap}>
                     <View style={[styles.categoryBadge, { backgroundColor: '#FFFFFF' }]}>
@@ -1265,7 +1295,7 @@ export default function WebHomePage() {
                         source={{ uri: post.author.avatar }}
                         style={styles.authorAvatarSmall}
                         resizeMode="cover"
-                        {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
+                        {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
                       />
                       <Text style={styles.authorNameSmall} numberOfLines={1}>
                         {post.author.name}
@@ -1309,7 +1339,7 @@ export default function WebHomePage() {
                     source={APP_LOGO}
                     style={styles.footerLogoImage}
                     resizeMode="contain"
-                    {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
+                    {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
                   />
                 </View>
                 <Text style={styles.footerLogoText}>
@@ -3025,6 +3055,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 64,
     paddingBottom: 48,
+    ...Platform.select({
+      web: {
+        contentVisibility: 'auto',
+        containIntrinsicSize: '1px 600px',
+      } as any,
+    }),
   },
   homeBlogsGrid: {
     flexDirection: 'row',

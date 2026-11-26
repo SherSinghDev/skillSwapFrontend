@@ -3,24 +3,77 @@ import { User, Skill, SkillWithUser, ResourceMeta, GroupClass, ClassEnrollment }
 
 const API_URL = url;
 
-console.log("Hey Hey", API_URL);
+
 
 
 const inflightRequests = new Map<string, Promise<any>>();
 const memoryCache = new Map<string, { data: any; timestamp: number }>();
-const CLIENT_CACHE_TTL_MS = 6000; // 6 seconds in-memory cache
+const CLIENT_CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes cache
+
+// LocalStorage persistent cache for Web to eliminate API blocking time
+function getLocalCache<T>(key: string): { data: T; timestamp: number } | null {
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    const raw = window.localStorage.getItem(`leteski_api_${key}`);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return null;
+}
+
+function setLocalCache(key: string, data: any) {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(
+      `leteski_api_${key}`,
+      JSON.stringify({ data, timestamp: Date.now() })
+    );
+  } catch (e) {}
+}
+
+function triggerBackgroundFetch(endpoint: string, fullUrl: string) {
+  if (inflightRequests.has(endpoint)) return;
+  const bgPromise = (async () => {
+    try {
+      const res = await fetch(fullUrl);
+      if (res.ok) {
+        const data = await res.json();
+        memoryCache.set(endpoint, { data, timestamp: Date.now() });
+        setLocalCache(endpoint, data);
+      }
+    } catch (e) {
+      // Background revalidation silently ignores errors
+    } finally {
+      inflightRequests.delete(endpoint);
+    }
+  })();
+  inflightRequests.set(endpoint, bgPromise);
+}
 
 async function apiGet<T>(endpoint: string, forceFresh = false): Promise<T> {
   const fullUrl = `${API_URL}${endpoint}`;
   const now = Date.now();
 
   if (!forceFresh) {
+    // 1. Check in-memory cache
     const cached = memoryCache.get(endpoint);
     if (cached && (now - cached.timestamp < CLIENT_CACHE_TTL_MS)) {
       return cached.data as T;
     }
+
+    // 2. Check localStorage persistent cache (instant 0ms response on repeat visit)
+    const local = getLocalCache<T>(endpoint);
+    if (local) {
+      memoryCache.set(endpoint, local);
+      if (now - local.timestamp < CLIENT_CACHE_TTL_MS) {
+        return local.data;
+      }
+      // If stale, return immediately (Stale-While-Revalidate) & refresh in background
+      triggerBackgroundFetch(endpoint, fullUrl);
+      return local.data;
+    }
   }
 
+  // 3. Deduplicate in-flight requests
   if (inflightRequests.has(endpoint)) {
     return inflightRequests.get(endpoint)! as Promise<T>;
   }
@@ -33,10 +86,11 @@ async function apiGet<T>(endpoint: string, forceFresh = false): Promise<T> {
       }
       const data = await res.json() as T;
       memoryCache.set(endpoint, { data, timestamp: Date.now() });
+      setLocalCache(endpoint, data);
       return data;
     } catch (err) {
       console.warn(`[apiGet] Backend fetch warning for ${fullUrl}:`, (err as any)?.message || err);
-      const cached = memoryCache.get(endpoint);
+      const cached = memoryCache.get(endpoint) || getLocalCache<T>(endpoint);
       if (cached) return cached.data as T;
       return [] as unknown as T;
     } finally {
