@@ -14,7 +14,6 @@ import Head from 'expo-router/head';
 import {
   Zap,
   Repeat,
-  ShieldCheck,
   CheckCircle2,
   ArrowRight,
   Sparkles,
@@ -23,10 +22,13 @@ import {
   HelpCircle,
   ChevronRight,
   ChevronDown,
-  Video,
-  Clock,
+  Code,
+  Languages,
+  Activity,
+  Dumbbell,
+  Palette,
+  UtensilsCrossed,
   HeartHandshake,
-  Award,
   Users,
 } from 'lucide-react-native';
 import { useAuth } from '@/providers/auth';
@@ -69,24 +71,24 @@ const WebH3 = ({ style, children, ...props }: any) => (
 
 const SWAP_FAQS = [
   {
-    q: 'How does a skill swap work on Leteski?',
-    a: 'You list what you can teach and what you want to learn. Our matching algorithm connects you with compatible partners. Once both agree to a swap proposal, you schedule sessions and teach each other via built-in video calls — no money changes hands.',
+    q: 'How does skill swapping work on Leteski?',
+    a: 'You list what you can teach and choose what you want to learn. Our matching algorithm connects you with compatible partners. Once both agree to an exchange proposal, you schedule sessions and learn from each other via built-in live video calls — without any money changing hands.',
   },
   {
-    q: 'Do I need money to exchange skills on Leteski?',
-    a: 'No! Skill swaps are 100% cashless. Both participants trade their knowledge and time equally. You can also earn Leteski Credits by completing successful swaps and reviews.',
+    q: 'Is skill swapping really 100% cashless?',
+    a: 'Yes! Skill swapping on Leteski is completely free of money. You trade your time, skills, and knowledge in return for another member teaching you what they know.',
   },
   {
-    q: 'What happens if my swap partner does not attend the session?',
-    a: 'Leteski tracks attendance and session completions. If a partner no-shows without prior notice, their Trust Score is penalized, and you are credited back your exchange time so you can connect with another partner.',
+    q: 'What if someone does not show up for a scheduled exchange?',
+    a: 'Leteski tracks attendance and punctuality through our Trust Score system. If an exchange partner misses a scheduled session without advance notice, their Trust Score is penalized, and you can easily reschedule or match with another partner.',
   },
   {
-    q: 'What is the Trust Score and why is it important?',
-    a: 'Your Trust Score reflects your verified identity, on-time session attendance, peer ratings, and exchange completion rate. A higher score boosts your profile visibility and helps you match with top-rated partners.',
+    q: 'What is the Trust Score and how does it protect users?',
+    a: 'The Trust Score measures profile verifications (identity, email, LinkedIn), exchange completion history, and real ratings from previous partners to ensure everyone trades skills in a safe, accountable community.',
   },
   {
-    q: 'What kind of skills can I exchange on Leteski?',
-    a: 'You can exchange virtually any skill! Popular swaps include programming for conversational languages, UI design for marketing strategy, yoga for music lessons, and cooking for photography.',
+    q: 'Can I swap multiple different skills with different people?',
+    a: 'Yes! You can list multiple skills you are able to teach (e.g. Python coding, yoga, and conversational Hindi) and exchange them with different learners across the platform.',
   },
 ];
 
@@ -95,9 +97,9 @@ const SWAP_SCHEMA = {
   '@type': 'WebPage',
   '@id': 'https://leteski.com/swap#webpage',
   url: 'https://leteski.com/swap',
-  name: 'Skill Barter & Peer-to-Peer Knowledge Exchange – Trade Skills on Leteski',
+  name: 'Exchange Skills, Not Money – Learn Together | Leteski',
   description:
-    'Trade skills without money on Leteski. Connect with peer learners, barter your expertise, and learn new skills through live 1-on-1 exchanges.',
+    'Exchange Skills, Not Money – Learn Together on Leteski. Trade technology, languages, sports, creative arts, physical education, and cooking skills through peer-to-peer barter.',
   publisher: {
     '@type': 'EducationalOrganization',
     name: 'LETESKI',
@@ -139,14 +141,14 @@ export default function SwapScreen() {
   return (
     <View style={styles.pageContainer}>
       <Head>
-        <title>Skill Swap &amp; Barter – Exchange Skills &amp; Learn Free on Leteski</title>
+        <title>Exchange Skills, Not Money – Learn Together | Leteski</title>
         <meta
           name="description"
-          content="Trade skills without money on Leteski. Connect with peer learners, barter your expertise, and learn new skills through 1-on-1 live exchanges."
+          content="Exchange Skills, Not Money – Learn Together on Leteski. Trade technology, languages, sports, creative arts, physical education, and cooking skills without money."
         />
         <meta
           name="keywords"
-          content="skill swap, skill barter, peer to peer learning, trade skills, free learning, cashless exchange, language exchange, coding barter, leteski"
+          content="exchange skills, skill barter, learn together, peer to peer learning, cashless skill exchange, coding barter, language exchange, leteski"
         />
         <link rel="canonical" href="https://leteski.com/swap" />
         <script
@@ -313,17 +315,17 @@ export default function SwapScreen() {
           <View style={styles.heroContent}>
             <View style={styles.heroBadge}>
               <Sparkles size={14} color="#6366F1" />
-              <Text style={styles.heroBadgeText}>100% CASHLESS • KNOWLEDGE BARTER</Text>
+              <Text style={styles.heroBadgeText}>100% CASHLESS SKILL EXCHANGE</Text>
             </View>
 
-            {/* H1 Tag */}
+            {/* H1 Tag (46 characters) */}
             <WebH1 style={[styles.heroTitle, isMobile && styles.heroTitleMobile]}>
-              Skill Barter &amp; Peer-to-Peer Knowledge Exchange – Trade Skills Without Money
+              Exchange Skills, Not Money – Learn Together
             </WebH1>
 
             <Text style={styles.heroSubtitle}>
-              Trade what you know for what you want to learn. Exchange coding for French, guitar for graphic design,
-              or fitness for digital marketing — no money required, just knowledge and shared growth.
+              Connect with peer learners across tech, languages, creative arts, physical fitness, and cooking.
+              Trade your knowledge for someone else's — free, collaborative, and empowering.
             </Text>
 
             <View style={styles.heroBtnRow}>
@@ -332,33 +334,33 @@ export default function SwapScreen() {
                 onPress={handleStartSwap}
                 activeOpacity={0.85}
               >
-                <Text style={styles.heroPrimaryBtnText}>Find a Swap Partner</Text>
+                <Text style={styles.heroPrimaryBtnText}>Start a Skill Swap</Text>
                 <ArrowRight size={18} color="#FFFFFF" />
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.heroSecondaryBtn}
-                onPress={() => router.push('/(tabs)/explore')}
+                onPress={() => router.push('/(tabs)/explore' as any)}
                 activeOpacity={0.85}
               >
                 <Text style={styles.heroSecondaryBtnText}>Explore Available Skills</Text>
               </TouchableOpacity>
             </View>
 
-            {/* Feature Highlights */}
+            {/* Quick Stats */}
             <View style={styles.statsRow}>
               <View style={styles.statItem}>
-                <Text style={styles.statNumber}>Zero ₹</Text>
-                <Text style={styles.statLabel}>100% Cashless</Text>
+                <Text style={styles.statNumber}>100%</Text>
+                <Text style={styles.statLabel}>Cashless Learning</Text>
               </View>
               <View style={styles.statDivider} />
               <View style={styles.statItem}>
-                <Text style={styles.statNumber}>Built-In</Text>
-                <Text style={styles.statLabel}>Video &amp; Scheduling</Text>
+                <Text style={styles.statNumber}>1-on-1</Text>
+                <Text style={styles.statLabel}>Video Classrooms</Text>
               </View>
               <View style={styles.statDivider} />
               <View style={styles.statItem}>
-                <Text style={styles.statNumber}>Trust Score</Text>
-                <Text style={styles.statLabel}>Safety Guarantee</Text>
+                <Text style={styles.statNumber}>Verified</Text>
+                <Text style={styles.statLabel}>Trust Scores</Text>
               </View>
             </View>
           </View>
@@ -366,218 +368,415 @@ export default function SwapScreen() {
 
         {/* MAIN SECTIONS CONTAINER */}
         <View style={styles.categoriesContainer}>
-          {/* SECTION 1: How Peer-to-Peer Skill Swap Works */}
+          {/* SECTION 1: Exchange Skills in Technology & Development */}
+          <View style={styles.categoryCard}>
+            <View style={styles.categoryHeader}>
+              <View style={[styles.categoryIconWrap, { backgroundColor: '#EEF2FF' }]}>
+                <Code size={26} color="#4F46E5" />
+              </View>
+              <View style={styles.categoryTitleGroup}>
+                <WebH2 style={styles.categoryH2}>Exchange Skills in Technology &amp; Development</WebH2>
+                <Text style={styles.categoryDesc}>
+                  Trade programming, artificial intelligence, web development, and digital software skills with fellow builders.
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.subGrid}>
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#4F46E5" />
+                  <WebH3 style={styles.categoryH3}>Programming &amp; Coding</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Barter expertise in Python, JavaScript, TypeScript, C++, Java, Rust, algorithm optimization, and interview problem solving.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#4F46E5" />
+                  <WebH3 style={styles.categoryH3}>Artificial Intelligence &amp; Machine Learning</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Trade knowledge in prompt engineering, LLMs, neural networks, PyTorch, model fine-tuning, and predictive data science.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#4F46E5" />
+                  <WebH3 style={styles.categoryH3}>Web &amp; App Development</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Exchange frontend and backend development in React, Next.js, Node.js, Express, React Native mobile apps, and database design.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#4F46E5" />
+                  <WebH3 style={styles.categoryH3}>Computer Applications &amp; Digital Skills</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Swap skills in advanced Excel formulas, Google Workspace automation, cybersecurity basics, and productivity tooling.
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* SECTION 2: Exchange Foreign & Regional Language Skills */}
+          <View style={styles.categoryCard}>
+            <View style={styles.categoryHeader}>
+              <View style={[styles.categoryIconWrap, { backgroundColor: '#ECFDF5' }]}>
+                <Languages size={26} color="#059669" />
+              </View>
+              <View style={styles.categoryTitleGroup}>
+                <WebH2 style={styles.categoryH2}>Exchange Foreign &amp; Regional Language Skills</WebH2>
+                <Text style={styles.categoryDesc}>
+                  Practice conversational fluency directly with native speakers through mutual language exchange sessions.
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.subGrid}>
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#059669" />
+                  <WebH3 style={styles.categoryH3}>Indian &amp; Regional Languages</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Trade everyday conversation, script writing, and cultural idioms in Hindi, Urdu, Punjabi, Tamil, Telugu, Bengali, and Marathi.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#059669" />
+                  <WebH3 style={styles.categoryH3}>Foreign Languages</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Exchange conversational practice in French, German, Spanish, Japanese, Mandarin Chinese, and Italian with global peers.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#059669" />
+                  <WebH3 style={styles.categoryH3}>English Language &amp; Communication</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Swap IELTS &amp; TOEFL study preparation, corporate English communication, public speaking confidence, and accent neutralisation.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#059669" />
+                  <WebH3 style={styles.categoryH3}>Sign Languages</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Learn and trade Indian Sign Language (ISL) and American Sign Language (ASL) for inclusive non-verbal communication.
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* SECTION 3: Exchange Sports & Specialized Physical Activity Skills */}
+          <View style={styles.categoryCard}>
+            <View style={styles.categoryHeader}>
+              <View style={[styles.categoryIconWrap, { backgroundColor: '#FEF3C7' }]}>
+                <Activity size={26} color="#D97706" />
+              </View>
+              <View style={styles.categoryTitleGroup}>
+                <WebH2 style={styles.categoryH2}>Exchange Sports &amp; Specialized Physical Activity Skills</WebH2>
+                <Text style={styles.categoryDesc}>
+                  Trade bodily discipline, athletic agility, self-defence, and mindful physical conditioning with passionate practitioners.
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.subGrid}>
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#D97706" />
+                  <WebH3 style={styles.categoryH3}>Martial Arts &amp; Self-Defence</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Exchange tactical self-defence drills, Karate katas, Taekwondo kicks, Krav Maga responses, and boxing fundamentals.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#D97706" />
+                  <WebH3 style={styles.categoryH3}>Yoga &amp; Meditation</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Trade Hatha and Vinyasa Flow asana corrections, restorative Yin yoga routines, Pranayama breath control, and daily meditation.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#D97706" />
+                  <WebH3 style={styles.categoryH3}>Gymnastics &amp; Acrobatics</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Swap mobility drills, handstand balance methods, calisthenics bodyweight conditioning, and acrobatic flexibility.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#D97706" />
+                  <WebH3 style={styles.categoryH3}>Dance &amp; Movement Activities</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Trade choreography in Contemporary, Hip-Hop, Salsa footwork, Indian classical dances (Kathak, Bharatanatyam), and Zumba.
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* SECTION 4: Exchange Physical Education Skills */}
+          <View style={styles.categoryCard}>
+            <View style={styles.categoryHeader}>
+              <View style={[styles.categoryIconWrap, { backgroundColor: '#FEE2E2' }]}>
+                <Dumbbell size={26} color="#DC2626" />
+              </View>
+              <View style={styles.categoryTitleGroup}>
+                <WebH2 style={styles.categoryH2}>Exchange Physical Education Skills</WebH2>
+                <Text style={styles.categoryDesc}>
+                  Share personalized fitness regimens, strength coaching, athletic drills, and nutritional wellness protocols.
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.subGrid}>
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#DC2626" />
+                  <WebH3 style={styles.categoryH3}>Fitness &amp; Personal Training</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Trade customized home and gym workout routines, HIIT circuits, stamina training, and fat loss strategies.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#DC2626" />
+                  <WebH3 style={styles.categoryH3}>Strength &amp; Weight Training</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Swap form critiques on compound barbell lifts (squat, bench press, deadlift), hypertrophy principles, and progressive overload.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#DC2626" />
+                  <WebH3 style={styles.categoryH3}>Sports &amp; Athletic Training</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Barter athletic drill techniques, sprint speed mechanics, and sport-specific tactical training for cricket, football, and badminton.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#DC2626" />
+                  <WebH3 style={styles.categoryH3}>Health, Nutrition &amp; Wellness</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Trade dietary planning frameworks, macronutrient balancing, healthy meal preparation, and lifestyle recovery habits.
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* SECTION 5: Exchange Creative Arts & Design Skills */}
+          <View style={styles.categoryCard}>
+            <View style={styles.categoryHeader}>
+              <View style={[styles.categoryIconWrap, { backgroundColor: '#FDF2F8' }]}>
+                <Palette size={26} color="#DB2777" />
+              </View>
+              <View style={styles.categoryTitleGroup}>
+                <WebH2 style={styles.categoryH2}>Exchange Creative Arts &amp; Design Skills</WebH2>
+                <Text style={styles.categoryDesc}>
+                  Trade visual imagination, fine art methods, UI/UX aesthetics, and digital media production with other artists.
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.subGrid}>
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#DB2777" />
+                  <WebH3 style={styles.categoryH3}>Drawing, Painting &amp; Sketching</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Swap pencil shading techniques, portrait sketching, watercolor blending, acrylics on canvas, and digital character illustration.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#DB2777" />
+                  <WebH3 style={styles.categoryH3}>Graphic &amp; Digital Designing</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Barter Figma UI/UX prototyping, brand identity design, logo creation, vector art in Adobe Illustrator, and Photoshop edits.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#DB2777" />
+                  <WebH3 style={styles.categoryH3}>Fashion &amp; Textile Designing</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Trade pattern making methods, fashion illustration, fabric dyeing concepts, and bespoke tailoring practices.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#DB2777" />
+                  <WebH3 style={styles.categoryH3}>Photography, Video Editing &amp; Animation</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Exchange camera composition tips, Premiere Pro &amp; DaVinci Resolve editing workflows, and 3D modeling in Blender.
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* SECTION 6: Exchange Cooking & Culinary Arts Skills */}
+          <View style={styles.categoryCard}>
+            <View style={styles.categoryHeader}>
+              <View style={[styles.categoryIconWrap, { backgroundColor: '#FFF7ED' }]}>
+                <UtensilsCrossed size={26} color="#EA580C" />
+              </View>
+              <View style={styles.categoryTitleGroup}>
+                <WebH2 style={styles.categoryH2}>Exchange Cooking &amp; Culinary Arts Skills</WebH2>
+                <Text style={styles.categoryDesc}>
+                  Trade authentic home recipes, artisanal baking, world cuisines, and gourmet dessert plating.
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.subGrid}>
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#EA580C" />
+                  <WebH3 style={styles.categoryH3}>Cooking &amp; Food Preparation</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Swap essential kitchen knife skills, classic mother sauces, regional Indian homestyle cooking, and efficient meal prep methods.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#EA580C" />
+                  <WebH3 style={styles.categoryH3}>Baking &amp; Cake Making</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Trade sourdough bread baking, laminated pastry dough, French macarons, layered sponge cakes, and fondant sculpting.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#EA580C" />
+                  <WebH3 style={styles.categoryH3}>International Cuisines</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Barter regional culinary secrets: authentic Italian pasta, Pan-Asian stir-fries, Mexican street food, and Mediterranean delicacies.
+                </Text>
+              </View>
+
+              <View style={styles.subItem}>
+                <View style={styles.subItemTitleRow}>
+                  <CheckCircle2 size={16} color="#EA580C" />
+                  <WebH3 style={styles.categoryH3}>Desserts &amp; Food Decoration</WebH3>
+                </View>
+                <Text style={styles.subItemText}>
+                  Exchange chocolate tempering techniques, gourmet restaurant plating presentation, confectioneries, and food styling for social media.
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* SECTION 7: How Does Skill Swapping Work on Leteski? */}
           <View style={styles.categoryCard}>
             <View style={styles.categoryHeader}>
               <View style={[styles.categoryIconWrap, { backgroundColor: '#EEF2FF' }]}>
                 <Repeat size={26} color="#6366F1" />
               </View>
               <View style={styles.categoryTitleGroup}>
-                <WebH2 style={styles.categoryH2}>How Peer-to-Peer Skill Swap Works</WebH2>
+                <WebH2 style={styles.categoryH2}>How Does Skill Swapping Work on Leteski?</WebH2>
                 <Text style={styles.categoryDesc}>
-                  Our simple 3-step barter flow connects verified knowledge seekers with knowledgeable peers.
+                  Our seamless 4-step barter framework makes knowledge exchange simple, transparent, and rewarding.
                 </Text>
               </View>
             </View>
 
-            <View style={styles.stepGrid}>
-              <View style={styles.stepCard}>
-                <View style={styles.stepNumberBadge}>
-                  <Text style={styles.stepNumberText}>1</Text>
+            <View style={styles.howItWorksGrid}>
+              <View style={styles.howStepCard}>
+                <View style={styles.stepBadge}>
+                  <Text style={styles.stepBadgeText}>1</Text>
                 </View>
-                <WebH3 style={styles.categoryH3}>1. Offer Your Skill &amp; Knowledge</WebH3>
-                <Text style={styles.stepDesc}>
-                  Create your profile and list what you are confident teaching (from Python coding to conversational Spanish or fitness workouts).
+                <WebH3 style={styles.categoryH3}>Share the Skills You Can Teach</WebH3>
+                <Text style={styles.howStepText}>
+                  List the skills, tools, or subjects you feel comfortable sharing with others — from coding languages to spoken English or yoga.
                 </Text>
               </View>
 
-              <View style={styles.stepCard}>
-                <View style={styles.stepNumberBadge}>
-                  <Text style={styles.stepNumberText}>2</Text>
+              <View style={styles.howStepCard}>
+                <View style={styles.stepBadge}>
+                  <Text style={styles.stepBadgeText}>2</Text>
                 </View>
-                <WebH3 style={styles.categoryH3}>2. Request a Skill You Want to Learn</WebH3>
-                <Text style={styles.stepDesc}>
-                  Specify what you want to learn. Our intelligent matching engine instantly surfaces compatible partners ready to barter.
+                <WebH3 style={styles.categoryH3}>Choose the Skills You Want to Learn</WebH3>
+                <Text style={styles.howStepText}>
+                  Browse or search what you want to learn next. Specify your current proficiency level and learning goals.
                 </Text>
               </View>
 
-              <View style={styles.stepCard}>
-                <View style={styles.stepNumberBadge}>
-                  <Text style={styles.stepNumberText}>3</Text>
+              <View style={styles.howStepCard}>
+                <View style={styles.stepBadge}>
+                  <Text style={styles.stepBadgeText}>3</Text>
                 </View>
-                <WebH3 style={styles.categoryH3}>3. Connect, Schedule &amp; Trade Skills</WebH3>
-                <Text style={styles.stepDesc}>
-                  Chat with your partner, agree on meeting slots, and conduct live 1-on-1 sessions inside our built-in video classroom.
+                <WebH3 style={styles.categoryH3}>Find Someone With Matching Learning Interests</WebH3>
+                <Text style={styles.howStepText}>
+                  Our matching engine discovers peers who want what you can teach and can teach what you want. Send a swap proposal with one tap.
+                </Text>
+              </View>
+
+              <View style={styles.howStepCard}>
+                <View style={styles.stepBadge}>
+                  <Text style={styles.stepBadgeText}>4</Text>
+                </View>
+                <WebH3 style={styles.categoryH3}>Exchange Knowledge Without Exchanging Money</WebH3>
+                <Text style={styles.howStepText}>
+                  Connect via built-in video calls, schedule flexible sessions, and learn together completely cashless!
                 </Text>
               </View>
             </View>
           </View>
 
-          {/* SECTION 2: Popular Skill Swap Categories */}
-          <View style={styles.categoryCard}>
-            <View style={styles.categoryHeader}>
-              <View style={[styles.categoryIconWrap, { backgroundColor: '#FDF2F8' }]}>
-                <Sparkles size={26} color="#DB2777" />
-              </View>
-              <View style={styles.categoryTitleGroup}>
-                <WebH2 style={styles.categoryH2}>Popular Skill Swap Categories</WebH2>
-                <Text style={styles.categoryDesc}>
-                  High-frequency exchange pairings that our active community trades every single day.
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.swapComboGrid}>
-              <View style={styles.comboCard}>
-                <View style={styles.comboHeader}>
-                  <Zap size={18} color="#6366F1" />
-                  <WebH3 style={styles.categoryH3}>Tech &amp; Coding for Spoken Languages</WebH3>
-                </View>
-                <Text style={styles.comboDesc}>
-                  Trade software development (React, Python, full-stack architectures) in exchange for conversational English, French, German, or Japanese.
-                </Text>
-              </View>
-
-              <View style={styles.comboCard}>
-                <View style={styles.comboHeader}>
-                  <Zap size={18} color="#DB2777" />
-                  <WebH3 style={styles.categoryH3}>Creative Design for Marketing &amp; Business</WebH3>
-                </View>
-                <Text style={styles.comboDesc}>
-                  Barter Figma UI/UX designs, brand identity, and video editing for SEO optimization, social media marketing, and startup strategy.
-                </Text>
-              </View>
-
-              <View style={styles.comboCard}>
-                <View style={styles.comboHeader}>
-                  <Zap size={18} color="#059669" />
-                  <WebH3 style={styles.categoryH3}>Fitness &amp; Yoga for Music &amp; Instruments</WebH3>
-                </View>
-                <Text style={styles.comboDesc}>
-                  Trade customized home fitness workouts or daily yoga asanas for guitar chords, piano lessons, or vocal training.
-                </Text>
-              </View>
-
-              <View style={styles.comboCard}>
-                <View style={styles.comboHeader}>
-                  <Zap size={18} color="#EA580C" />
-                  <WebH3 style={styles.categoryH3}>Cooking &amp; Culinary for Photography &amp; Video</WebH3>
-                </View>
-                <Text style={styles.comboDesc}>
-                  Exchange authentic regional cooking or artisanal baking techniques for mobile videography and camera post-production editing.
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          {/* SECTION 3: Why Choose Skill Barter on Leteski? */}
-          <View style={styles.categoryCard}>
-            <View style={styles.categoryHeader}>
-              <View style={[styles.categoryIconWrap, { backgroundColor: '#ECFDF5' }]}>
-                <Award size={26} color="#059669" />
-              </View>
-              <View style={styles.categoryTitleGroup}>
-                <WebH2 style={styles.categoryH2}>Why Choose Skill Barter on Leteski?</WebH2>
-                <Text style={styles.categoryDesc}>
-                  Experience an inclusive educational model that democratizes learning without financial constraints.
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.benefitsGrid}>
-              <View style={styles.benefitItem}>
-                <CheckCircle2 size={18} color="#059669" />
-                <View style={styles.benefitContent}>
-                  <WebH3 style={styles.categoryH3}>100% Cashless Knowledge Trading</WebH3>
-                  <Text style={styles.benefitDesc}>
-                    Learn from real practitioners without high course fees or expensive subscription models.
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.benefitItem}>
-                <CheckCircle2 size={18} color="#059669" />
-                <View style={styles.benefitContent}>
-                  <WebH3 style={styles.categoryH3}>Verified Community &amp; Trust Scores</WebH3>
-                  <Text style={styles.benefitDesc}>
-                    Every member is evaluated based on profile verification, attendance punctuality, and peer review history.
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.benefitItem}>
-                <CheckCircle2 size={18} color="#059669" />
-                <View style={styles.benefitContent}>
-                  <WebH3 style={styles.categoryH3}>Interactive Live 1-on-1 Sessions</WebH3>
-                  <Text style={styles.benefitDesc}>
-                    Connect face-to-face with built-in high definition video, screen sharing, and interactive whiteboard tools.
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.benefitItem}>
-                <CheckCircle2 size={18} color="#059669" />
-                <View style={styles.benefitContent}>
-                  <WebH3 style={styles.categoryH3}>Fair Credit Economy &amp; Protection</WebH3>
-                  <Text style={styles.benefitDesc}>
-                    Earn credits whenever you complete a session teaching others, which you can spend on any other skill track.
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </View>
-
-          {/* SECTION 4: Swap Safety & Trust Framework */}
-          <View style={styles.categoryCard}>
-            <View style={styles.categoryHeader}>
-              <View style={[styles.categoryIconWrap, { backgroundColor: '#FEF3C7' }]}>
-                <ShieldCheck size={26} color="#D97706" />
-              </View>
-              <View style={styles.categoryTitleGroup}>
-                <WebH2 style={styles.categoryH2}>Swap Safety &amp; Trust Framework</WebH2>
-                <Text style={styles.categoryDesc}>
-                  Our robust safety protocols guarantee respectful, reliable, and mutually beneficial exchanges.
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.safetyGrid}>
-              <View style={styles.safetyCard}>
-                <ShieldCheck size={24} color="#D97706" />
-                <WebH3 style={styles.categoryH3}>Identity Verification &amp; Badges</WebH3>
-                <Text style={styles.safetyDesc}>
-                  Members verify email, mobile phone, LinkedIn, and professional credentials before starting swaps.
-                </Text>
-              </View>
-
-              <View style={styles.safetyCard}>
-                <HeartHandshake size={24} color="#D97706" />
-                <WebH3 style={styles.categoryH3}>Peer Review &amp; Feedback System</WebH3>
-                <Text style={styles.safetyDesc}>
-                  Both participants leave verified 1-to-5 star ratings and reviews after every exchange session.
-                </Text>
-              </View>
-
-              <View style={styles.safetyCard}>
-                <Users size={24} color="#D97706" />
-                <WebH3 style={styles.categoryH3}>Community Guidelines &amp; Moderator Support</WebH3>
-                <Text style={styles.safetyDesc}>
-                  Zero tolerance for harassment or no-shows. Our safety team acts on user reports within 24 hours.
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          {/* SECTION 5: FAQs */}
+          {/* SECTION 8: Frequently Asked Questions (FAQs) */}
           <View style={styles.categoryCard}>
             <View style={styles.categoryHeader}>
               <View style={[styles.categoryIconWrap, { backgroundColor: '#EEF2FF' }]}>
                 <HelpCircle size={26} color="#4F46E5" />
               </View>
               <View style={styles.categoryTitleGroup}>
-                <WebH2 style={styles.categoryH2}>Frequently Asked Questions (FAQs) About Skill Swapping</WebH2>
+                <WebH2 style={styles.categoryH2}>Frequently Asked Questions (FAQs)</WebH2>
                 <Text style={styles.categoryDesc}>
-                  Everything you need to know about cashless knowledge barter on Leteski.
+                  Got questions about skill barter? Here is everything you need to know about cashless peer learning on Leteski.
                 </Text>
               </View>
             </View>
@@ -613,9 +812,9 @@ export default function SwapScreen() {
 
         {/* BOTTOM CTA BANNER */}
         <View style={styles.ctaBanner}>
-          <WebH2 style={styles.ctaBannerTitle}>Ready to barter skills and learn for free?</WebH2>
+          <WebH2 style={styles.ctaBannerTitle}>Exchange Skills, Not Money – Learn Together</WebH2>
           <Text style={styles.ctaBannerSubtitle}>
-            Join thousands of peer learners on Leteski. Post what you can teach and find your perfect swap partner today.
+            Join thousands of active learners trading knowledge worldwide. Post your skill offer and start learning today.
           </Text>
           <TouchableOpacity
             style={styles.ctaBannerBtn}
@@ -973,20 +1172,48 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: '#64748B',
   },
-  stepGrid: {
+  subGrid: {
     display: 'grid' as any,
     gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
     gap: 16,
+  },
+  subItem: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    padding: 18,
+    borderLeftWidth: 3,
+    borderLeftColor: '#6366F1',
+  },
+  subItemTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  categoryH3: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#1E293B',
+  },
+  subItemText: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: '#475569',
+  },
+  howItWorksGrid: {
+    display: 'grid' as any,
+    gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+    gap: 16,
     marginTop: 10,
   },
-  stepCard: {
+  howStepCard: {
     backgroundColor: '#F8FAFC',
     borderRadius: 12,
     padding: 20,
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
-  stepNumberBadge: {
+  stepBadge: {
     width: 32,
     height: 32,
     borderRadius: 16,
@@ -995,88 +1222,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 12,
   },
-  stepNumberText: {
+  stepBadgeText: {
     fontSize: 14,
     fontWeight: '800',
     color: '#FFFFFF',
   },
-  categoryH3: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1E293B',
-    marginBottom: 6,
-  },
-  stepDesc: {
+  howStepText: {
     fontSize: 13,
     lineHeight: 20,
     color: '#64748B',
-  },
-  swapComboGrid: {
-    display: 'grid' as any,
-    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-    gap: 16,
-    marginTop: 10,
-  },
-  comboCard: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 12,
-    padding: 18,
-    borderLeftWidth: 3,
-    borderLeftColor: '#6366F1',
-  },
-  comboHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 6,
-  },
-  comboDesc: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: '#475569',
-  },
-  benefitsGrid: {
-    display: 'grid' as any,
-    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-    gap: 16,
-    marginTop: 10,
-  },
-  benefitItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    backgroundColor: '#F8FAFC',
-    borderRadius: 12,
-    padding: 16,
-  },
-  benefitContent: {
-    flex: 1,
-  },
-  benefitDesc: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  safetyGrid: {
-    display: 'grid' as any,
-    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-    gap: 16,
-    marginTop: 10,
-  },
-  safetyCard: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 12,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    alignItems: 'flex-start',
-  },
-  safetyDesc: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: '#64748B',
-    marginTop: 4,
+    marginTop: 6,
   },
   faqList: {
     marginTop: 10,
