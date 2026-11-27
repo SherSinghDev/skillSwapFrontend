@@ -57,8 +57,13 @@ interface OnboardingContextValue {
 
 export const [OnboardingProvider, useOnboarding] = createContextHook<OnboardingContextValue>(() => {
   const { isAuthenticated, user, updateUser } = useAuth();
-  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState<boolean>(false);
-  const [isChecking, setIsChecking] = useState<boolean>(false);
+  const isUserCompleted = Boolean(
+    (user as any)?.hasCompletedOnboarding ||
+    (Array.isArray((user as any)?.skillsToTeach) && (user as any).skillsToTeach.length > 0) ||
+    (Array.isArray((user as any)?.skillsOffered) && (user as any).skillsOffered.length > 0)
+  );
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState<boolean>(() => isUserCompleted);
+  const [isChecking, setIsChecking] = useState<boolean>(() => Boolean(isAuthenticated && user?.id && !isUserCompleted));
   const [currentStep, setCurrentStep] = useState<number>(0);
   const [onboardingData, setOnboardingData] = useState<Partial<OnboardingData>>({});
   

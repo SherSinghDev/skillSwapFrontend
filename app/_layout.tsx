@@ -73,49 +73,108 @@ function RootLayoutNav() {
   useEffect(() => {
     if (authLoading || isChecking) return;
 
-    let segment0: any = segments[0] || '';
-    const currentPath = pathname || (typeof window !== 'undefined' ? window.location.pathname : '') || '';
-    const isAdminRoute = segment0 === 'admin' || (typeof segment0 === 'string' && segment0.startsWith('admin/')) || currentPath.startsWith('/admin') || currentPath.startsWith('admin');
+    // Normalize path and current segment (supports both mobile segments and web pathname)
+    const rawPath = (pathname || (typeof window !== 'undefined' ? window.location.pathname : '') || '').replace(/\/$/, '');
+    const pathClean = rawPath.startsWith('/') ? rawPath.slice(1) : rawPath;
+    const segment0 = (segments[0] || pathClean.split('/')[0] || '').toLowerCase();
 
+    // Admin routes are handled independently by AdminProvider
+    const isAdminRoute = segment0 === 'admin' || pathClean.startsWith('admin');
     if (isAdminRoute) return;
 
-    const isBannedRoute = segment0 === 'banned' || currentPath === '/banned' || currentPath.startsWith('/banned');
-    const isLogin = segment0 === 'login' || currentPath === '/login' || currentPath.startsWith('/login');
-    const isOnboarding = segment0 === 'onboarding' || currentPath === '/onboarding' || currentPath.startsWith('/onboarding');
-    const isRootWeb = Platform.OS === 'web' && (segment0 === '' || currentPath === '/' || currentPath === '/index' || currentPath === '');
-    const publicRoutes = ['login', 'terms', 'privacy', 'about', 'contact', 'help', 'admin', 'banned', 'reset-password', 'blogs', 'blog'];
-    const isPublic = publicRoutes.includes(segment0) || isLogin || currentPath.startsWith('/admin') || isRootWeb;
+    // Root homepage check
+    const isRootWeb = segment0 === '' || segment0 === 'index' || rawPath === '' || rawPath === '/';
 
-    const isDemo = authUser?.isDemo === true || authUser?.email === 'guest@skillswap.com' || user?.isDemo === true || user?.id === '1';
+    // Comprehensive list of public content routes (ANY user can view these without redirect)
+    const publicRouteNames = [
+      'teach',
+      'learn',
+      'swap',
+      'about',
+      'privacy',
+      'terms',
+      'contact',
+      'help',
+      'blogs',
+      'blog',
+      'reset-password',
+    ];
 
+    const isPublicContentPage =
+      isRootWeb ||
+      publicRouteNames.includes(segment0) ||
+      pathClean.startsWith('blogs/') ||
+      pathClean.startsWith('blog/');
+
+    const isLogin = segment0 === 'login' || pathClean === 'login';
+    const isOnboarding = segment0 === 'onboarding' || pathClean === 'onboarding';
+    const isBannedRoute = segment0 === 'banned' || pathClean === 'banned';
+
+    // -------------------------------------------------------------
+    // CASE 1: USER IS NOT LOGGED IN
+    // -------------------------------------------------------------
     if (!isAuthenticated) {
-      if (!isPublic) {
-        router.replace('/login' as any);
+      // If visiting a public page or login or banned info, let them view it!
+      if (isPublicContentPage || isLogin || isBannedRoute) {
+        return;
       }
-    } else if (isRestricted) {
-      // User is banned or suspended: they can only access /banned, /login, and support/policy routes
+      // If attempting to access an authenticated/protected page, redirect to login
+      router.replace('/login' as any);
+      return;
+    }
+
+    // -------------------------------------------------------------
+    // CASE 2: USER IS RESTRICTED (Banned or Suspended)
+    // -------------------------------------------------------------
+    if (isRestricted) {
       const allowedForRestricted = ['banned', 'login', 'help', 'contact', 'terms', 'privacy'];
       if (!allowedForRestricted.includes(segment0) && !isBannedRoute) {
         router.replace('/banned' as any);
       }
-    } else if (!hasCompletedOnboarding) {
+      return;
+    }
+
+    // -------------------------------------------------------------
+    // CASE 3: USER IS LOGGED IN ON A PUBLIC PAGE
+    // (e.g. '/', '/teach', '/learn', '/swap', '/about', '/privacy', '/contact', '/terms', '/help', '/blogs')
+    // Ensure the page stays open on reload! NEVER redirect to /home or /onboarding!
+    // -------------------------------------------------------------
+    if (isPublicContentPage) {
+      return;
+    }
+
+    // -------------------------------------------------------------
+    // CASE 4: USER IS LOGGED IN ON PROTECTED PAGES
+    // Check onboarding only for non-public platform features
+    // -------------------------------------------------------------
+    if (!hasCompletedOnboarding) {
       if (!isOnboarding) {
         router.replace('/onboarding' as any);
       }
-    } else if (isLogin || isOnboarding || isBannedRoute) {
+      return;
+    }
+
+    // If logged in and completed onboarding, but viewing login or onboarding, send to home
+    if (isLogin || isOnboarding || isBannedRoute) {
+      const isDemo = authUser?.isDemo === true || authUser?.email === 'guest@skillswap.com' || user?.isDemo === true || user?.id === '1';
       if (!isDemo || !isLogin) {
         router.replace('/(tabs)/home' as any);
       }
+      return;
     }
+
+    // Otherwise user is on their intended authenticated page (e.g. /(tabs)/profile, /class/..., etc.)
+    // Keep them on that page!
   }, [isAuthenticated, isRestricted, authLoading, isChecking, hasCompletedOnboarding, segments, rootNavigationState?.key, pathname, router, authUser, user]);
 
   if (authLoading && !isAuthenticated) {
     if (Platform.OS === 'web') {
-      const currentPath = pathname || (typeof window !== 'undefined' ? window.location.pathname : '') || '';
-      const segment0: any = segments[0] || '';
-      const isRootWeb = segment0 === '' || currentPath === '/' || currentPath === '/index' || currentPath === '';
-      const publicRoutes = ['login', 'terms', 'privacy', 'about', 'contact', 'help', 'admin', 'banned', 'reset-password', 'blogs', 'blog'];
-      const isPublic = isRootWeb || publicRoutes.includes(segment0);
+      const rawPath = (pathname || (typeof window !== 'undefined' ? window.location.pathname : '') || '').replace(/\/$/, '');
+      const pathClean = rawPath.startsWith('/') ? rawPath.slice(1) : rawPath;
+      const segment0 = (segments[0] || pathClean.split('/')[0] || '').toLowerCase();
+      const isRootWeb = segment0 === '' || segment0 === 'index' || rawPath === '' || rawPath === '/';
+      const publicRoutes = ['teach', 'learn', 'swap', 'login', 'terms', 'privacy', 'about', 'contact', 'help', 'admin', 'banned', 'reset-password', 'blogs', 'blog'];
+      const isPublic = isRootWeb || publicRoutes.includes(segment0) || pathClean.startsWith('blogs/') || pathClean.startsWith('blog/');
       if (!isPublic) {
         return (
           <View style={styles.loadingContainer}>
