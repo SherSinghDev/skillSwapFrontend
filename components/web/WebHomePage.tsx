@@ -663,26 +663,32 @@ export default function WebHomePage() {
             </View>
           </TouchableOpacity>
 
-          {/* Platform Pages Navigation Links (About Us, Contact Us, Privacy Policy, Terms of Service, Help & Support) */}
+          {/* Platform Pages Navigation Links (Teach, Learn, Swap, About Us, Privacy Policy, Contact Us) */}
           {!isMobile && (
             <View style={styles.navLinks}>
+              <TouchableOpacity
+                style={styles.navLinkItem}
+                onPress={() => router.push('/teach' as any)}
+              >
+                <Text style={styles.navLinkText}>Teach</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.navLinkItem}
+                onPress={() => router.push('/learn' as any)}
+              >
+                <Text style={styles.navLinkText}>Learn</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.navLinkItem}
+                onPress={() => router.push('/swap' as any)}
+              >
+                <Text style={styles.navLinkText}>Swap</Text>
+              </TouchableOpacity>
               <TouchableOpacity
                 style={styles.navLinkItem}
                 onPress={() => router.push('/about')}
               >
                 <Text style={styles.navLinkText}>About Us</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.navLinkItem}
-                onPress={() => router.push('/blogs')}
-              >
-                <Text style={styles.navLinkText}>Blogs</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.navLinkItem}
-                onPress={() => router.push('/contact')}
-              >
-                <Text style={styles.navLinkText}>Contact Us</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.navLinkItem}
@@ -692,15 +698,9 @@ export default function WebHomePage() {
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.navLinkItem}
-                onPress={() => router.push('/terms')}
+                onPress={() => router.push('/contact')}
               >
-                <Text style={styles.navLinkText}>Terms of Service</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.navLinkItem}
-                onPress={() => router.push('/help')}
-              >
-                <Text style={styles.navLinkText}>Help & Support</Text>
+                <Text style={styles.navLinkText}>Contact Us</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -742,7 +742,36 @@ export default function WebHomePage() {
         {/* Mobile Dropdown Menu */}
         {isMobile && mobileMenuOpen && (
           <View style={styles.mobileNavDropdown}>
-            <Text style={styles.mobileNavHeader}>Platform Pages</Text>
+            <Text style={styles.mobileNavHeader}>Categories</Text>
+            <TouchableOpacity
+              style={styles.mobileNavItem}
+              onPress={() => {
+                setMobileMenuOpen(false);
+                router.push('/teach' as any);
+              }}
+            >
+              <Text style={styles.mobileNavText}>Teach (Earn & Share)</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.mobileNavItem}
+              onPress={() => {
+                setMobileMenuOpen(false);
+                router.push('/learn' as any);
+              }}
+            >
+              <Text style={styles.mobileNavText}>Learn (Explore Skills)</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.mobileNavItem}
+              onPress={() => {
+                setMobileMenuOpen(false);
+                router.push('/swap' as any);
+              }}
+            >
+              <Text style={styles.mobileNavText}>Swap (Skill Barter)</Text>
+            </TouchableOpacity>
+
+            <Text style={[styles.mobileNavHeader, { marginTop: 12 }]}>Platform Pages</Text>
             <TouchableOpacity
               style={styles.mobileNavItem}
               onPress={() => {
@@ -756,10 +785,10 @@ export default function WebHomePage() {
               style={styles.mobileNavItem}
               onPress={() => {
                 setMobileMenuOpen(false);
-                router.push('/blogs');
+                router.push('/privacy');
               }}
             >
-              <Text style={styles.mobileNavText}>Blogs & Guides</Text>
+              <Text style={styles.mobileNavText}>Privacy Policy</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.mobileNavItem}
@@ -774,10 +803,10 @@ export default function WebHomePage() {
               style={styles.mobileNavItem}
               onPress={() => {
                 setMobileMenuOpen(false);
-                router.push('/privacy');
+                router.push('/blogs');
               }}
             >
-              <Text style={styles.mobileNavText}>Privacy Policy</Text>
+              <Text style={styles.mobileNavText}>Blogs & Guides</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.mobileNavItem}
@@ -1407,6 +1436,15 @@ export default function WebHomePage() {
             {/* Most Active Categories Footer Col */}
             <View style={styles.footerNavCol}>
               <Text style={styles.footerNavHeading}>Core Categories</Text>
+              <TouchableOpacity onPress={() => router.push('/teach' as any)} style={styles.footerNavLink}>
+                <Text style={styles.footerNavLinkTextHighlight}>Teach (Earn & Share)</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => router.push('/learn' as any)} style={styles.footerNavLink}>
+                <Text style={styles.footerNavLinkTextHighlight}>Learn (Explore Skills)</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => router.push('/swap' as any)} style={styles.footerNavLink}>
+                <Text style={styles.footerNavLinkTextHighlight}>Swap (Skill Barter)</Text>
+              </TouchableOpacity>
               <TouchableOpacity onPress={scrollToCategories} style={styles.footerNavLink}>
                 <Text style={styles.footerNavLinkText}>Technology & Web Dev</Text>
               </TouchableOpacity>
@@ -1414,13 +1452,7 @@ export default function WebHomePage() {
                 <Text style={styles.footerNavLinkText}>UI/UX Design Systems</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={scrollToCategories} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkText}>Spoken English & Languages</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={scrollToCategories} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkText}>Business & Leadership</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={scrollToCategories} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkText}>AI & Machine Learning</Text>
+                <Text style={styles.footerNavLinkText}>Languages & Linguistics</Text>
               </TouchableOpacity>
             </View>
 
