@@ -27,6 +27,8 @@ import {
 } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '@/constants/colors';
+import { PageBreadcrumb } from '@/components/web/PageBreadcrumb';
+import { PageInternalLinks } from '@/components/web/PageInternalLinks';
 
 interface FaqItem {
   question: string;
@@ -191,6 +193,7 @@ export default function HelpScreen() {
           name="description"
           content="Find answers to common questions about Leteski. Get help with skill exchanges, learning, teaching, account management, and using our platform."
         />
+        <link rel="canonical" href="https://leteski.com/help" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(FAQ_SCHEMA) }}
@@ -216,6 +219,8 @@ export default function HelpScreen() {
         </LinearGradient>
 
         <View style={styles.content}>
+          <PageBreadcrumb currentPageTitle="Help Center & FAQs" />
+
           <View style={styles.searchContainer}>
             <Search size={18} color={Colors.light.textTertiary} />
             <TextInput
@@ -280,6 +285,8 @@ export default function HelpScreen() {
               Our support team is ready to assist you with any questions or issues
             </Text>
           </View>
+
+          <PageInternalLinks currentPage="help" />
 
           <View style={styles.companyInfoCard}>
             <Text style={styles.companyNameText}>Gizmoverse Private Limited</Text>

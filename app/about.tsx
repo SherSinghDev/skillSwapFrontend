@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { StyleSheet, Text, View, ScrollView, useWindowDimensions } from 'react-native';
-import { Stack } from 'expo-router';
+import { StyleSheet, Text, View, ScrollView, useWindowDimensions, TouchableOpacity } from 'react-native';
+import { Stack, useRouter } from 'expo-router';
 import Head from 'expo-router/head';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
@@ -14,6 +14,8 @@ import {
   TrendingUp,
 } from 'lucide-react-native';
 import Colors from '@/constants/colors';
+import { PageBreadcrumb } from '@/components/web/PageBreadcrumb';
+import { PageInternalLinks } from '@/components/web/PageInternalLinks';
 
 interface ValueItem {
   icon: React.ReactNode;
@@ -103,6 +105,7 @@ export default function AboutScreen() {
           name="description"
           content="Discover Leteski, a peer-to-peer skill exchange platform where you can share your knowledge, learn new skills, and connect with people through learning and skill barter."
         />
+        <link rel="canonical" href="https://leteski.com/about" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(ABOUT_SCHEMA) }}
@@ -128,6 +131,8 @@ export default function AboutScreen() {
         </LinearGradient>
 
         <View style={styles.content}>
+          <PageBreadcrumb currentPageTitle="About Us" />
+
           <View style={styles.missionCard}>
             <Zap size={28} color={Colors.light.primary} />
             <Text style={styles.missionTitle}>Our Mission</Text>
@@ -236,6 +241,8 @@ export default function AboutScreen() {
               learning accessible, personal, and free.
             </Text>
           </View>
+
+          <PageInternalLinks currentPage="about" />
 
           <View style={styles.companyInfoCard}>
             <Text style={styles.companyNameText}>Gizmoverse Private Limited</Text>

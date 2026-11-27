@@ -5,6 +5,8 @@ import Head from 'expo-router/head';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Shield, Eye, Lock, Database, Share2, Bell } from 'lucide-react-native';
 import Colors from '@/constants/colors';
+import { PageBreadcrumb } from '@/components/web/PageBreadcrumb';
+import { PageInternalLinks } from '@/components/web/PageInternalLinks';
 
 const LAST_UPDATED = 'June 24, 2026';
 
@@ -84,6 +86,7 @@ export default function PrivacyScreen() {
           name="description"
           content="Learn how Leteski collects, uses, and protects your personal information. Read our Privacy Policy to understand your data rights and privacy practices."
         />
+        <link rel="canonical" href="https://leteski.com/privacy" />
       </Head>
       <Stack.Screen options={{ title: 'Privacy Policy' }} />
       <ScrollView
@@ -103,6 +106,8 @@ export default function PrivacyScreen() {
         </LinearGradient>
 
         <View style={styles.content}>
+          <PageBreadcrumb currentPageTitle="Privacy Policy" />
+
           <View style={styles.introCard}>
             <Lock size={24} color={Colors.light.primary} />
             <View style={styles.introTextContainer}>
@@ -122,6 +127,8 @@ export default function PrivacyScreen() {
               <Text style={styles.sectionBody}>{section.body}</Text>
             </View>
           ))}
+
+          <PageInternalLinks currentPage="privacy" />
 
           <View style={styles.companyInfoCard}>
             <Text style={styles.companyNameText}>Gizmoverse Private Limited</Text>

@@ -16,6 +16,8 @@ import Head from 'expo-router/head';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Mail, MessageSquare, Send, Clock, MapPin } from 'lucide-react-native';
 import Colors from '@/constants/colors';
+import { PageBreadcrumb } from '@/components/web/PageBreadcrumb';
+import { PageInternalLinks } from '@/components/web/PageInternalLinks';
 
 type ContactReason = 'general' | 'bug' | 'feedback' | 'account' | 'safety';
 
@@ -65,6 +67,7 @@ export default function ContactScreen() {
           name="description"
           content="Have questions or need assistance? Contact Leteski for support, inquiries, and help with our peer-to-peer skill exchange and learning platform."
         />
+        <link rel="canonical" href="https://leteski.com/contact" />
       </Head>
       <Stack.Screen options={{ title: 'Contact Us' }} />
       <KeyboardAvoidingView
@@ -92,6 +95,8 @@ export default function ContactScreen() {
           </LinearGradient>
 
           <View style={styles.content}>
+            <PageBreadcrumb currentPageTitle="Contact Us" />
+
             <View style={styles.contactInfoRow}>
               <View style={styles.contactInfoCard}>
                 <Mail size={22} color={Colors.light.primary} />
@@ -181,6 +186,8 @@ export default function ContactScreen() {
                 Leteski is a global community. Wherever you are, we're here to help.
               </Text>
             </View>
+
+            <PageInternalLinks currentPage="contact" />
 
             <View style={styles.companyInfoCard}>
               <Text style={styles.companyNameText}>Gizmoverse Private Limited</Text>

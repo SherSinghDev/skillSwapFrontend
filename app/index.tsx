@@ -130,6 +130,7 @@ export default function Index() {
           name="description"
           content="leteski is a skill-exchange platform where people teach what they know and learn what they don't — trading skills with each other, joining live group classes, and earning real money while they teach."
         />
+        <link rel="canonical" href="https://leteski.com/" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(HOMEPAGE_ORGANIZATION_SCHEMA) }}

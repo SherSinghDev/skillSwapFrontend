@@ -5,6 +5,8 @@ import Head from 'expo-router/head';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FileText, Scale } from 'lucide-react-native';
 import Colors from '@/constants/colors';
+import { PageBreadcrumb } from '@/components/web/PageBreadcrumb';
+import { PageInternalLinks } from '@/components/web/PageInternalLinks';
 
 const LAST_UPDATED = 'June 24, 2026';
 
@@ -79,6 +81,7 @@ export default function TermsScreen() {
           name="description"
           content="Read Leteski's Terms and Conditions to understand the rules, responsibilities, and guidelines for using our skill exchange and learning marketplace."
         />
+        <link rel="canonical" href="https://leteski.com/terms" />
       </Head>
       <Stack.Screen options={{ title: 'Terms & Conditions' }} />
       <ScrollView
@@ -98,6 +101,8 @@ export default function TermsScreen() {
         </LinearGradient>
 
         <View style={styles.content}>
+          <PageBreadcrumb currentPageTitle="Terms & Conditions" />
+
           <View style={styles.introCard}>
             <FileText size={24} color={Colors.light.primary} />
             <Text style={styles.introText}>
@@ -119,6 +124,8 @@ export default function TermsScreen() {
               <Text style={styles.footerLink}>legal@leteski.com</Text>
             </Text>
           </View>
+
+          <PageInternalLinks currentPage="terms" />
 
           <View style={styles.companyInfoCard}>
             <Text style={styles.companyNameText}>Gizmoverse Private Limited</Text>
