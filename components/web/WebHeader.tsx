@@ -46,276 +46,289 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
     { label: 'Contact Us', route: '/contact' },
   ];
 
-  return (
-    <header style={headerHtmlStyle}>
-      <View style={styles.headerInner}>
-        {/* Logo with homepage link */}
-        <TouchableOpacity
-          style={styles.logoContainer}
-          onPress={() => router.push('/')}
-          activeOpacity={0.8}
-          accessibilityRole="link"
-          accessibilityLabel="Go to Leteski Homepage"
-        >
-          <View style={styles.logoImageWrapper}>
-            <Image
-              source={{ uri: APP_LOGO }}
-              style={styles.logoImage}
-              resizeMode="contain"
-              {...(Platform.OS === 'web'
-                ? { loading: 'eager', decoding: 'auto', fetchPriority: 'high' }
-                : {})}
-            />
-          </View>
-          <View>
-            <Text style={styles.logoText}>
-              Leteski<Text style={styles.logoHighlight}>.com</Text>
-            </Text>
-            <Text style={styles.logoTagline}>SKILL EXCHANGE PLATFORM</Text>
-          </View>
-        </TouchableOpacity>
+  const content = (
+    <View style={styles.headerInner}>
+      {/* Logo with homepage link */}
+      <TouchableOpacity
+        style={styles.logoContainer}
+        onPress={() => router.push('/')}
+        activeOpacity={0.8}
+        accessibilityRole="link"
+        accessibilityLabel="Go to Leteski Homepage"
+      >
+        <View style={styles.logoImageWrapper}>
+          <Image
+            source={{ uri: APP_LOGO }}
+            style={styles.logoImage}
+            resizeMode="contain"
+            {...(Platform.OS === 'web'
+              ? { loading: 'eager', decoding: 'auto', fetchPriority: 'high' }
+              : {})}
+          />
+        </View>
+        <View>
+          <Text style={styles.logoText}>
+            Leteski<Text style={styles.logoHighlight}>.com</Text>
+          </Text>
+          <Text style={styles.logoTagline}>SKILL EXCHANGE PLATFORM</Text>
+        </View>
+      </TouchableOpacity>
 
-        {/* Platform Pages Navigation Links */}
-        {!isMobile && (
-          <View style={styles.navLinks}>
-            {navLinks.map((item) => {
-              const isActive = activeRoute === item.route;
-              return (
-                <TouchableOpacity
-                  key={item.route}
-                  style={styles.navLinkItem}
-                  onPress={() => router.push(item.route as any)}
-                  accessibilityRole="link"
-                  accessibilityLabel={`Navigate to ${item.label}`}
+      {/* Platform Pages Navigation Links */}
+      {!isMobile && (
+        <View style={styles.navLinks}>
+          {navLinks.map((item) => {
+            const isActive = activeRoute === item.route;
+            return (
+              <TouchableOpacity
+                key={item.route}
+                style={styles.navLinkItem}
+                onPress={() => router.push(item.route as any)}
+                accessibilityRole="link"
+                accessibilityLabel={`Navigate to ${item.label}`}
+              >
+                <Text
+                  style={[
+                    styles.navLinkText,
+                    isActive && styles.navLinkTextActive,
+                  ]}
                 >
-                  <Text
-                    style={[
-                      styles.navLinkText,
-                      isActive && styles.navLinkTextActive,
-                    ]}
-                  >
-                    {item.label}
-                  </Text>
-                  {isActive && <View style={styles.activeIndicator} />}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        )}
+                  {item.label}
+                </Text>
+                {isActive && <View style={styles.activeIndicator} />}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      )}
 
-        {/* Login / Auth Action Buttons */}
-        <View style={styles.headerAuth}>
-          {isAuthenticated ? (
+      {/* Login / Auth Action Buttons */}
+      <View style={styles.headerAuth}>
+        {isAuthenticated ? (
+          <TouchableOpacity
+            style={styles.dashboardBtn}
+            onPress={handleDashboardPress}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+          >
+            <Compass size={16} color="#FFFFFF" />
+            <Text style={styles.dashboardBtnText}>Open Platform</Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.authBtnGroup}>
             <TouchableOpacity
-              style={styles.dashboardBtn}
-              onPress={handleDashboardPress}
+              style={styles.loginBtn}
+              onPress={handleLoginPress}
               activeOpacity={0.85}
               accessibilityRole="button"
             >
-              <Compass size={16} color="#FFFFFF" />
-              <Text style={styles.dashboardBtnText}>Open Platform</Text>
+              <LogIn size={15} color="#4F46E5" />
+              <Text style={styles.loginBtnText}>Log In</Text>
             </TouchableOpacity>
-          ) : (
-            <View style={styles.authBtnGroup}>
+            {!isMobile && (
               <TouchableOpacity
-                style={styles.loginBtn}
-                onPress={handleLoginPress}
+                style={styles.signupBtn}
+                onPress={handleSignUpPress}
                 activeOpacity={0.85}
                 accessibilityRole="button"
               >
-                <LogIn size={15} color="#4F46E5" />
-                <Text style={styles.loginBtnText}>Log In</Text>
-              </TouchableOpacity>
-              {!isMobile && (
-                <TouchableOpacity
-                  style={styles.signupBtn}
-                  onPress={handleSignUpPress}
-                  activeOpacity={0.85}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.signupBtnText}>Get Started</Text>
-                  <ArrowRight size={14} color="#FFFFFF" />
-                </TouchableOpacity>
-              )}
-            </View>
-          )}
-
-          {/* Mobile Hamburger Menu Toggle */}
-          {isMobile && (
-            <TouchableOpacity
-              style={styles.menuToggle}
-              onPress={() => setMobileMenuOpen(!mobileMenuOpen)}
-              accessibilityRole="button"
-              accessibilityLabel="Toggle navigation menu"
-            >
-              {mobileMenuOpen ? (
-                <X size={24} color="#0F172A" />
-              ) : (
-                <Menu size={24} color="#0F172A" />
-              )}
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
-
-      {/* Mobile Dropdown Menu */}
-      {isMobile && mobileMenuOpen && (
-        <View style={styles.mobileNavDropdown}>
-          <Text style={styles.mobileNavHeader}>Categories</Text>
-          <TouchableOpacity
-            style={styles.mobileNavItem}
-            onPress={() => {
-              setMobileMenuOpen(false);
-              router.push('/teach' as any);
-            }}
-          >
-            <Text
-              style={[
-                styles.mobileNavText,
-                activeRoute === '/teach' && styles.mobileNavTextActive,
-              ]}
-            >
-              Teach (Earn &amp; Share)
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.mobileNavItem}
-            onPress={() => {
-              setMobileMenuOpen(false);
-              router.push('/learn' as any);
-            }}
-          >
-            <Text
-              style={[
-                styles.mobileNavText,
-                activeRoute === '/learn' && styles.mobileNavTextActive,
-              ]}
-            >
-              Learn (Explore Skills)
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.mobileNavItem}
-            onPress={() => {
-              setMobileMenuOpen(false);
-              router.push('/swap' as any);
-            }}
-          >
-            <Text
-              style={[
-                styles.mobileNavText,
-                activeRoute === '/swap' && styles.mobileNavTextActive,
-              ]}
-            >
-              Swap (Skill Barter)
-            </Text>
-          </TouchableOpacity>
-
-          <Text style={[styles.mobileNavHeader, { marginTop: 12 }]}>
-            Platform Pages
-          </Text>
-          <TouchableOpacity
-            style={styles.mobileNavItem}
-            onPress={() => {
-              setMobileMenuOpen(false);
-              router.push('/about');
-            }}
-          >
-            <Text
-              style={[
-                styles.mobileNavText,
-                activeRoute === '/about' && styles.mobileNavTextActive,
-              ]}
-            >
-              About Us
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.mobileNavItem}
-            onPress={() => {
-              setMobileMenuOpen(false);
-              router.push('/privacy');
-            }}
-          >
-            <Text
-              style={[
-                styles.mobileNavText,
-                activeRoute === '/privacy' && styles.mobileNavTextActive,
-              ]}
-            >
-              Privacy Policy
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.mobileNavItem}
-            onPress={() => {
-              setMobileMenuOpen(false);
-              router.push('/contact');
-            }}
-          >
-            <Text
-              style={[
-                styles.mobileNavText,
-                activeRoute === '/contact' && styles.mobileNavTextActive,
-              ]}
-            >
-              Contact Us
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.mobileNavItem}
-            onPress={() => {
-              setMobileMenuOpen(false);
-              router.push('/blogs');
-            }}
-          >
-            <Text style={styles.mobileNavText}>Blogs &amp; Guides</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.mobileNavItem}
-            onPress={() => {
-              setMobileMenuOpen(false);
-              router.push('/terms');
-            }}
-          >
-            <Text style={styles.mobileNavText}>Terms of Service</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.mobileNavItem}
-            onPress={() => {
-              setMobileMenuOpen(false);
-              router.push('/help');
-            }}
-          >
-            <Text style={styles.mobileNavText}>Help &amp; Support</Text>
-          </TouchableOpacity>
-
-          <View style={styles.mobileAuthRow}>
-            {isAuthenticated ? (
-              <TouchableOpacity
-                style={styles.mobileDashboardBtn}
-                onPress={() => {
-                  setMobileMenuOpen(false);
-                  handleDashboardPress();
-                }}
-              >
-                <Text style={styles.mobileLoginBtnText}>Open Platform</Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity
-                style={styles.mobileLoginBtn}
-                onPress={() => {
-                  setMobileMenuOpen(false);
-                  handleLoginPress();
-                }}
-              >
-                <Text style={styles.mobileLoginBtnText}>Log In to Account</Text>
+                <Text style={styles.signupBtnText}>Get Started</Text>
+                <ArrowRight size={14} color="#FFFFFF" />
               </TouchableOpacity>
             )}
           </View>
-        </View>
-      )}
-    </header>
+        )}
+
+        {/* Mobile Hamburger Menu Toggle */}
+        {isMobile && (
+          <TouchableOpacity
+            style={styles.menuToggle}
+            onPress={() => setMobileMenuOpen(!mobileMenuOpen)}
+            accessibilityRole="button"
+            accessibilityLabel="Toggle navigation menu"
+          >
+            {mobileMenuOpen ? (
+              <X size={24} color="#0F172A" />
+            ) : (
+              <Menu size={24} color="#0F172A" />
+            )}
+          </TouchableOpacity>
+        )}
+      </View>
+    </View>
+  );
+
+  const dropdown = isMobile && mobileMenuOpen && (
+    <View style={styles.mobileNavDropdown}>
+      <Text style={styles.mobileNavHeader}>Categories</Text>
+      <TouchableOpacity
+        style={styles.mobileNavItem}
+        onPress={() => {
+          setMobileMenuOpen(false);
+          router.push('/teach' as any);
+        }}
+      >
+        <Text
+          style={[
+            styles.mobileNavText,
+            activeRoute === '/teach' && styles.mobileNavTextActive,
+          ]}
+        >
+          Teach (Earn &amp; Share)
+        </Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.mobileNavItem}
+        onPress={() => {
+          setMobileMenuOpen(false);
+          router.push('/learn' as any);
+        }}
+      >
+        <Text
+          style={[
+            styles.mobileNavText,
+            activeRoute === '/learn' && styles.mobileNavTextActive,
+          ]}
+        >
+          Learn (Explore Skills)
+        </Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.mobileNavItem}
+        onPress={() => {
+          setMobileMenuOpen(false);
+          router.push('/swap' as any);
+        }}
+      >
+        <Text
+          style={[
+            styles.mobileNavText,
+            activeRoute === '/swap' && styles.mobileNavTextActive,
+          ]}
+        >
+          Swap (Skill Barter)
+        </Text>
+      </TouchableOpacity>
+
+      <Text style={[styles.mobileNavHeader, { marginTop: 12 }]}>
+        Platform Pages
+      </Text>
+      <TouchableOpacity
+        style={styles.mobileNavItem}
+        onPress={() => {
+          setMobileMenuOpen(false);
+          router.push('/about');
+        }}
+      >
+        <Text
+          style={[
+            styles.mobileNavText,
+            activeRoute === '/about' && styles.mobileNavTextActive,
+          ]}
+        >
+          About Us
+        </Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.mobileNavItem}
+        onPress={() => {
+          setMobileMenuOpen(false);
+          router.push('/privacy');
+        }}
+      >
+        <Text
+          style={[
+            styles.mobileNavText,
+            activeRoute === '/privacy' && styles.mobileNavTextActive,
+          ]}
+        >
+          Privacy Policy
+        </Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.mobileNavItem}
+        onPress={() => {
+          setMobileMenuOpen(false);
+          router.push('/contact');
+        }}
+      >
+        <Text
+          style={[
+            styles.mobileNavText,
+            activeRoute === '/contact' && styles.mobileNavTextActive,
+          ]}
+        >
+          Contact Us
+        </Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.mobileNavItem}
+        onPress={() => {
+          setMobileMenuOpen(false);
+          router.push('/blogs');
+        }}
+      >
+        <Text style={styles.mobileNavText}>Blogs &amp; Guides</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.mobileNavItem}
+        onPress={() => {
+          setMobileMenuOpen(false);
+          router.push('/terms');
+        }}
+      >
+        <Text style={styles.mobileNavText}>Terms of Service</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.mobileNavItem}
+        onPress={() => {
+          setMobileMenuOpen(false);
+          router.push('/help');
+        }}
+      >
+        <Text style={styles.mobileNavText}>Help &amp; Support</Text>
+      </TouchableOpacity>
+
+      <View style={styles.mobileAuthRow}>
+        {isAuthenticated ? (
+          <TouchableOpacity
+            style={styles.mobileDashboardBtn}
+            onPress={() => {
+              setMobileMenuOpen(false);
+              handleDashboardPress();
+            }}
+          >
+            <Text style={styles.mobileLoginBtnText}>Open Platform</Text>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={styles.mobileLoginBtn}
+            onPress={() => {
+              setMobileMenuOpen(false);
+              handleLoginPress();
+            }}
+          >
+            <Text style={styles.mobileLoginBtnText}>Log In to Account</Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    </View>
+  );
+
+  if (Platform.OS === 'web') {
+    return (
+      <header style={headerHtmlStyle}>
+        {content}
+        {dropdown}
+      </header>
+    );
+  }
+
+  return (
+    <View style={styles.nativeHeader}>
+      {content}
+      {dropdown}
+    </View>
   );
 }
 
@@ -330,6 +343,12 @@ const headerHtmlStyle: React.CSSProperties = {
 };
 
 const styles = StyleSheet.create({
+  nativeHeader: {
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    width: '100%',
+  },
   headerInner: {
     maxWidth: 1280,
     width: '100%',

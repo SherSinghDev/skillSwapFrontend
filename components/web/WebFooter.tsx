@@ -35,8 +35,8 @@ export function WebFooter() {
     router.push('/explore' as any);
   };
 
-  return (
-    <footer style={footerHtmlStyle}>
+  const content = (
+    <>
       <View style={styles.footerInner}>
         <View style={styles.footerMainCol}>
           {/* Logo */}
@@ -255,8 +255,14 @@ export function WebFooter() {
           </TouchableOpacity>
         </View>
       </View>
-    </footer>
+    </>
   );
+
+  if (Platform.OS === 'web') {
+    return <footer style={footerHtmlStyle}>{content}</footer>;
+  }
+
+  return <View style={styles.nativeFooter}>{content}</View>;
 }
 
 const footerHtmlStyle: React.CSSProperties = {
@@ -268,6 +274,11 @@ const footerHtmlStyle: React.CSSProperties = {
 };
 
 const styles = StyleSheet.create({
+  nativeFooter: {
+    backgroundColor: '#0F172A',
+    width: '100%',
+    marginTop: 60,
+  },
   footerInner: {
     maxWidth: 1240,
     marginHorizontal: 'auto',

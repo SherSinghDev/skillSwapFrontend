@@ -20,6 +20,7 @@
     }
   },
   "scripts": {
+    "build": "expo export --platform web",
     "start": "bunx rork start -p 9y9o2uf7zfqrbrj98js57 --tunnel",
     "start-web": "bunx rork start -p 9y9o2uf7zfqrbrj98js57 --web --tunnel",
     "start-web-dev": "DEBUG=expo* bunx rork start -p 9y9o2uf7zfqrbrj98js57 --web --tunnel",
