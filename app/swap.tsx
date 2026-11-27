@@ -32,6 +32,8 @@ import {
   Users,
 } from 'lucide-react-native';
 import { useAuth } from '@/providers/auth';
+import { WebHeader } from '@/components/web/WebHeader';
+import { WebFooter } from '@/components/web/WebFooter';
 
 const APP_LOGO = 'https://play-lh.googleusercontent.com/35J-ORwusrzWcMKh393skhcvv_02vx6aaAN7Sx9ApGtSK0uC05J1ARQYM72i8PYrI8M__MHAxI81Xkzhq8-nzSg';
 
@@ -160,150 +162,7 @@ export default function SwapScreen() {
       <Stack.Screen options={{ headerShown: false }} />
 
       {/* TOP HEADER */}
-      <header style={headerHtmlStyle}>
-        <View style={styles.headerInner}>
-          <TouchableOpacity
-            style={styles.logoContainer}
-            onPress={() => router.push('/')}
-            activeOpacity={0.8}
-          >
-            <Image
-              source={{ uri: APP_LOGO }}
-              style={styles.logoImage}
-              resizeMode="contain"
-            />
-            <View style={styles.logoTextGroup}>
-              <Text style={styles.logoTitle}>
-                Leteski<Text style={styles.logoHighlight}>.com</Text>
-              </Text>
-              <Text style={styles.logoTagline}>SKILL BARTER</Text>
-            </View>
-          </TouchableOpacity>
-
-          {/* Desktop Nav */}
-          {!isMobile && (
-            <View style={styles.navLinks}>
-              <TouchableOpacity
-                style={styles.navLinkItem}
-                onPress={() => router.push('/teach' as any)}
-              >
-                <Text style={styles.navLinkText}>Teach</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.navLinkItem}
-                onPress={() => router.push('/learn' as any)}
-              >
-                <Text style={styles.navLinkText}>Learn</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.navLinkItem, styles.navLinkActive]}
-                onPress={() => router.push('/swap' as any)}
-              >
-                <Text style={[styles.navLinkText, styles.navLinkTextActive]}>Swap</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.navLinkItem}
-                onPress={() => router.push('/about')}
-              >
-                <Text style={styles.navLinkText}>About Us</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.navLinkItem}
-                onPress={() => router.push('/privacy')}
-              >
-                <Text style={styles.navLinkText}>Privacy Policy</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.navLinkItem}
-                onPress={() => router.push('/contact')}
-              >
-                <Text style={styles.navLinkText}>Contact Us</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {/* Header Action */}
-          <View style={styles.headerActions}>
-            <TouchableOpacity
-              style={styles.ctaHeaderBtn}
-              onPress={handleStartSwap}
-              activeOpacity={0.85}
-            >
-              <Zap size={16} color="#FFFFFF" />
-              <Text style={styles.ctaHeaderBtnText}>Start a Swap</Text>
-            </TouchableOpacity>
-
-            {isMobile && (
-              <TouchableOpacity
-                style={styles.mobileMenuBtn}
-                onPress={() => setMobileMenuOpen(!mobileMenuOpen)}
-              >
-                {mobileMenuOpen ? <X size={24} color="#0F172A" /> : <Menu size={24} color="#0F172A" />}
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
-
-        {/* Mobile Dropdown Menu */}
-        {isMobile && mobileMenuOpen && (
-          <View style={styles.mobileNavDropdown}>
-            <TouchableOpacity
-              style={styles.mobileNavItem}
-              onPress={() => {
-                setMobileMenuOpen(false);
-                router.push('/teach' as any);
-              }}
-            >
-              <Text style={styles.mobileNavText}>Teach</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.mobileNavItem}
-              onPress={() => {
-                setMobileMenuOpen(false);
-                router.push('/learn' as any);
-              }}
-            >
-              <Text style={styles.mobileNavText}>Learn</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.mobileNavItem, styles.mobileNavActive]}
-              onPress={() => {
-                setMobileMenuOpen(false);
-                router.push('/swap' as any);
-              }}
-            >
-              <Text style={[styles.mobileNavText, styles.mobileNavTextActive]}>Swap (Current)</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.mobileNavItem}
-              onPress={() => {
-                setMobileMenuOpen(false);
-                router.push('/about');
-              }}
-            >
-              <Text style={styles.mobileNavText}>About Us</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.mobileNavItem}
-              onPress={() => {
-                setMobileMenuOpen(false);
-                router.push('/privacy');
-              }}
-            >
-              <Text style={styles.mobileNavText}>Privacy Policy</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.mobileNavItem}
-              onPress={() => {
-                setMobileMenuOpen(false);
-                router.push('/contact');
-              }}
-            >
-              <Text style={styles.mobileNavText}>Contact Us</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-      </header>
+      <WebHeader activeRoute="/swap" />
 
       <ScrollView
         style={styles.scrollView}
@@ -827,52 +686,7 @@ export default function SwapScreen() {
         </View>
 
         {/* FOOTER */}
-        <footer style={footerHtmlStyle}>
-          <View style={styles.footerInner}>
-            <View style={styles.footerMainCol}>
-              <View style={styles.footerLogoRow}>
-                <Image
-                  source={{ uri: APP_LOGO }}
-                  style={styles.footerLogoImage}
-                  resizeMode="contain"
-                />
-                <Text style={styles.footerLogoText}>
-                  Leteski<Text style={styles.logoHighlight}>.com</Text>
-                </Text>
-              </View>
-              <Text style={styles.footerDesc}>
-                Leteski is a global learning and skill-exchange platform where mentors teach what they know, earn real income, and trade knowledge with peers worldwide.
-              </Text>
-            </View>
-
-            <View style={styles.footerNavCol}>
-              <Text style={styles.footerColTitle}>Navigation</Text>
-              <TouchableOpacity onPress={() => router.push('/teach' as any)} style={styles.footerLink}>
-                <Text style={styles.footerLinkText}>Teach</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push('/learn' as any)} style={styles.footerLink}>
-                <Text style={styles.footerLinkText}>Learn</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push('/swap' as any)} style={styles.footerLink}>
-                <Text style={styles.footerLinkText}>Swap (Current)</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push('/about')} style={styles.footerLink}>
-                <Text style={styles.footerLinkText}>About Us</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push('/privacy')} style={styles.footerLink}>
-                <Text style={styles.footerLinkText}>Privacy Policy</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push('/contact')} style={styles.footerLink}>
-                <Text style={styles.footerLinkText}>Contact Us</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-          <View style={styles.footerBottomBar}>
-            <Text style={styles.footerBottomText}>
-              &copy; {new Date().getFullYear()} Leteski • Gizmoverse Private Limited. All rights reserved.
-            </Text>
-          </View>
-        </footer>
+        <WebFooter />
       </ScrollView>
     </View>
   );
