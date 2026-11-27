@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   TextInput,
   useWindowDimensions,
+  Platform,
 } from 'react-native';
 import { Stack } from 'expo-router';
 import Head from 'expo-router/head';
@@ -184,6 +185,29 @@ export default function HelpScreen() {
       item.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.answer.toLowerCase().includes(searchQuery.toLowerCase()),
   );
+
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      // 1. Ensure self-referencing canonical tag
+      let canonical = document.querySelector('link[rel="canonical"]');
+      if (!canonical) {
+        canonical = document.createElement('link');
+        canonical.setAttribute('rel', 'canonical');
+        document.head.appendChild(canonical);
+      }
+      canonical.setAttribute('href', 'https://leteski.com/help');
+
+      // 2. Ensure FAQ JSON-LD schema script is injected in document.head
+      let faqScript = document.getElementById('leteski-faq-schema') as HTMLScriptElement | null;
+      if (!faqScript) {
+        faqScript = document.createElement('script');
+        faqScript.id = 'leteski-faq-schema';
+        faqScript.type = 'application/ld+json';
+        document.head.appendChild(faqScript);
+      }
+      faqScript.textContent = JSON.stringify(FAQ_SCHEMA);
+    }
+  }, []);
 
   return (
     <View style={styles.container}>
