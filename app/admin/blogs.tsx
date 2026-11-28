@@ -32,10 +32,13 @@ import {
   Layers,
   CheckCircle2,
   Image as ImageIcon,
+  LogOut,
+  Shield,
 } from 'lucide-react-native';
 import Colors from '@/constants/colors';
 import UserAvatar from '@/components/UserAvatar';
 import { useAlert } from '@/providers/alert';
+import { useAdmin } from '@/providers/admin';
 import {
   BlogPost,
   BLOG_CATEGORIES,
@@ -67,8 +70,30 @@ const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1534528741775-53994a69
 export default function AdminBlogsPage() {
   const router = useRouter();
   const { showAlert } = useAlert();
+  const { isAdminAuthenticated, adminRole, adminLogout } = useAdmin();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
+
+  // Protect route
+  useEffect(() => {
+    if (!isAdminAuthenticated) {
+      router.replace('/admin/login' as any);
+    }
+  }, [isAdminAuthenticated, router]);
+
+  const handleLogout = useCallback(() => {
+    showAlert('Confirm Logout', 'Are you sure you want to log out of Blogs Management?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Logout',
+        style: 'destructive',
+        onPress: async () => {
+          await adminLogout();
+          router.replace('/admin/login' as any);
+        },
+      },
+    ]);
+  }, [adminLogout, router, showAlert]);
 
   const [blogs, setBlogs] = useState<BlogPost[]>(BLOG_POSTS);
   const [loading, setLoading] = useState(true);
@@ -291,15 +316,36 @@ export default function AdminBlogsPage() {
       <View style={styles.topBar}>
         <View style={styles.topBarInner}>
           <View style={styles.topBarLeft}>
-            <TouchableOpacity style={styles.backBtn} onPress={() => router.push('/admin')}>
-              <ArrowLeft size={20} color="#F8FAFC" />
-            </TouchableOpacity>
+            {adminRole === 'blog_manager' ? (
+              <TouchableOpacity
+                style={styles.logoutBtn}
+                onPress={handleLogout}
+                activeOpacity={0.8}
+              >
+                <LogOut size={16} color="#F87171" />
+                <Text style={styles.logoutBtnText}>Logout</Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity style={styles.backBtn} onPress={() => router.push('/admin')} activeOpacity={0.8}>
+                <ArrowLeft size={20} color="#F8FAFC" />
+              </TouchableOpacity>
+            )}
             <View>
               <View style={styles.titleRow}>
                 <BookOpen size={20} color="#818CF8" />
                 <Text style={styles.headerTitle}>Blog Management</Text>
+                {adminRole === 'blog_manager' && (
+                  <View style={styles.roleBadge}>
+                    <Shield size={12} color="#38BDF8" />
+                    <Text style={styles.roleBadgeText}>Blogs Manager</Text>
+                  </View>
+                )}
               </View>
-              <Text style={styles.headerSubtitle}>Create, edit & upload blogs to leteski.com/blogs</Text>
+              <Text style={styles.headerSubtitle}>
+                {adminRole === 'blog_manager'
+                  ? 'Create, edit & manage articles on Leteski'
+                  : 'Create, edit & upload blogs to leteski.com/blogs'}
+              </Text>
             </View>
           </View>
 
@@ -771,6 +817,39 @@ const styles = StyleSheet.create({
     padding: 8,
     borderRadius: 8,
     backgroundColor: '#1E293B',
+  },
+  logoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    backgroundColor: '#EF444420',
+    borderWidth: 1,
+    borderColor: '#EF444450',
+    gap: 6,
+  },
+  logoutBtnText: {
+    color: '#F87171',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  roleBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#0284C720',
+    borderWidth: 1,
+    borderColor: '#38BDF850',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    marginLeft: 6,
+  },
+  roleBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#38BDF8',
   },
   titleRow: {
     flexDirection: 'row',

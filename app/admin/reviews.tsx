@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
   useWindowDimensions,
 } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import {
   Star,
   CheckCircle,
@@ -27,11 +27,20 @@ import Colors from '@/constants/colors';
 type ReviewFilter = 'all' | 'pending' | 'approved' | 'rejected' | 'flagged';
 
 export default function ReviewModeration() {
+  const router = useRouter();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
-  const { reviews, approveReview, rejectReview, isLoading } = useAdmin();
+  const { reviews, approveReview, rejectReview, isLoading, isAdminAuthenticated, adminRole } = useAdmin();
   const { showAlert } = useAlert();
+
+  useEffect(() => {
+    if (!isAdminAuthenticated) {
+      router.replace('/admin/login' as any);
+    } else if (adminRole === 'blog_manager') {
+      router.replace('/admin/blogs' as any);
+    }
+  }, [isAdminAuthenticated, adminRole, router]);
   const [filter, setFilter] = useState<ReviewFilter>('pending');
   const [rejectModalVisible, setRejectModalVisible] = useState<boolean>(false);
   const [selectedReviewId, setSelectedReviewId] = useState<string | null>(null);

@@ -43,17 +43,19 @@ export default function AdminDashboard() {
   const isSmallScreen = windowWidth < 600;
   const safeTop = useSafeTopInset(isSmallScreen ? 8 : 14);
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
-  const { stats, transactions, isLoading, isAdminAuthenticated, adminLogout } = useAdmin();
+  const { stats, transactions, isLoading, isAdminAuthenticated, adminRole, adminLogout } = useAdmin();
   const { pendingPayoutsCount } = useEarnings();
   const { pendingReportsCount } = useSafety();
   const { showAlert } = useAlert();
 
-  // Redirect to login if not authenticated as admin
+  // Redirect to login if not authenticated as admin; redirect to /admin/blogs if role is blog_manager
   useEffect(() => {
     if (!isAdminAuthenticated) {
       router.replace('/admin/login' as any);
+    } else if (adminRole === 'blog_manager') {
+      router.replace('/admin/blogs' as any);
     }
-  }, [isAdminAuthenticated, router]);
+  }, [isAdminAuthenticated, adminRole, router]);
 
   const navigateTo = useCallback((path: string) => {
     router.push(path as any);

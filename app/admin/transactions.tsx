@@ -63,7 +63,7 @@ export default function AdminTransactionsScreen() {
   const isSmallScreen = windowWidth < 600;
   const safeTop = useSafeTopInset(isSmallScreen ? 8 : 14);
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
-  const { transactions, transactionStats, fetchTransactions, isAdminAuthenticated } = useAdmin();
+  const { transactions, transactionStats, fetchTransactions, isAdminAuthenticated, adminRole } = useAdmin();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<'all' | 'earned' | 'redeemed' | 'money'>('all');
@@ -73,8 +73,10 @@ export default function AdminTransactionsScreen() {
   useEffect(() => {
     if (!isAdminAuthenticated) {
       router.replace('/admin/login' as any);
+    } else if (adminRole === 'blog_manager') {
+      router.replace('/admin/blogs' as any);
     }
-  }, [isAdminAuthenticated, router]);
+  }, [isAdminAuthenticated, adminRole, router]);
 
   const handleRefresh = useCallback(async () => {
     setIsRefreshing(true);

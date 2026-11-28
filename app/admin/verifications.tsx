@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -42,8 +42,16 @@ export default function VerificationApprovals() {
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
-  const { verificationRequests, approveVerification, rejectVerification, isLoading } = useAdmin();
+  const { verificationRequests, approveVerification, rejectVerification, isLoading, isAdminAuthenticated, adminRole } = useAdmin();
   const { showAlert } = useAlert();
+
+  useEffect(() => {
+    if (!isAdminAuthenticated) {
+      router.replace('/admin/login' as any);
+    } else if (adminRole === 'blog_manager') {
+      router.replace('/admin/blogs' as any);
+    }
+  }, [isAdminAuthenticated, adminRole, router]);
   const [filter, setFilter] = useState<VFilter>('pending');
   const [rejectModalVisible, setRejectModalVisible] = useState<boolean>(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);

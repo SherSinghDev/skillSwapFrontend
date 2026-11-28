@@ -32,14 +32,18 @@ export default function AdminLoginScreen() {
   const isSmallScreen = windowWidth < 600;
   const safeTop = useSafeTopInset(isSmallScreen ? 12 : 20);
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
-  const { adminLogin, isAdminAuthenticated } = useAdmin();
+  const { adminLogin, isAdminAuthenticated, adminRole } = useAdmin();
 
-  // If already authenticated as admin, redirect to admin dashboard
+  // If already authenticated, redirect to appropriate destination
   useEffect(() => {
     if (isAdminAuthenticated) {
-      router.replace('/admin' as any);
+      if (adminRole === 'blog_manager') {
+        router.replace('/admin/blogs' as any);
+      } else {
+        router.replace('/admin' as any);
+      }
     }
-  }, [isAdminAuthenticated, router]);
+  }, [isAdminAuthenticated, adminRole, router]);
 
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
@@ -57,20 +61,18 @@ export default function AdminLoginScreen() {
     setIsLoading(true);
 
     try {
-      await adminLogin(email, password);
-      router.replace('/admin' as any);
+      const res = await adminLogin(email, password);
+      if (res?.role === 'blog_manager') {
+        router.replace('/admin/blogs' as any);
+      } else {
+        router.replace('/admin' as any);
+      }
     } catch {
       setError('Invalid admin credentials. Please try again.');
     } finally {
       setIsLoading(false);
     }
   }, [email, password, adminLogin, router]);
-
-  const handleFillDemo = useCallback(() => {
-    setEmail('admin@leteski.com');
-    setPassword('admin123');
-    setError(null);
-  }, []);
 
   const handleBack = useCallback(() => {
     if (router.canGoBack()) {
@@ -181,17 +183,6 @@ export default function AdminLoginScreen() {
                 {isLoading ? 'Signing In...' : 'Sign In to Admin Panel'}
               </Text>
               <ArrowRight size={18} color="#FFFFFF" />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={handleFillDemo}
-              style={styles.demoBtn}
-              activeOpacity={0.7}
-              testID="admin-fill-demo"
-            >
-              <Text style={styles.demoText}>
-                Use demo credentials (admin@leteski.com / admin123)
-              </Text>
             </TouchableOpacity>
           </View>
 
@@ -334,17 +325,6 @@ const createStyles = (isSmallScreen: boolean) => StyleSheet.create({
     fontSize: isSmallScreen ? 14 : 16,
     fontWeight: '700' as const,
     color: '#FFFFFF',
-  },
-  demoBtn: {
-    marginTop: isSmallScreen ? 12 : 16,
-    alignItems: 'center',
-    paddingVertical: isSmallScreen ? 8 : 10,
-  },
-  demoText: {
-    fontSize: isSmallScreen ? 11 : 12,
-    color: '#64748B',
-    fontWeight: '500' as const,
-    textAlign: 'center',
   },
   footerNote: {
     flexDirection: 'row',

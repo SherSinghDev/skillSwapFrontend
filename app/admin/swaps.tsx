@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
   useWindowDimensions,
 } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import {
   ArrowLeftRight,
   Clock,
@@ -21,18 +21,29 @@ import {
 } from 'lucide-react-native';
 import { useSkillSwaps } from '@/providers/skill-swaps';
 import { useCurrentUser } from '@/providers/current-user';
+import { useAdmin } from '@/providers/admin';
 import type { SkillSwapStatus } from '@/types';
 import Colors from '@/constants/colors';
 
 type SwapFilter = 'all' | SkillSwapStatus;
 
 export default function SwapOversight() {
+  const router = useRouter();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
+  const { isAdminAuthenticated, adminRole } = useAdmin();
   const { allSwaps, loading } = useSkillSwaps();
   const { allUsers } = useCurrentUser();
   const [filter, setFilter] = useState<SwapFilter>('all');
+
+  useEffect(() => {
+    if (!isAdminAuthenticated) {
+      router.replace('/admin/login' as any);
+    } else if (adminRole === 'blog_manager') {
+      router.replace('/admin/blogs' as any);
+    }
+  }, [isAdminAuthenticated, adminRole, router]);
 
   const filteredSwaps = useMemo(() => {
     if (filter === 'all') return allSwaps;

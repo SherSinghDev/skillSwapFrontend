@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, useEffect } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Image, TextInput, Modal, ActivityIndicator, RefreshControl, useWindowDimensions } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { BadgeCheck, ShieldX, Clock, CheckCircle, XCircle, Award, FileCheck2, Filter, X, Eye } from 'lucide-react-native';
 import { useAdmin, CertificationStatus } from '@/providers/admin';
 import { useAlert } from '@/providers/alert';
@@ -53,11 +53,20 @@ function CertificateDocImage({ uri, onPress }: { uri?: string; onPress: () => vo
 }
 
 export default function CertificationApprovals() {
+  const router = useRouter();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const s = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
-  const { certificationRequests, approveCertification, rejectCertification, refreshCertifications } = useAdmin();
+  const { certificationRequests, approveCertification, rejectCertification, refreshCertifications, isAdminAuthenticated, adminRole } = useAdmin();
   const { showAlert } = useAlert();
+
+  useEffect(() => {
+    if (!isAdminAuthenticated) {
+      router.replace('/admin/login' as any);
+    } else if (adminRole === 'blog_manager') {
+      router.replace('/admin/blogs' as any);
+    }
+  }, [isAdminAuthenticated, adminRole, router]);
   const [filter, setFilter] = useState<CFilter>('pending');
   const [rejectModalVisible, setRejectModalVisible] = useState<boolean>(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);

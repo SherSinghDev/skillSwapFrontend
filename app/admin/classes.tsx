@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, useEffect } from 'react';
 import { StyleSheet, Text, View, FlatList, TouchableOpacity, Image, TextInput, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Users, Calendar, Coins, XCircle, ArrowLeft, Search, Sparkles, Repeat, CreditCard } from 'lucide-react-native';
@@ -93,10 +93,18 @@ export default function AdminClassesScreen() {
   const isSmallScreen = windowWidth < 600;
   const safeTop = useSafeTopInset(isSmallScreen ? 8 : 14);
   const s = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
-  const { isAdminAuthenticated } = useAdmin();
+  const { isAdminAuthenticated, adminRole } = useAdmin();
   const { getClassesWithTeachers, cancelClass } = useClasses();
   const { showAlert } = useAlert();
   const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    if (!isAdminAuthenticated) {
+      router.replace('/admin/login' as any);
+    } else if (adminRole === 'blog_manager') {
+      router.replace('/admin/blogs' as any);
+    }
+  }, [isAdminAuthenticated, adminRole, router]);
 
   const allClasses = useMemo(() => getClassesWithTeachers(), [getClassesWithTeachers]);
 

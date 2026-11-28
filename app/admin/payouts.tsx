@@ -15,7 +15,7 @@ import {
   AlertCircle,
   User as UserIcon,
 } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import Colors from '@/constants/colors';
 import { formatPrice } from '@/constants/locale';
 import { useAdmin } from '@/providers/admin';
@@ -49,9 +49,17 @@ export default function AdminPayoutsScreen() {
   const isSmallScreen = windowWidth < 600;
   const safeTop = useSafeTopInset(isSmallScreen ? 8 : 14);
   const s = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
-  const { isAdminAuthenticated } = useAdmin();
+  const { isAdminAuthenticated, adminRole } = useAdmin();
   const { payouts, approvePayout, rejectPayout, markPayoutCompleted, pendingPayoutsCount, totalPayoutsAmount } = useEarnings();
   const { showAlert } = useAlert();
+
+  useEffect(() => {
+    if (!isAdminAuthenticated) {
+      router.replace('/admin/login' as any);
+    } else if (adminRole === 'blog_manager') {
+      router.replace('/admin/blogs' as any);
+    }
+  }, [isAdminAuthenticated, adminRole, router]);
   const [filter, setFilter] = useState<Filter>('pending');
   const [payoutToApprove, setPayoutToApprove] = useState<PayoutRequest | null>(null);
   const [isApproving, setIsApproving] = useState<boolean>(false);

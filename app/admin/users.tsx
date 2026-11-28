@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -11,7 +11,7 @@ import {
   ActivityIndicator,
   useWindowDimensions,
 } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import {
   Search,
   Ban,
@@ -35,11 +35,20 @@ import UserAvatar from '@/components/UserAvatar';
 type FilterType = 'all' | 'active' | 'banned' | 'suspended';
 
 export default function UserManagement() {
+  const router = useRouter();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
-  const { users, banUser, unbanUser, suspendUser, updateUserCredits, isLoading } = useAdmin();
+  const { users, banUser, unbanUser, suspendUser, updateUserCredits, isLoading, isAdminAuthenticated, adminRole } = useAdmin();
   const { showAlert } = useAlert();
+
+  useEffect(() => {
+    if (!isAdminAuthenticated) {
+      router.replace('/admin/login' as any);
+    } else if (adminRole === 'blog_manager') {
+      router.replace('/admin/blogs' as any);
+    }
+  }, [isAdminAuthenticated, adminRole, router]);
   const [search, setSearch] = useState<string>('');
   const [filter, setFilter] = useState<FilterType>('all');
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);

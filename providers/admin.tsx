@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
+import { useRouter } from 'expo-router';
 import createContextHook from '@nkzw/create-context-hook';
 import { getUsers, mockUsers } from '../mocks/data';
 import type { User, Review, SkillSwapRequest, UserVerifications, VerificationStatus } from '../types';
@@ -7,11 +8,29 @@ import url from '@/constants/backurl';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSocket } from '@/providers/socket';
 
-const ADMIN_SESSION_KEY = '@skillswap/admin_session';
+export type AdminRole = 'superadmin' | 'blog_manager';
 
-const ADMIN_CREDENTIALS = {
-  email: 'admin@skillswap.app',
-  password: 'admin123',
+export const ADMIN_SESSION_KEY = '@skillswap/admin_session';
+export const ADMIN_ROLE_KEY = '@skillswap/admin_role';
+
+export const ADMIN_CREDENTIALS = {
+  superadmin: {
+    emails: [
+      'admin@leteski.com',
+      'admin@skillswap.app',
+      'admin@skillswap.com',
+    ],
+    password: 'admin123',
+  },
+  blogManager: {
+    emails: [
+      'blogmanager@leteski.com',
+      'blogs@leteski.com',
+      'blog@leteski.com',
+      'blogadmin@leteski.com',
+    ],
+    passwords: ['blogs123', 'admin123'],
+  },
 };
 
 export type BanStatus = 'active' | 'banned' | 'suspended';
@@ -113,7 +132,8 @@ interface AdminContextValue {
   transactionStats: AdminTransactionStats;
   fetchTransactions: (params?: { type?: string; source?: string; search?: string }) => Promise<void>;
   isAdminAuthenticated: boolean;
-  adminLogin: (email: string, password: string) => Promise<void>;
+  adminRole: AdminRole | null;
+  adminLogin: (email: string, password: string) => Promise<{ role: AdminRole }>;
   adminLogout: () => Promise<void>;
   banUser: (userId: string, reason: string) => void;
   unbanUser: (userId: string) => void;
@@ -435,6 +455,7 @@ export const [AdminProvider, useAdmin] = createContextHook<AdminContextValue>(()
   const { socket } = useSocket();
   const [isLoading, setIsLoading] = useState(true);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(false);
+  const [adminRole, setAdminRole] = useState<AdminRole | null>(null);
   const [users, setUsers] = useState<AdminUser[]>(seedAdminUsers);
   // const [reviews, setReviews] = useState<AdminReview[]>(seedReviews);
   const [reviews, setReviews] = useState<AdminReview[]>([]);
@@ -456,18 +477,32 @@ export const [AdminProvider, useAdmin] = createContextHook<AdminContextValue>(()
     };
   });
 
-  const adminLogin = useCallback(async (email: string, password: string) => {
+  const adminLogin = useCallback(async (email: string, password: string): Promise<{ role: AdminRole }> => {
     console.log('[Admin] Login attempt', { email });
     const normalizedEmail = email.trim().toLowerCase();
+    const cleanPassword = password.trim();
+
+    let matchedRole: AdminRole | null = null;
+
     if (
-      (normalizedEmail === 'admin@leteski.com' ||
-        normalizedEmail === 'admin@skillswap.app' ||
-        normalizedEmail === ADMIN_CREDENTIALS.email) &&
-      password === ADMIN_CREDENTIALS.password
+      ADMIN_CREDENTIALS.superadmin.emails.includes(normalizedEmail) &&
+      cleanPassword === ADMIN_CREDENTIALS.superadmin.password
     ) {
+      matchedRole = 'superadmin';
+    } else if (
+      ADMIN_CREDENTIALS.blogManager.emails.includes(normalizedEmail) &&
+      ADMIN_CREDENTIALS.blogManager.passwords.includes(cleanPassword)
+    ) {
+      matchedRole = 'blog_manager';
+    }
+
+    if (matchedRole) {
       await AsyncStorage.setItem(ADMIN_SESSION_KEY, 'true');
+      await AsyncStorage.setItem(ADMIN_ROLE_KEY, matchedRole);
       setIsAdminAuthenticated(true);
-      console.log('[Admin] Login successful');
+      setAdminRole(matchedRole);
+      console.log(`[Admin] Login successful with role: ${matchedRole}`);
+      return { role: matchedRole };
     } else {
       console.warn('[Admin] Login failed - invalid credentials');
       throw new Error('Invalid admin credentials');
@@ -477,7 +512,9 @@ export const [AdminProvider, useAdmin] = createContextHook<AdminContextValue>(()
   const adminLogout = useCallback(async () => {
     console.log('[Admin] Logging out');
     await AsyncStorage.removeItem(ADMIN_SESSION_KEY);
+    await AsyncStorage.removeItem(ADMIN_ROLE_KEY);
     setIsAdminAuthenticated(false);
+    setAdminRole(null);
   }, []);
 
   // Restore admin session on mount
@@ -485,8 +522,10 @@ export const [AdminProvider, useAdmin] = createContextHook<AdminContextValue>(()
     (async () => {
       try {
         const session = await AsyncStorage.getItem(ADMIN_SESSION_KEY);
+        const storedRole = (await AsyncStorage.getItem(ADMIN_ROLE_KEY)) as AdminRole | null;
         if (session === 'true') {
           setIsAdminAuthenticated(true);
+          setAdminRole(storedRole || 'superadmin');
         }
       } catch (error) {
         console.error('[Admin] Failed to restore session:', error);
@@ -1318,6 +1357,7 @@ export const [AdminProvider, useAdmin] = createContextHook<AdminContextValue>(()
     transactionStats,
     fetchTransactions,
     isAdminAuthenticated,
+    adminRole,
     adminLogin,
     adminLogout,
     banUser,
@@ -1335,5 +1375,30 @@ export const [AdminProvider, useAdmin] = createContextHook<AdminContextValue>(()
     refreshCertifications: fetchCertifications,
     stats,
     isLoading,
-  }), [users, reviews, verificationRequests, certificationRequests, transactions, transactionStats, fetchTransactions, isAdminAuthenticated, adminLogin, adminLogout, banUser, unbanUser, suspendUser, updateUserCredits, approveReview, rejectReview, approveVerification, rejectVerification, submitCertification, approveCertification, rejectCertification, getSkillCertificationStatus, stats, isLoading]);
+  }), [users, reviews, verificationRequests, certificationRequests, transactions, transactionStats, fetchTransactions, isAdminAuthenticated, adminRole, adminLogin, adminLogout, banUser, unbanUser, suspendUser, updateUserCredits, approveReview, rejectReview, approveVerification, rejectVerification, submitCertification, approveCertification, rejectCertification, getSkillCertificationStatus, stats, isLoading]);
 });
+
+/**
+ * Route protection guard for admin pages.
+ * - If not authenticated as admin, redirects to /admin/login.
+ * - If role is 'blog_manager' and the page is NOT allowed for blog managers, redirects to /admin/blogs.
+ */
+export function useRequireAdmin(options?: { allowBlogManager?: boolean }) {
+  const router = useRouter();
+  const { isAdminAuthenticated, adminRole, isLoading } = useAdmin();
+
+  useEffect(() => {
+    // If not authenticated, redirect to login
+    if (!isAdminAuthenticated) {
+      router.replace('/admin/login' as any);
+      return;
+    }
+
+    // If blog manager tries to access restricted admin pages, redirect to /admin/blogs
+    if (!options?.allowBlogManager && adminRole === 'blog_manager') {
+      router.replace('/admin/blogs' as any);
+    }
+  }, [isAdminAuthenticated, adminRole, router, options?.allowBlogManager]);
+
+  return { isAdminAuthenticated, adminRole, isLoading };
+}
