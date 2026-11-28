@@ -102,6 +102,17 @@ async function apiGet<T>(endpoint: string, forceFresh = false): Promise<T> {
   return reqPromise;
 }
 
+export const invalidateSkillsCache = () => {
+  memoryCache.delete('/skills/with-users');
+  memoryCache.delete('/skills');
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.removeItem('leteski_api_/skills/with-users');
+      window.localStorage.removeItem('leteski_api_/skills');
+    } catch (e) {}
+  }
+};
+
 export const getSkillsWithUsers = async (forceFresh = false): Promise<SkillWithUser[]> => {
   return apiGet<SkillWithUser[]>('/skills/with-users', forceFresh);
 };

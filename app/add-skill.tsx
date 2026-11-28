@@ -35,6 +35,7 @@ import { SkillCategory, SkillLevel, Skill, PricingModel } from '@/types';
 import { formatPrice } from '@/constants/locale';
 import { generateSkillDescription } from '@/lib/ai';
 import CategorySubcategoryPicker from '@/components/CategorySubcategoryPicker';
+import { invalidateSkillsCache } from '@/mocks/data';
 
 type AddMode = 'teach' | 'learn' | 'swap';
 
@@ -301,6 +302,11 @@ export default function AddSkillScreen() {
 
       if (loadUser) {
         await loadUser(true);
+      }
+
+      invalidateSkillsCache();
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('leteski:skills-updated'));
       }
 
       showAlert('Done!', summary, [{ text: 'OK', onPress: () => router.back() }]);

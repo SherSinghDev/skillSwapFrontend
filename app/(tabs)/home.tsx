@@ -143,9 +143,9 @@ export default function HomeScreen() {
   const [isSkillsLoading, setIsSkillsLoading] = useState(true);
   const [hasFetchedSkills, setHasFetchedSkills] = useState(false);
 
-  const fetchSkillsData = useCallback(async () => {
+  const fetchSkillsData = useCallback(async (forceFresh = false) => {
     try {
-      const data = await getSkillsWithUsers();
+      const data = await getSkillsWithUsers(forceFresh);
       setSkillsWithUsers(data || []);
     } catch (err) {
       console.error('Failed to fetch skills data:', err);
@@ -159,11 +159,21 @@ export default function HomeScreen() {
     fetchSkillsData();
   }, [fetchSkillsData]);
 
-
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const handleSkillsUpdated = () => {
+        fetchSkillsData(true);
+      };
+      window.addEventListener('leteski:skills-updated', handleSkillsUpdated);
+      return () => {
+        window.removeEventListener('leteski:skills-updated', handleSkillsUpdated);
+      };
+    }
+  }, [fetchSkillsData]);
 
   useFocusEffect(
     useCallback(() => {
-      fetchSkillsData();
+      fetchSkillsData(true);
     }, [fetchSkillsData])
   );
 
@@ -173,7 +183,7 @@ export default function HomeScreen() {
       const timeoutPromise = new Promise((resolve) => setTimeout(resolve, 5000));
       await Promise.race([
         Promise.all([
-          fetchSkillsData(),
+          fetchSkillsData(true),
           refreshRecommendations(),
         ]),
         timeoutPromise,
@@ -224,14 +234,24 @@ export default function HomeScreen() {
     });
   }, [allAvailableSkills, currentUser, isBlocked]);
 
+  const marketplaceSkillsWithUsers = useMemo(() => {
+    if (!currentUser?.id) return allAvailableSkills;
+    const currentId = String(currentUser.id || (currentUser as any)._id || '');
+    return allAvailableSkills.filter((item) => {
+      const itemUserId = String(item.userId || item.user?.id || item.user?._id || '');
+      if (isBlocked(itemUserId, currentId)) return false;
+      return true;
+    });
+  }, [allAvailableSkills, currentUser, isBlocked]);
+
   const filteredSkills = useMemo(() => {
     if (selectedCategory === 'All') {
-      return otherSkillsWithUsers;
+      return marketplaceSkillsWithUsers;
     }
 
     const subcategories = getSubcategoriesForCategory(selectedCategory);
 
-    return otherSkillsWithUsers.filter((skill) => {
+    return marketplaceSkillsWithUsers.filter((skill) => {
       const skillCat = (skill.category || '').trim();
       const skillSubCat = (skill.subCategory || (skill as any).subcategory || '').trim();
       const skillTitle = (skill.title || '').trim().toLowerCase();
@@ -256,10 +276,10 @@ export default function HomeScreen() {
 
       return isDirectCat || isParentCat || isParentSubCat || isSubInList;
     });
-  }, [otherSkillsWithUsers, selectedCategory, selectedSubcategory]);
+  }, [marketplaceSkillsWithUsers, selectedCategory, selectedSubcategory]);
 
   const featuredSkills = otherSkillsWithUsers.slice(0, 3);
-  const promotedSkills = useMemo(() => otherSkillsWithUsers.filter(s => s.promoted).slice(0, 10), [otherSkillsWithUsers]);
+  const promotedSkills = useMemo(() => marketplaceSkillsWithUsers.filter(s => s.promoted).slice(0, 10), [marketplaceSkillsWithUsers]);
   const topTeachMatches = useMemo(() => teachMatches.slice(0, 4), [teachMatches]);
   const topLearnMatches = useMemo(() => learnMatches.slice(0, 4), [learnMatches]);
   const topSwapMatches = useMemo(() => swapMatches.slice(0, 4), [swapMatches]);
@@ -833,7 +853,9 @@ export default function HomeScreen() {
                 flexWrap: 'wrap',
               }
             ]}>
-              {filteredSkills.map((skill) => (
+              {filteredSkills.map((skill) => {
+                const isMySkill = !!(currentUser?.id && String(skill.userId || skill.user?.id || skill.user?._id || '') === String(currentUser.id || (currentUser as any)._id || ''));
+                return (
                 <TouchableOpacity
                   key={skill.id}
                   style={[
@@ -846,20 +868,44 @@ export default function HomeScreen() {
                   onPress={() => router.push(`/skill/${skill.id}` as any)}
                   activeOpacity={0.85}
                 >
-                  <Image
-                    source={{ uri: resolveImageUrl(skill.imageUrl, getCategoryImageUrl(skill.category || skill.title)) }}
-                    style={[
-                      styles.skillImage,
-                      isSmallScreen
-                        ? { height: 125 }
-                        : numSkillColumns >= 4
-                          ? { height: 145 }
-                          : numSkillColumns >= 3
-                            ? { height: 160 }
-                            : { height: 180 }
-                    ]}
-                    defaultSource={{ uri: DEFAULT_SKILL_IMAGE }}
-                  />
+                  <View style={styles.skillImageWrapper}>
+                    <Image
+                      source={{ uri: resolveImageUrl(skill.imageUrl, getCategoryImageUrl(skill.category || skill.title)) }}
+                      style={[
+                        styles.skillImage,
+                        isSmallScreen
+                          ? { height: 125 }
+                          : numSkillColumns >= 4
+                            ? { height: 145 }
+                            : numSkillColumns >= 3
+                              ? { height: 160 }
+                              : { height: 180 }
+                      ]}
+                      defaultSource={{ uri: DEFAULT_SKILL_IMAGE }}
+                    />
+                    <View style={styles.skillImageBadgesRow}>
+                      {isMySkill && (
+                        <View style={styles.mySkillBadge}>
+                          <Text style={styles.mySkillBadgeText}>You</Text>
+                        </View>
+                      )}
+                      {skill.promoted && (
+                        <View style={styles.promotedMiniBadge}>
+                          <Sparkles size={9} color="#FFFFFF" />
+                          <Text style={styles.promotedMiniBadgeText}>Promoted</Text>
+                        </View>
+                      )}
+                    </View>
+                    {skill.pricingModel && skill.pricingModel !== 'free' && (
+                      <View style={styles.skillPriceTag}>
+                        <Text style={styles.skillPriceTagText}>
+                          {skill.pricingModel === 'per_session'
+                            ? `${formatPrice(skill.pricePerSession ?? 0)}/session`
+                            : `${formatPrice(skill.monthlyPrice ?? 0)}/mo`}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
                   <View style={[styles.skillContent, isSmallScreen && styles.skillContentMobile]}>
                     <View style={[styles.skillHeader, isSmallScreen && styles.skillHeaderMobile]}>
                       <Text style={[styles.categoryLabel, isSmallScreen && styles.categoryLabelMobile]}>
@@ -900,7 +946,7 @@ export default function HomeScreen() {
                     </View>
                   </View>
                 </TouchableOpacity>
-              ))}
+              );})}
             </View>
           </View>
 
@@ -1719,6 +1765,78 @@ const styles = StyleSheet.create({
     elevation: 4,
     borderWidth: 1,
     borderColor: Colors.light.borderLight,
+  },
+  skillImageWrapper: {
+    position: 'relative',
+    width: '100%',
+  },
+  skillImageBadgesRow: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    flexDirection: 'row',
+    gap: 4,
+    alignItems: 'center',
+    zIndex: 2,
+  },
+  mySkillBadge: {
+    backgroundColor: '#4F46E5',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  mySkillBadgeText: {
+    fontSize: 10,
+    fontWeight: '700' as const,
+    color: '#FFFFFF',
+    textTransform: 'uppercase' as const,
+    letterSpacing: 0.4,
+  },
+  promotedMiniBadge: {
+    backgroundColor: '#F59E0B',
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  promotedMiniBadgeText: {
+    fontSize: 9.5,
+    fontWeight: '700' as const,
+    color: '#FFFFFF',
+    letterSpacing: 0.3,
+  },
+  skillPriceTag: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    zIndex: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.25,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  skillPriceTagText: {
+    fontSize: 11,
+    fontWeight: '700' as const,
+    color: '#34D399',
+    letterSpacing: 0.2,
   },
   skillImage: {
     width: '100%',
