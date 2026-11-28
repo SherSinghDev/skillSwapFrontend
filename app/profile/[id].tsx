@@ -43,6 +43,7 @@ import ReviewsSection from '../../components/ReviewsSection';
 import { useCurrentUser } from '@/providers/current-user';
 import { useAlert } from '@/providers/alert';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import UserAvatar from '@/components/UserAvatar';
 import url from '@/constants/backurl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSkillSwaps } from '@/providers/skill-swaps';
@@ -435,8 +436,8 @@ export default function UserProfileScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.header, isSmallScreen && styles.headerMobile]}>
-          <Image
-            source={{ uri: resolveImageUrl(user?.avatarUrl) }}
+          <UserAvatar
+            uri={user?.avatarUrl}
             style={[styles.avatar, isSmallScreen && styles.avatarMobile]}
           />
           <Text style={[styles.name, isSmallScreen && styles.nameMobile]}>{user.username ? (user.username.startsWith('@') ? user.username : `@${user.username}`) : `@${user.name.toLowerCase().replace(/\s+/g, '')}`}</Text>

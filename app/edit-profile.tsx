@@ -40,6 +40,7 @@ import { useCurrentUser } from '@/providers/current-user';
 import { useAlert } from '@/providers/alert';
 import url from '@/constants/backurl';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import UserAvatar from '@/components/UserAvatar';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { formatPrice } from '@/constants/locale';
@@ -736,14 +737,10 @@ export default function EditProfileScreen() {
         >
           <View style={[styles.avatarSection, isSmallScreen && styles.avatarSectionMobile]}>
             <View style={styles.avatarContainer}>
-              {avatarUrl ? (
-                <Image
-                  source={{ uri: resolveImageUrl(avatarUrl) }}
-                  style={[styles.avatar, isSmallScreen && styles.avatarMobile]}
-                />
-              ) : (
-                <View style={[styles.avatar, isSmallScreen && styles.avatarMobile, { backgroundColor: Colors.light.backgroundTertiary }]} />
-              )}
+              <UserAvatar
+                uri={avatarUrl}
+                style={[styles.avatar, isSmallScreen && styles.avatarMobile]}
+              />
               <TouchableOpacity
                 style={[styles.changeAvatarButton, isSmallScreen && styles.changeAvatarButtonMobile]}
                 onPress={handleChangeAvatar}

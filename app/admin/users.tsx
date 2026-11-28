@@ -30,24 +30,7 @@ import { useAdmin, BanStatus } from '../../providers/admin';
 import { useAlert } from '@/providers/alert';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
 import Colors from '@/constants/colors';
-
-const DEMO_USER_IMAGE = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
-
-function UserAvatar({ uri, style }: { uri: string | undefined; style: any }) {
-  const [imgSrc, setImgSrc] = useState<string>(resolveImageUrl(uri, DEMO_USER_IMAGE) || DEMO_USER_IMAGE);
-
-  return (
-    <Image
-      source={{ uri: imgSrc }}
-      style={style}
-      onError={() => {
-        if (imgSrc !== DEMO_USER_IMAGE) {
-          setImgSrc(DEMO_USER_IMAGE);
-        }
-      }}
-    />
-  );
-}
+import UserAvatar from '@/components/UserAvatar';
 
 type FilterType = 'all' | 'active' | 'banned' | 'suspended';
 

@@ -16,6 +16,7 @@ import type { ClassWithTeacher, SkillSwapStatus, SkillWithUser } from '../../typ
 import { formatPrice } from '@/constants/locale';
 import { formatCredits, formatClassSchedule, formatBillingCycle, getClassEnrollmentCost, getSessionCreditCost } from '@/lib/payments';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import UserAvatar from '@/components/UserAvatar';
 import { getCategoryImageUrl } from '@/constants/categories';
 import url from '@/constants/backurl';
 
@@ -516,8 +517,8 @@ export default function SkillDetailScreen() {
               style={[styles.teacherCard, isSmallScreen && styles.teacherCardMobile]}
               onPress={() => router.push(`/profile/${skill?.user?.id}` as any)}
             >
-              <Image
-                source={{ uri: resolveImageUrl(skill.user?.avatarUrl) }}
+              <UserAvatar
+                uri={skill.user?.avatarUrl}
                 style={[styles.teacherAvatar, isSmallScreen && styles.teacherAvatarMobile]}
               />
               <View style={styles.teacherInfo}>

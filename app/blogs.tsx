@@ -38,6 +38,7 @@ import {
 import { BLOG_POSTS, BLOG_CATEGORIES, BlogPost, getPersistedBlogs } from '@/constants/blogs';
 import { useAuth } from '@/providers/auth';
 import { WebHeader } from '@/components/web/WebHeader';
+import UserAvatar from '@/components/UserAvatar';
 import { WebFooter } from '@/components/web/WebFooter';
 
 const APP_LOGO = Platform.OS === 'web'
@@ -314,11 +315,10 @@ export default function BlogsPage() {
 
                   <View style={[styles.featuredFooter, isMobile && styles.featuredFooterMobile]}>
                     <View style={styles.authorRow}>
-                      <Image
-                        source={{ uri: featuredPost.author.avatar }}
+                      <UserAvatar
+                        uri={featuredPost.author.avatar}
                         style={styles.authorAvatar}
                         resizeMode="cover"
-                        {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
                       />
                       <View>
                         <Text style={styles.authorName}>{featuredPost.author.name}</Text>
@@ -406,11 +406,10 @@ export default function BlogsPage() {
 
                       <View style={styles.postCardFooter}>
                         <View style={styles.authorRowSmall}>
-                          <Image
-                            source={{ uri: post.author.avatar }}
+                          <UserAvatar
+                            uri={post.author.avatar}
                             style={styles.authorAvatarSmall}
                             resizeMode="cover"
-                            {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto' } : {})}
                           />
                           <Text style={styles.authorNameSmall} numberOfLines={1}>
                             {post.author.name}
@@ -491,7 +490,7 @@ export default function BlogsPage() {
                 <Text style={[styles.articleTitle, isMobile && styles.articleTitleMobile]}>{activeArticle.title}</Text>
 
                 <View style={[styles.articleAuthorCard, isMobile && styles.articleAuthorCardMobile]}>
-                  <Image source={{ uri: activeArticle.author.avatar }} style={styles.articleAuthorAvatar} resizeMode="cover" />
+                  <UserAvatar uri={activeArticle.author.avatar} style={styles.articleAuthorAvatar} resizeMode="cover" />
                   <View style={{ flex: 1, minWidth: 150 }}>
                     <Text style={styles.articleAuthorName}>{activeArticle.author.name}</Text>
                     <Text style={styles.articleAuthorRole}>{activeArticle.author.role}</Text>

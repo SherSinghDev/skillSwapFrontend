@@ -28,6 +28,7 @@ import {
   ArrowLeft,
 } from 'lucide-react-native';
 import { useAdmin, VerificationRequest } from '@/providers/admin';
+import UserAvatar from '@/components/UserAvatar';
 import { useAlert } from '@/providers/alert';
 import type { VerificationStatus } from '@/types';
 import url from '@/constants/backurl';
@@ -205,7 +206,7 @@ export default function VerificationApprovals() {
           return (
             <View key={vr.id} style={styles.card}>
               <View style={styles.cardHeader}>
-                <Image source={{ uri: vr.userAvatar ? (vr.userAvatar.startsWith('/uploads') ? `${url}${vr.userAvatar}` : vr.userAvatar) : 'https://i.pravatar.cc/150?img=5' }} style={styles.avatar} />
+                <UserAvatar uri={vr.userAvatar} style={styles.avatar} />
                 <View style={styles.cardInfo}>
                   <Text style={styles.cardName}>{vr.userName}</Text>
                   <Text style={styles.cardDate}>

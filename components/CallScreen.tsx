@@ -38,6 +38,7 @@ import {
   generateCallMessageId,
 } from '../lib/call-engine';
 import LiveVideoTrack from './LiveVideoTrack';
+import UserAvatar from '@/components/UserAvatar';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -1154,11 +1155,7 @@ function BottomPanelView({
             return (
               <View key={p.id || `participant-${idx}`} style={styles.personRow}>
                 <View style={[styles.personAvatarWrap, isTeacherP && styles.teacherAvatarBorder]}>
-                  {p.avatarUrl ? (
-                    <Image source={{ uri: p.avatarUrl }} style={styles.personAvatarImg} />
-                  ) : (
-                    <Text style={styles.personAvatarText}>{initial}</Text>
-                  )}
+                  <UserAvatar uri={p.avatarUrl} style={styles.personAvatarImg} />
                 </View>
                 <View style={styles.personInfo}>
                   <View style={styles.personNameRow}>

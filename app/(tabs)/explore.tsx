@@ -40,6 +40,7 @@ import { useSafety } from '@/providers/safety';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeTopInset } from '@/lib/safeArea';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import UserAvatar from '@/components/UserAvatar';
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
 const DEFAULT_SKILL_IMAGE = 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800';
@@ -440,7 +441,7 @@ export default function ExploreScreen() {
           <Text style={[styles.skillDescription, isMultiCol && styles.skillDescriptionCompact]}>{item.description}</Text>
           <View style={[styles.skillFooter, isMultiCol && styles.skillFooterCompact]}>
             <View style={[styles.userInfo, isMultiCol && styles.userInfoCompact]}>
-              <Image source={{ uri: resolveImageUrl(item.user.avatarUrl, DEFAULT_AVATAR) }} style={[styles.userAvatar, isMultiCol && styles.userAvatarCompact]} />
+              <UserAvatar uri={item.user.avatarUrl} style={[styles.userAvatar, isMultiCol && styles.userAvatarCompact]} />
               <View style={styles.userDetails}>
                 <Text style={[styles.userName, isMultiCol && styles.userNameCompact]}>
                   {item.user.username ? (item.user.username.startsWith('@') ? item.user.username : `@${item.user.username}`) : `@${item.user.name.toLowerCase().replace(/\s+/g, '')}`}
@@ -483,7 +484,7 @@ export default function ExploreScreen() {
           <View style={[styles.personCardGridInner, isSmallScreen && styles.personCardGridInnerMobile]}>
             <View style={[styles.personHeaderGrid, isSmallScreen && styles.personHeaderGridMobile]}>
               <View style={[styles.personAvatarNameRow, isSmallScreen && styles.personAvatarNameRowMobile]}>
-                <Image source={{ uri: resolveImageUrl(item.avatarUrl, DEFAULT_AVATAR) }} style={[styles.personAvatarCompact, isSmallScreen && styles.personAvatarMobile]} />
+                <UserAvatar uri={item.avatarUrl} style={[styles.personAvatarCompact, isSmallScreen && styles.personAvatarMobile]} />
                 <View style={[styles.personInfoCompact, isSmallScreen && styles.personInfoMobile]}>
                   <Text style={[styles.personNameCompact, isSmallScreen && styles.personNameMobile]}>
                     {item.username ? (item.username.startsWith('@') ? item.username : `@${item.username}`) : `@${item.name.toLowerCase().replace(/\s+/g, '')}`}
@@ -516,7 +517,7 @@ export default function ExploreScreen() {
         ) : (
           <View style={styles.personCardRowInner}>
             <View style={styles.personHeaderRow}>
-              <Image source={{ uri: resolveImageUrl(item.avatarUrl, DEFAULT_AVATAR) }} style={styles.personAvatar} />
+              <UserAvatar uri={item.avatarUrl} style={styles.personAvatar} />
               <View style={styles.personInfoRow}>
                 <View style={styles.personNameRatingRow}>
                   <Text style={styles.personName}>
@@ -575,7 +576,7 @@ export default function ExploreScreen() {
           <View style={[styles.personCardGridInner, isSmallScreen && styles.personCardGridInnerMobile]}>
             <View style={[styles.personHeaderGrid, isSmallScreen && styles.personHeaderGridMobile]}>
               <View style={[styles.personAvatarNameRow, isSmallScreen && styles.personAvatarNameRowMobile]}>
-                <Image source={{ uri: resolveImageUrl(item.avatarUrl, DEFAULT_AVATAR) }} style={[styles.personAvatarCompact, isSmallScreen && styles.personAvatarMobile]} />
+                <UserAvatar uri={item.avatarUrl} style={[styles.personAvatarCompact, isSmallScreen && styles.personAvatarMobile]} />
                 <View style={[styles.personInfoCompact, isSmallScreen && styles.personInfoMobile]}>
                   <Text style={[styles.personNameCompact, isSmallScreen && styles.personNameMobile]}>
                     {item.username ? (item.username.startsWith('@') ? item.username : `@${item.username}`) : `@${item.name.toLowerCase().replace(/\s+/g, '')}`}
@@ -630,7 +631,7 @@ export default function ExploreScreen() {
         ) : (
           <View style={styles.personCardRowInner}>
             <View style={styles.personHeaderRow}>
-              <Image source={{ uri: resolveImageUrl(item.avatarUrl, DEFAULT_AVATAR) }} style={styles.personAvatar} />
+              <UserAvatar uri={item.avatarUrl} style={styles.personAvatar} />
               <View style={styles.personInfoRow}>
                 <View style={styles.personNameRatingRow}>
                   <Text style={styles.personName}>{item.username ? (item.username.startsWith('@') ? item.username : `@${item.username}`) : `@${item.name.toLowerCase().replace(/\s+/g, '')}`}</Text>

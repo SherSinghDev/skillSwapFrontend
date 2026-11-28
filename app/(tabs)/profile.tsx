@@ -68,6 +68,7 @@ import { useClasses } from '@/providers/classes';
 import { useEarnings } from '@/providers/earnings';
 import { useSafety } from '@/providers/safety';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import UserAvatar from '@/components/UserAvatar';
 import { useSafeTopInset } from '@/lib/safeArea';
 import { requestCameraPermissionsSafely, requestMediaLibraryPermissionsSafely } from '@/lib/imagePickerPermissions';
 import { formatPrice } from '@/constants/locale';
@@ -516,8 +517,8 @@ export default function ProfileScreen() {
           style={[styles.header, isSmallScreen && styles.headerMobile, { paddingTop: safeTopInset }]}
         >
           <View style={[styles.avatarContainer, isSmallScreen && styles.avatarContainerMobile]}>
-            <Image
-              source={{ uri: resolveImageUrl(currentUser?.avatarUrl) }}
+            <UserAvatar
+              uri={currentUser?.avatarUrl}
               style={[styles.avatar, isSmallScreen && styles.avatarMobile]}
             />
             <View style={[styles.badgeContainer, isSmallScreen && styles.badgeContainerMobile]}>

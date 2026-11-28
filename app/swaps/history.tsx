@@ -33,6 +33,7 @@ import { useCurrentUser } from '../../providers/current-user';
 import { getSkillsWithUsers } from '../../mocks/data';
 import type { SkillWithUser, SkillSwapRequest, SkillSwapStatus } from '../../types';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import UserAvatar from '@/components/UserAvatar';
 
 const statusPalette: Record<SkillSwapStatus | 'fallback', { bg: string; text: string; border: string }> = {
   pending: { bg: 'rgba(249, 115, 22, 0.12)', text: '#EA580C', border: '#FDBA74' },
@@ -243,8 +244,8 @@ export default function SwapHistoryScreen() {
                   {/* Top Bar: Partner & Status */}
                   <View style={styles.cardHeader}>
                     <View style={styles.partnerRow}>
-                      <Image
-                        source={{ uri: resolveImageUrl(partner?.avatarUrl) }}
+                      <UserAvatar
+                        uri={partner?.avatarUrl}
                         style={[styles.avatar, isSmallScreen && styles.avatarMobile]}
                       />
                       <View style={styles.partnerDetails}>

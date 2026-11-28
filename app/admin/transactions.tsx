@@ -40,6 +40,7 @@ import {
 import { useAdmin, type AdminTransaction } from '../../providers/admin';
 import Colors from '@/constants/colors';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import UserAvatar from '@/components/UserAvatar';
 
 const SOURCE_LABELS: Record<string, { label: string; bg: string; color: string }> = {
   swap_completed: { label: 'Skill Swap', bg: '#EFF6FF', color: '#2563EB' },
@@ -359,7 +360,7 @@ export default function AdminTransactionsScreen() {
                 {/* Top Row: User details and Amount/Quantity Badge */}
                 <View style={styles.txCardHeader}>
                   <View style={styles.userInfoRow}>
-                    <Image source={{ uri: avatarUri }} style={styles.userAvatar} />
+                    <UserAvatar uri={tx.userAvatar} style={styles.userAvatar} />
                     <View style={{ flex: 1 }}>
                       <View style={styles.userNameRow}>
                         <Text style={styles.userName}>

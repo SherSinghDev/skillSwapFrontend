@@ -11,6 +11,7 @@ import { useAlert } from '@/providers/alert';
 import type { ClassWithTeacher } from '@/types';
 import { formatClassSchedule, formatBillingCycle } from '@/lib/payments';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import UserAvatar from '@/components/UserAvatar';
 
 const DEFAULT_COVER = 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=800';
 const DEFAULT_AVATAR = 'https://i.pravatar.cc/150?img=1';
@@ -40,10 +41,9 @@ function AdminClassCardItem({ item, handleCancelClass, s }: { item: ClassWithTea
         </View>
         <Text style={s.title}>{item.title}</Text>
         <View style={s.teacherRow}>
-          <Image
-            source={{ uri: avatarUrl }}
+          <UserAvatar
+            uri={item.teacher.avatarUrl}
             style={s.teacherAvatar}
-            onError={() => setAvatarUrl(DEFAULT_AVATAR)}
           />
           <Text style={s.teacherName}>{item.teacher.name}</Text>
         </View>

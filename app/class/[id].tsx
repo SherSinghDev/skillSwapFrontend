@@ -10,6 +10,7 @@ import { useCurrentUser } from '@/providers/current-user';
 import { useAlert } from '@/providers/alert';
 import { formatCredits, getClassEnrollmentCost, getClassDiscountPercent, formatClassSchedule, formatBillingCycle } from '@/lib/payments';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import UserAvatar from '@/components/UserAvatar';
 import { useSkillSwaps } from '@/providers/skill-swaps';
 import { useSocket } from '@/providers/socket';
 import { useSafety } from '@/providers/safety';
@@ -23,13 +24,11 @@ const DEFAULT_COVER = 'https://images.unsplash.com/photo-1524178232363-1fb2b075b
 const DEFAULT_AVATAR = 'https://i.pravatar.cc/150?img=1';
 
 function StudentAvatarItem({ stu }: { stu: any }) {
-  const [avatarUrl, setAvatarUrl] = useState(() => resolveImageUrl(stu.avatarUrl, DEFAULT_AVATAR) || DEFAULT_AVATAR);
   return (
     <View style={s.studentChip}>
-      <Image
-        source={{ uri: avatarUrl }}
+      <UserAvatar
+        uri={stu.avatarUrl}
         style={s.studentAvatar}
-        onError={() => setAvatarUrl(DEFAULT_AVATAR)}
       />
       <Text style={s.studentName}>{stu.name.split(' ')[0]}</Text>
     </View>
@@ -666,10 +665,9 @@ export default function ClassDetailScreen() {
           onPress={() => router.push(`/profile/${teacherId || cls.teacher.id}` as any)}
           activeOpacity={0.7}
         >
-          <Image
-            source={{ uri: teacherAvatarUrl }}
+          <UserAvatar
+            uri={teacherUser?.avatarUrl || cls?.teacher?.avatarUrl}
             style={[s.teacherAvatar, isSmallScreen && s.teacherAvatarMobile]}
-            onError={() => setTeacherAvatarUrl(DEFAULT_AVATAR)}
           />
           <View style={s.teacherInfo}>
             <Text style={[s.teacherName, isSmallScreen && s.teacherNameMobile]}>{teacherUser?.name || cls.teacher.name}</Text>

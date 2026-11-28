@@ -34,6 +34,7 @@ import {
   Image as ImageIcon,
 } from 'lucide-react-native';
 import Colors from '@/constants/colors';
+import UserAvatar from '@/components/UserAvatar';
 import { useAlert } from '@/providers/alert';
 import {
   BlogPost,
@@ -440,7 +441,7 @@ export default function AdminBlogsPage() {
 
                   {/* Author Row */}
                   <View style={styles.authorRow}>
-                    <Image source={{ uri: post.author.avatar }} style={styles.authorAvatar} resizeMode="cover" />
+                    <UserAvatar uri={post.author.avatar} style={styles.authorAvatar} resizeMode="cover" />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.authorName} numberOfLines={1}>{post.author.name}</Text>
                       <Text style={styles.authorRole} numberOfLines={1}>{post.author.role}</Text>

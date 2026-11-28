@@ -16,6 +16,7 @@ import { useSafety } from '@/providers/safety';
 import { useAuth } from '@/providers/auth';
 import { useAlert } from '@/providers/alert';
 import { BlockedUser } from '@/types';
+import UserAvatar from '@/components/UserAvatar';
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
 
@@ -76,8 +77,8 @@ export default function BlockedUsersScreen() {
 
     return (
       <View style={styles.userCard}>
-        <Image
-          source={{ uri: item.blockedUserAvatar || DEFAULT_AVATAR }}
+        <UserAvatar
+          uri={item.blockedUserAvatar}
           style={styles.avatar}
         />
         <View style={styles.userInfo}>

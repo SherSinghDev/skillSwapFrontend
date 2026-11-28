@@ -15,6 +15,7 @@ import { useSafety } from '@/providers/safety';
 import type { ClassWithTeacher } from '@/types';
 import { formatCredits, formatClassSchedule, formatBillingCycle } from '@/lib/payments';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import UserAvatar from '@/components/UserAvatar';
 import url from '@/constants/backurl';
 
 const DEFAULT_COVER = 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=800';
@@ -123,10 +124,9 @@ function ClassCardItem({ item, router, isEnrolledUser, cardWidth, numColumns, is
           )}
 
           <View style={[s.teacherRow, isSmallScreen && s.teacherRowMobile]}>
-            <Image
-              source={{ uri: avatarUrl }}
+            <UserAvatar
+              uri={item.teacher.avatarUrl}
               style={s.teacherAvatar}
-              onError={() => setAvatarUrl(DEFAULT_AVATAR)}
             />
             <Text style={[s.teacherName, isSmallScreen && s.teacherNameMobile]}>{item.teacher.name}</Text>
           </View>

@@ -5,6 +5,7 @@ import { BadgeCheck, ShieldX, Clock, CheckCircle, XCircle, Award, FileCheck2, Fi
 import { useAdmin, CertificationStatus } from '@/providers/admin';
 import { useAlert } from '@/providers/alert';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import UserAvatar from '@/components/UserAvatar';
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
 const DEFAULT_CERT_IMAGE = 'https://images.unsplash.com/photo-1589330694653-ded6df03f754?w=800';
@@ -142,7 +143,7 @@ export default function CertificationApprovals() {
           return (
             <View key={cr.id} style={s.card}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Image source={{ uri: resolveImageUrl(cr.userAvatar, DEFAULT_AVATAR) || DEFAULT_AVATAR }} style={s.avatar} />
+                <UserAvatar uri={cr.userAvatar} style={s.avatar} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 15, fontWeight: '700' as const, color: '#0F172A' }}>{cr.userName}</Text>
                   <Text style={{ fontSize: 12, color: '#94A3B8', marginTop: 2 }}>

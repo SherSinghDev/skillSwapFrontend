@@ -18,6 +18,7 @@ import Colors from '../../constants/colors';
 import { getSkillsWithUsers } from '../../mocks/data';
 import { formatPrice } from '../../constants/locale';
 import MatchCard from '../../components/MatchCard';
+import UserAvatar from '@/components/UserAvatar';
 import { useCurrentUser } from '../../providers/current-user';
 import { useNotifications } from '../../providers/notifications';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -496,7 +497,7 @@ export default function HomeScreen() {
                         <Text style={[styles.promotedSkillTitle, isSmallScreen && styles.promotedSkillTitleSmall]}>{skill.title}</Text>
                         <Text style={[styles.promotedTagline, isSmallScreen && styles.promotedTaglineSmall]}>{skill.promoTagline}</Text>
                         <View style={[styles.promotedTeacherRow, isSmallScreen && styles.promotedTeacherRowSmall]}>
-                          <Image source={{ uri: resolveImageUrl(skill.user?.avatarUrl, DEFAULT_AVATAR) }} style={[styles.promotedAvatar, isSmallScreen && styles.promotedAvatarSmall]} defaultSource={{ uri: DEFAULT_AVATAR }} />
+                          <UserAvatar uri={skill.user?.avatarUrl} style={[styles.promotedAvatar, isSmallScreen && styles.promotedAvatarSmall]} />
                           <Text style={[styles.promotedTeacherName, isSmallScreen && styles.promotedTeacherNameSmall]}>{skill.user?.name}</Text>
                           <View style={styles.promotedRating}>
                             <Star size={isSmallScreen ? 9 : 10} fill={Colors.light.accent} color={Colors.light.accent} />
@@ -610,11 +611,7 @@ export default function HomeScreen() {
                 activeOpacity={0.85}
                 testID={`sec-card-${match.user.id}`}
               >
-                {match.user.avatarUrl ? (
-                  <Image source={{ uri: resolveImageUrl(match.user.avatarUrl, DEFAULT_AVATAR) }} style={[styles.teachAvatar, isSmallScreen && styles.teachAvatarSmall]} defaultSource={{ uri: DEFAULT_AVATAR }} />
-                ) : (
-                  <Image source={{ uri: DEFAULT_AVATAR }} style={[styles.teachAvatar, isSmallScreen && styles.teachAvatarSmall]} />
-                )}
+                <UserAvatar uri={match.user.avatarUrl} style={[styles.teachAvatar, isSmallScreen && styles.teachAvatarSmall]} />
                 <View style={[styles.teachInfo, isSmallScreen && styles.teachInfoSmall]}>
                   <Text style={[styles.teachName, isSmallScreen && styles.teachNameSmall]}>{match.user.username ? (match.user.username.startsWith('@') ? match.user.username : `@${match.user.username}`) : `@${match.user.name.toLowerCase().replace(/\s+/g, '')}`}</Text>
                   <View style={[styles.teachSkillsRow, isSmallScreen && styles.teachSkillsRowSmall]}>
@@ -722,8 +719,8 @@ export default function HomeScreen() {
                         {skill.title}
                       </Text>
                       <View style={[styles.featuredUser, isSmallScreen && styles.featuredUserSmall]}>
-                        <Image
-                          source={{ uri: resolveImageUrl(skill.user.avatarUrl, DEFAULT_AVATAR) }}
+                        <UserAvatar
+                          uri={skill.user.avatarUrl}
                           style={[styles.featuredAvatar, isSmallScreen && styles.featuredAvatarSmall]}
                         />
                         <View style={styles.featuredUserInfo}>
@@ -931,8 +928,8 @@ export default function HomeScreen() {
                     </Text>
                     <View style={[styles.skillFooter, isSmallScreen && styles.skillFooterMobile]}>
                       <View style={[styles.userInfo, isSmallScreen && styles.userInfoMobile]}>
-                        <Image
-                          source={{ uri: resolveImageUrl(skill.user?.avatarUrl, DEFAULT_AVATAR) }}
+                        <UserAvatar
+                          uri={skill.user?.avatarUrl}
                           style={[styles.userAvatar, isSmallScreen && styles.userAvatarMobile]}
                         />
                         <Text style={[styles.userName, isSmallScreen && styles.userNameMobile]}>

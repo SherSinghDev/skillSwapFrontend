@@ -9,6 +9,7 @@ import { useCurrentUser } from '../../providers/current-user';
 import { getSkillsWithUsers } from '../../mocks/data';
 import type { SkillWithUser, SkillSwapRequest, SkillSwapStatus } from '../../types';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import UserAvatar from '@/components/UserAvatar';
 
 const statusPalette: Record<SkillSwapStatus | 'fallback', { bg: string; text: string }> = {
   pending: { bg: 'rgba(249, 115, 22, 0.15)', text: '#EA580C' },
@@ -181,7 +182,7 @@ export default function SwapsIndexScreen() {
       >
         <View style={styles.swapHeader}>
           <View style={styles.swapPartnerRow}>
-            <Image source={{ uri: resolveImageUrl(partner?.avatarUrl) }} style={[styles.avatar, isSmallScreen && styles.avatarMobile]} />
+            <UserAvatar uri={partner?.avatarUrl} style={[styles.avatar, isSmallScreen && styles.avatarMobile]} />
             <View style={styles.partnerInfo}>
               <Text style={[styles.partnerName, isSmallScreen && styles.partnerNameMobile]}>{partner?.username ? (partner.username.startsWith('@') ? partner.username : `@${partner.username}`) : (partner?.name ? `@${partner.name.toLowerCase().replace(/\s+/g, '')}` : 'Skill Partner')}</Text>
               <Text style={[styles.partnerSubtitle, isSmallScreen && styles.partnerSubtitleMobile]}>{nextAction}</Text>

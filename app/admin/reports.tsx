@@ -28,6 +28,7 @@ import { useAdmin } from '@/providers/admin';
 import { useSafety } from '@/providers/safety';
 import { useAlert } from '@/providers/alert';
 import Colors from '@/constants/colors';
+import UserAvatar from '@/components/UserAvatar';
 import type { ReportStatus, ReportAction, UserReport } from '@/types';
 
 type Filter = 'all' | ReportStatus;
@@ -162,7 +163,7 @@ export default function AdminReportsScreen() {
                 <View key={report.id} style={styles.reportCard}>
                   <View style={styles.reportHeader}>
                     <View style={styles.reporterInfo}>
-                      <Image source={{ uri: report.reporterAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150' }} style={styles.avatar} />
+                      <UserAvatar uri={report.reporterAvatar} style={styles.avatar} />
                       <View>
                         <Text style={styles.reporterName}>{report.reporterName}</Text>
                         <Text style={styles.reportTime}>reported {timeAgo(report.createdAt)}</Text>
@@ -176,7 +177,7 @@ export default function AdminReportsScreen() {
 
                   <View style={styles.reportedRow}>
                     <Text style={styles.reportedLabel}>Reported user:</Text>
-                    <Image source={{ uri: report.reportedUserAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150' }} style={styles.reportedAvatar} />
+                    <UserAvatar uri={report.reportedUserAvatar} style={styles.reportedAvatar} />
                     <Text style={styles.reportedName}>{report.reportedUserName}</Text>
                   </View>
 

@@ -22,6 +22,7 @@ import { useAdmin } from '@/providers/admin';
 import { useEarnings } from '@/providers/earnings';
 import { useAlert } from '@/providers/alert';
 import type { PayoutRequest, PayoutStatus } from '@/types';
+import UserAvatar from '@/components/UserAvatar';
 
 const statusColors: Record<PayoutStatus, { bg: string; text: string; label: string }> = {
   pending: { bg: '#FFFBEB', text: '#92400E', label: 'Pending' },
@@ -184,7 +185,7 @@ export default function AdminPayoutsScreen() {
 
               return (
                 <View key={keyVal} style={s.payoutCard}>
-                  <Image source={{ uri: payout.userAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150' }} style={s.avatar} />
+                  <UserAvatar uri={payout.userAvatar} style={s.avatar} />
                   <View style={{ flex: 1 }}>
                     <View style={s.payoutHeader}>
                       <Text style={s.payoutUser}>{payout.userName || 'User'}</Text>
@@ -241,8 +242,8 @@ export default function AdminPayoutsScreen() {
               <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false}>
                 {/* User Header Card */}
                 <View style={s.modalUserCard}>
-                  <Image
-                    source={{ uri: payoutToApprove.userAvatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150' }}
+                  <UserAvatar
+                    uri={payoutToApprove.userAvatar}
                     style={s.modalAvatar}
                   />
                   <View style={{ flex: 1 }}>

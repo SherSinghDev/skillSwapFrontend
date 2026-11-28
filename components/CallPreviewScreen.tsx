@@ -27,6 +27,7 @@ import {
 } from 'lucide-react-native';
 import LiveVideoTrack from './LiveVideoTrack';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import UserAvatar from '@/components/UserAvatar';
 import {
   requestCameraAndMicrophonePermissions,
   checkCameraAndMicrophonePermissions,
@@ -411,7 +412,7 @@ export default function CallPreviewScreen({
                   ) : isVideoOn ? (
                     <View style={styles.cameraOffOverlay}>
                       <View style={styles.avatarGlow}>
-                        <Image source={{ uri: avatarUri }} style={styles.largeAvatar} />
+                        <UserAvatar uri={userAvatar} style={styles.largeAvatar} />
                       </View>
                       <TouchableOpacity
                         style={[
@@ -441,7 +442,7 @@ export default function CallPreviewScreen({
                   ) : (
                     <View style={styles.cameraOffOverlay}>
                       <View style={styles.avatarGlow}>
-                        <Image source={{ uri: avatarUri }} style={styles.largeAvatar} />
+                        <UserAvatar uri={userAvatar} style={styles.largeAvatar} />
                       </View>
                       <View style={styles.cameraOffPill}>
                         <VideoOff size={14} color="#CBD5E1" />
@@ -504,7 +505,7 @@ export default function CallPreviewScreen({
             {/* User Info Bar & Join Actions */}
             <View style={styles.actionSection}>
               <View style={styles.userCardRow}>
-                <Image source={{ uri: avatarUri }} style={styles.userSmallAvatar} />
+                <UserAvatar uri={userAvatar} style={styles.userSmallAvatar} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.userCardName}>
                     {userName || 'You'}
