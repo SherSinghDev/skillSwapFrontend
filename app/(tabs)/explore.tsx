@@ -26,8 +26,10 @@ import {
   ArrowLeftRight,
   MapPin,
   BadgeCheck,
+  Sparkles,
 } from 'lucide-react-native';
 import Colors from '@/constants/colors';
+import { formatPrice } from '@/constants/locale';
 import { getSkillsWithUsers, mockUsers } from '@/mocks/data';
 import {
   MAIN_CATEGORIES,
@@ -396,6 +398,7 @@ export default function ExploreScreen() {
     const ratingVal = typeof rawRating === 'number' ? rawRating.toFixed(1) : (rawRating ? Number(rawRating).toFixed(1) : '5.0');
     const swapsVal = item.user?.totalSwaps ?? 0;
     const exchangesText = `${swapsVal} ${swapsVal === 1 ? 'exchange' : 'exchanges'}`;
+    const isMySkill = !!(currentUser?.id && String(item.userId || item.user?.id || (item.user as any)?._id || '') === String(currentUser.id || (currentUser as any)._id || ''));
 
     return (
       <TouchableOpacity
@@ -407,19 +410,43 @@ export default function ExploreScreen() {
         onPress={() => router.push(`/skill/${item.id}` as any)}
         activeOpacity={0.85}
       >
-        <Image
-          source={{ uri: resolveImageUrl(item.imageUrl, DEFAULT_SKILL_IMAGE) }}
-          style={[
-            styles.skillImage,
-            isSmallScreen
-              ? { height: 125 }
-              : numColumns >= 4
-                ? { height: 135 }
-                : numColumns >= 3
-                  ? { height: 150 }
-                  : { height: 170 }
-          ]}
-        />
+        <View style={styles.skillImageWrapper}>
+          <Image
+            source={{ uri: resolveImageUrl(item.imageUrl, DEFAULT_SKILL_IMAGE) }}
+            style={[
+              styles.skillImage,
+              isSmallScreen
+                ? { height: 125 }
+                : numColumns >= 4
+                  ? { height: 135 }
+                  : numColumns >= 3
+                    ? { height: 150 }
+                    : { height: 170 }
+            ]}
+          />
+          <View style={styles.skillImageBadgesRow}>
+            {isMySkill && (
+              <View style={styles.mySkillBadge}>
+                <Text style={styles.mySkillBadgeText}>You</Text>
+              </View>
+            )}
+            {item.promoted && (
+              <View style={styles.promotedMiniBadge}>
+                <Sparkles size={9} color="#FFFFFF" />
+                <Text style={styles.promotedMiniBadgeText}>Promoted</Text>
+              </View>
+            )}
+          </View>
+          {item.pricingModel && item.pricingModel !== 'free' && (
+            <View style={styles.skillPriceTag}>
+              <Text style={styles.skillPriceTagText}>
+                {item.pricingModel === 'per_session'
+                  ? `${formatPrice(item.pricePerSession ?? 0)}/session`
+                  : `${formatPrice(item.monthlyPrice ?? 0)}/mo`}
+              </Text>
+            </View>
+          )}
+        </View>
         <View style={[styles.skillContent, isMultiCol && styles.skillContentCompact, isSmallScreen && styles.skillContentMobile]}>
           <View style={[styles.skillHeader, isMultiCol && styles.skillHeaderCompact]}>
             <Text style={[styles.categoryLabel, isMultiCol && styles.categoryLabelCompact]}>
@@ -459,7 +486,7 @@ export default function ExploreScreen() {
         </View>
       </TouchableOpacity>
     );
-  }, [router, numColumns, cardWidth, isMultiCol, isSmallScreen]);
+  }, [router, numColumns, cardWidth, isMultiCol, isSmallScreen, currentUser?.id]);
 
   const renderLearnerCard = useCallback(({ item }: { item: User }) => {
     const rawRating = item.rating;
@@ -551,7 +578,7 @@ export default function ExploreScreen() {
         )}
       </TouchableOpacity>
     );
-  }, [router, numColumns, cardWidth, isMultiCol, isSmallScreen]);
+  }, [router, numColumns, cardWidth, isMultiCol, isSmallScreen, currentUser?.id]);
 
   const renderSwapperCard = useCallback(({ item }: { item: User }) => {
     const rawRating = item.rating;
@@ -683,7 +710,7 @@ export default function ExploreScreen() {
         )}
       </TouchableOpacity>
     );
-  }, [router, numColumns, cardWidth, isMultiCol, isSmallScreen]);
+  }, [router, numColumns, cardWidth, isMultiCol, isSmallScreen, currentUser?.id]);
 
   return (
     <View style={styles.container}>
@@ -1277,6 +1304,78 @@ const styles = StyleSheet.create({
     elevation: 4,
     borderWidth: 1,
     borderColor: Colors.light.borderLight,
+  },
+  skillImageWrapper: {
+    position: 'relative',
+    width: '100%',
+  },
+  skillImageBadgesRow: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    flexDirection: 'row',
+    gap: 4,
+    alignItems: 'center',
+    zIndex: 2,
+  },
+  mySkillBadge: {
+    backgroundColor: '#4F46E5',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  mySkillBadgeText: {
+    fontSize: 10,
+    fontWeight: '700' as const,
+    color: '#FFFFFF',
+    textTransform: 'uppercase' as const,
+    letterSpacing: 0.4,
+  },
+  promotedMiniBadge: {
+    backgroundColor: '#F59E0B',
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  promotedMiniBadgeText: {
+    fontSize: 9.5,
+    fontWeight: '700' as const,
+    color: '#FFFFFF',
+    letterSpacing: 0.3,
+  },
+  skillPriceTag: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    zIndex: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.25,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  skillPriceTagText: {
+    fontSize: 11,
+    fontWeight: '700' as const,
+    color: '#34D399',
+    letterSpacing: 0.2,
   },
   skillImage: {
     width: '100%',
