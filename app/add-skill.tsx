@@ -203,6 +203,19 @@ export default function AddSkillScreen() {
     setIsSaving(true);
     try {
       const newSkills: Skill[] = [];
+      const currentUserId = String(currentUser?.id || (currentUser as any)?._id || '');
+
+      let authToken: string | null = null;
+      try {
+        authToken = await AsyncStorage.getItem('@skillswap/auth_token');
+        if (!authToken && typeof window !== 'undefined' && window.localStorage) {
+          authToken = window.localStorage.getItem('@skillswap/auth_token');
+        }
+      } catch (e) {}
+
+      const authHeaders: Record<string, string> = {
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      };
 
       if (showTeachFields && teachTitle.trim() && teachCategory && teachLevel) {
         const skillPayload: Skill = {
@@ -212,7 +225,7 @@ export default function AddSkillScreen() {
           subCategory: teachSubcategory || '',
           description: teachDescription.trim() || `Teaching ${teachTitle.trim()}`,
           level: teachLevel,
-          userId: currentUser?.id || '',
+          userId: currentUserId,
           imageUrl: (STOCK_IMAGES[teachCategory] || teachImageUrl) ?? STOCK_IMAGES['Technology'],
           pricingModel,
           pricePerSession: pricingModel === 'per_session' ? Number(pricePerSession) : undefined,
@@ -221,19 +234,24 @@ export default function AddSkillScreen() {
           promoTagline: promoteSkill ? promoTagline.trim() : undefined,
         };
 
-        if (currentUser && currentUser.id !== '1') {
+        if (currentUser && currentUserId && currentUserId !== '1') {
           try {
             const fetchUrl = isEditMode && id ? `${url}/skills/${id}` : `${url}/skills`;
             const fetchMethod = isEditMode ? 'PUT' : 'POST';
             const res = await fetch(fetchUrl, {
               method: fetchMethod,
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                ...authHeaders,
+              },
               body: JSON.stringify(skillPayload),
             });
             if (res.ok) {
               const data = await res.json();
               if (data?.skill) {
                 newSkills.push(data.skill);
+              } else if (data?.data) {
+                newSkills.push(data.data);
               } else {
                 newSkills.push(skillPayload);
               }
@@ -266,7 +284,7 @@ export default function AddSkillScreen() {
           newSkills.forEach((s) => currentUser.skillsOffered.push(s));
         }
 
-        if (currentUser.id === '1') {
+        if (currentUserId === '1') {
           try {
             await AsyncStorage.setItem('@skillswap/guest_skills_offered', JSON.stringify(currentUser.skillsOffered));
             const storedGuest = await AsyncStorage.getItem('@skillswap/guest_user_profile');
@@ -277,18 +295,56 @@ export default function AddSkillScreen() {
             console.error('[AddSkill] Error saving guest profile skills:', e);
           }
         } else {
-          // Sync updated user wanted skills to user profile endpoint if not guest
+          // Sync updated skillsOffered AND skillsWanted directly to backend database so it persists across all devices
+          // 1. Send JSON to PUT /users/me
           try {
             await fetch(`${url}/users/me`, {
               method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                ...authHeaders,
+              },
               body: JSON.stringify({
-                userId: currentUser.id,
+                userId: currentUserId,
+                skillsOffered: currentUser.skillsOffered,
                 skillsWanted: currentUser.skillsWanted,
               }),
             });
           } catch (err) {
-            console.warn('[AddSkill] Backend /users/me PUT failed, continuing locally:', err);
+            console.warn('[AddSkill] Backend /users/me JSON PUT error:', err);
+          }
+
+          // 2. Also send FormData to PUT /users/me (for multer middleware)
+          try {
+            const formData = new FormData();
+            formData.append('userId', currentUserId);
+            formData.append('skillsOffered', JSON.stringify(currentUser.skillsOffered));
+            formData.append('skillsWanted', JSON.stringify(currentUser.skillsWanted));
+
+            await fetch(`${url}/users/me`, {
+              method: 'PUT',
+              headers: authHeaders,
+              body: formData,
+            });
+          } catch (err) {
+            console.warn('[AddSkill] Backend /users/me FormData PUT error:', err);
+          }
+
+          // 3. Also send to PUT /users/:id to ensure direct Mongo route persists
+          try {
+            await fetch(`${url}/users/${currentUserId}`, {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                ...authHeaders,
+              },
+              body: JSON.stringify({
+                skillsOffered: currentUser.skillsOffered,
+                skillsWanted: currentUser.skillsWanted,
+              }),
+            });
+          } catch (err) {
+            console.warn('[AddSkill] Backend /users/:id PUT error:', err);
           }
         }
       }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import createContextHook from '@nkzw/create-context-hook';
-import { mockUsers, getUsers } from '../mocks/data';
+import { mockUsers, getUsers, getSkillsWithUsers } from '../mocks/data';
 import type { MatchRecommendation, User, Skill, OnboardingRole, SkillCategory, SkillLevel } from '../types';
 import { computeMatchRecommendations, getUserRole } from '../lib/matching';
 import type { OnboardingData } from './onboarding';
@@ -147,12 +147,25 @@ export const [CurrentUserProvider, useCurrentUser] = createContextHook<CurrentUs
         }
       }
 
+      let authToken: string | null = null;
+      try {
+        authToken = await AsyncStorage.getItem('@skillswap/auth_token');
+        if (!authToken && typeof window !== 'undefined' && window.localStorage) {
+          authToken = window.localStorage.getItem('@skillswap/auth_token');
+        }
+      } catch (e) {}
+
+      const authHeaders: Record<string, string> = {
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      };
+
       const userPromise = (currentId && currentId !== '1')
-        ? fetch(`${url}/users/${currentId}`).then(r => (r.ok ? r.json() : null)).catch(() => null)
+        ? fetch(`${url}/users/${currentId}`, { headers: authHeaders }).then(r => (r.ok ? r.json() : null)).catch(() => null)
         : Promise.resolve(null);
       const allUsersPromise = getUsers();
+      const allSkillsPromise = getSkillsWithUsers(true);
 
-      const [directUser, data] = await Promise.all([userPromise, allUsersPromise]);
+      const [directUser, data, allSkills] = await Promise.all([userPromise, allUsersPromise, allSkillsPromise]);
 
       if (Array.isArray(data)) {
         setUsers(data);
@@ -179,6 +192,26 @@ export const [CurrentUserProvider, useCurrentUser] = createContextHook<CurrentUs
           }
           if (!loadedUser.phone && (activeUser as any)?.phone) {
             loadedUser.phone = (activeUser as any).phone;
+          }
+
+          // Ensure skillsOffered is populated from both directUser and skills collection
+          const userSkills: Skill[] = Array.isArray(loadedUser.skillsOffered) ? [...loadedUser.skillsOffered] : [];
+          if (Array.isArray(allSkills)) {
+            allSkills.forEach((sk: any) => {
+              const skUserId = String(sk.userId || sk.user?.id || sk.user?._id || '');
+              if (skUserId === String(currentId)) {
+                const skId = String(sk.id || sk._id || '');
+                const alreadyExists = userSkills.some((item) => String(item.id || (item as any)._id || '') === skId);
+                if (!alreadyExists) {
+                  userSkills.push(sk);
+                }
+              }
+            });
+          }
+          loadedUser.skillsOffered = userSkills;
+
+          if (!Array.isArray(loadedUser.skillsWanted)) {
+            loadedUser.skillsWanted = [];
           }
 
           // If teacherProfile is not populated on DB user, check AsyncStorage
@@ -481,6 +514,25 @@ export const [CurrentUserProvider, useCurrentUser] = createContextHook<CurrentUs
         if (!res.ok) {
           console.warn('[CurrentUserProvider] DELETE /skills/:id responded with status', res.status);
         }
+
+        // Also sync updated skillsOffered to the user profile in DB
+        const currentUserId = String(currentUser?.id || (currentUser as any)?._id || '');
+        if (currentUserId && currentUserId !== '1') {
+          const updatedOffered = (currentUser?.skillsOffered || []).filter(
+            (s) => String(s.id) !== String(skillId) && String(s._id) !== String(skillId),
+          );
+          try {
+            await fetch(`${url}/users/me`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                userId: currentUserId,
+                skillsOffered: updatedOffered,
+              }),
+            });
+          } catch (e) {}
+        }
+
         if (loadUser) {
           await loadUser(true);
         }
