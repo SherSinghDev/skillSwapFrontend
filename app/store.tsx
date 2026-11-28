@@ -91,14 +91,6 @@ export default function StoreScreen() {
   const { socket } = useSocket();
   const { showAlert } = useAlert();
   const [isProcessing, setIsProcessing] = useState(false);
-  const [checkoutModalVisible, setCheckoutModalVisible] = useState(false);
-  const [checkoutItem, setCheckoutItem] = useState<{
-    type: 'credits' | 'premium';
-    id: string;
-    name: string;
-    price: number;
-    duration?: 'monthly' | 'yearly';
-  } | null>(null);
 
   const pollingTimerRef = useRef<any>(null);
   const popupRef = useRef<any>(null);
@@ -196,102 +188,8 @@ export default function StoreScreen() {
     [currentUser?.id, earnCredits, loadUser, showAlert],
   );
 
-  const executePurchaseCredits = async (packageId: typeof creditPackages[number]['id'], mode: 'trial' | 'gateway') => {
-    const isDemo = !currentUser?.id || currentUser?.id === '1' || Boolean((currentUser as any)?.isDemo);
-
-    if (isDemo) {
-      if (mode === 'trial') {
-        const pkg = creditPackages.find((p) => p.id === packageId);
-        const added = (pkg?.credits || 0) + (pkg?.bonusCredits || 0);
-        if (earnCredits && added > 0) {
-          earnCredits(added);
-        }
-        showAlert('Success! 🎉', `${added} demo credits added to your account!`);
-        await loadUser(true);
-      } else {
-        showAlert('Demo Mode', 'Payment gateway is disabled in demo mode. Please use "Trial Payment (Free)" to simulate credit purchases.');
-      }
-      return;
-    }
-
-    if (mode === 'trial') {
-      try {
-        setIsProcessing(true);
-        const response = await fetch(`${url}/users/credits/purchase`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: currentUser?.id, packageId }),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.message || 'Purchase failed');
-
-        const added = data.creditsAdded || 0;
-        if (earnCredits && added > 0) {
-          earnCredits(added);
-        }
-        showAlert('Success! 🎉', `${added} credits added to your account!`);
-        await loadUser(true);
-      } catch (error: any) {
-        showAlert('Error', error.message);
-      } finally {
-        setIsProcessing(false);
-      }
-    } else {
-      try {
-        setIsProcessing(true);
-        const origin = Platform.OS === 'web' && typeof window !== 'undefined' ? (window as any).location.origin : '';
-        const response = await fetch(`${url}/payments/create-order`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            userId: currentUser?.id,
-            purchaseType: 'credits',
-            packageId,
-            origin,
-          }),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.message || 'Purchase failed');
-
-        const originParam = origin ? `&origin=${encodeURIComponent(origin)}` : '';
-        const sessionParam = data.paymentSessionId ? `&paymentSessionId=${encodeURIComponent(data.paymentSessionId)}` : '';
-        const checkoutUrl = `${url}/payments/checkout?orderId=${data.orderId}${sessionParam}&amount=${data.amount}&userId=${currentUser?.id}&purchaseType=credits&packageId=${packageId}${originParam}`;
-
-        if (Platform.OS === 'web' && typeof window !== 'undefined') {
-          const width = 560;
-          const height = 740;
-          const left = Math.max(0, Math.round((window.innerWidth - width) / 2 + (window.screenX || 0)));
-          const top = Math.max(0, Math.round((window.innerHeight - height) / 2 + (window.screenY || 0)));
-          const popup = window.open(
-            checkoutUrl,
-            'cashfree_payment_window',
-            `width=${width},height=${height},top=${top},left=${left},status=no,resizable=yes,scrollbars=yes`,
-          );
-
-          if (!popup || popup.closed || typeof popup.closed === 'undefined') {
-            window.open(checkoutUrl, '_blank');
-          }
-
-          const pkg = creditPackages.find((p) => p.id === packageId);
-          startPaymentMonitoring(
-            currentUser?.credits || 0,
-            (pkg?.credits || 0) + (pkg?.bonusCredits || 0),
-            popup,
-          );
-        } else {
-          await WebBrowser.openBrowserAsync(checkoutUrl);
-          await loadUser(true);
-        }
-      } catch (error: any) {
-        showAlert('Error', error.message);
-      } finally {
-        setIsProcessing(false);
-      }
-    }
-  };
-
-  const handlePurchaseCredits = (packageId: typeof creditPackages[number]['id']) => {
-    if (!currentUser) {
+  const executePurchaseCredits = async (packageId: typeof creditPackages[number]['id']) => {
+    if (!currentUser?.id) {
       showAlert(
         'Login Required 🔒',
         'Please log in or create an account to purchase credits.',
@@ -302,130 +200,94 @@ export default function StoreScreen() {
       );
       return;
     }
-    const pkg = creditPackages.find((p) => p.id === packageId);
-    if (!pkg) return;
-    setCheckoutItem({
-      type: 'credits',
-      id: packageId,
-      name: `${pkg.credits + pkg.bonusCredits} Credits Package`,
-      price: pkg.priceRupees,
-    });
-    setCheckoutModalVisible(true);
-  };
 
-  const executePurchasePremium = async (tier: PremiumPlan['id'] | string, duration: string, mode: 'trial' | 'gateway') => {
-    const isDemo = !currentUser?.id || currentUser?.id === '1' || Boolean((currentUser as any)?.isDemo);
-
+    const isDemo = currentUser.id === '1' || Boolean((currentUser as any)?.isDemo);
     if (isDemo) {
-      if (mode === 'trial') {
-        const plan = premiumPlans.find((p) => p.id === tier);
-        const days = tier === 'yearly' ? 365 : (tier === 'quarterly' ? 90 : 30);
-        const normalizedTier = tier === 'yearly' ? 'elite' : (tier === 'quarterly' ? 'premium' : 'basic');
-        const bonusCredits = plan?.bonusCredits || 50;
-
-        try {
-          const stored = await AsyncStorage.getItem('@skillswap/user');
-          const parsed = stored ? JSON.parse(stored) : {};
-          parsed.premiumTier = normalizedTier;
-          parsed.premiumExpiresAt = new Date(Date.now() + days * 86400000).toISOString();
-          parsed.credits = (parsed.credits || 0) + bonusCredits;
-          await AsyncStorage.setItem('@skillswap/user', JSON.stringify(parsed));
-        } catch (e) {}
-
-        if (earnCredits && bonusCredits > 0) {
-          earnCredits(bonusCredits);
-        }
-
-        showAlert(
-          'Welcome to Premium! 👑',
-          `Demo Membership Activated!\n\n✨ Active Plan: ${plan?.name || 'Premium'}\n🎁 +${bonusCredits} Bonus Credits Added\n💸 0 Platform Fee on Swaps\n🎓 Up to 20% Discount on Classes\n👑 Exclusive Profile Badge Unlocked!`
-        );
-        await loadUser(true);
-      } else {
-        showAlert('Demo Mode', 'Payment gateway is disabled in demo mode. Please use "Trial Payment (Free)" to activate demo subscription.');
-      }
+      showAlert(
+        'Account Required 🔒',
+        'Please log in with your registered account to make real payments and purchase credits.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Log In', onPress: () => router.push('/login' as any) },
+        ]
+      );
       return;
     }
 
-    if (mode === 'trial') {
+    try {
+      setIsProcessing(true);
+      let authToken: string | null = null;
       try {
-        setIsProcessing(true);
-        const response = await fetch(`${url}/users/premium/purchase`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userId: currentUser?.id, tier, duration }),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.message || 'Purchase failed');
-
-        const added = data.creditsAdded || 0;
-        if (earnCredits && added > 0) {
-          earnCredits(added);
+        authToken = await AsyncStorage.getItem('@skillswap/auth_token');
+        if (!authToken && typeof window !== 'undefined' && window.localStorage) {
+          authToken = window.localStorage.getItem('@skillswap/auth_token');
         }
-        showAlert(
-          'Welcome to Premium! 👑',
-          `Your subscription is active!\n\n✨ Tier: ${String(data.tier).toUpperCase()}\n🎁 +${added} Bonus Credits Added\n💸 0 Platform Fee on Swaps\n🎓 Group Class Discounts Active\n👑 Profile Badge Unlocked!`
+      } catch (e) {}
+
+      const origin = Platform.OS === 'web' && typeof window !== 'undefined' ? (window as any).location.origin : '';
+      const response = await fetch(`${url}/payments/create-order`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+        body: JSON.stringify({
+          userId: currentUser.id,
+          purchaseType: 'credits',
+          packageId,
+          origin,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Purchase order creation failed');
+
+      const originParam = origin ? `&origin=${encodeURIComponent(origin)}` : '';
+      const sessionParam = data.paymentSessionId ? `&paymentSessionId=${encodeURIComponent(data.paymentSessionId)}` : '';
+      const checkoutUrl = `${url}/payments/checkout?orderId=${data.orderId}${sessionParam}&amount=${data.amount}&userId=${currentUser.id}&purchaseType=credits&packageId=${packageId}${originParam}`;
+
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        const width = 560;
+        const height = 740;
+        const left = Math.max(0, Math.round((window.innerWidth - width) / 2 + (window.screenX || 0)));
+        const top = Math.max(0, Math.round((window.innerHeight - height) / 2 + (window.screenY || 0)));
+        const popup = window.open(
+          checkoutUrl,
+          'cashfree_payment_window',
+          `width=${width},height=${height},top=${top},left=${left},status=no,resizable=yes,scrollbars=yes`,
         );
-        await loadUser(true);
-      } catch (error: any) {
-        showAlert('Error', error.message);
-      } finally {
-        setIsProcessing(false);
-      }
-    } else {
-      try {
-        setIsProcessing(true);
-        const origin = Platform.OS === 'web' && typeof window !== 'undefined' ? (window as any).location.origin : '';
-        const response = await fetch(`${url}/payments/create-order`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            userId: currentUser?.id,
-            purchaseType: 'premium',
-            tier,
-            duration,
-            origin,
-          }),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.message || 'Purchase failed');
 
-        const originParam = origin ? `&origin=${encodeURIComponent(origin)}` : '';
-        const sessionParam = data.paymentSessionId ? `&paymentSessionId=${encodeURIComponent(data.paymentSessionId)}` : '';
-        const authParam = data.authLink ? `&authLink=${encodeURIComponent(data.authLink)}` : '';
-        const checkoutUrl = data.authLink || `${url}/payments/checkout?orderId=${data.orderId || data.subscriptionId}${sessionParam}${authParam}&amount=${data.amount}&userId=${currentUser?.id}&purchaseType=premium&tier=${tier}&duration=${duration}${originParam}`;
-
-        if (Platform.OS === 'web' && typeof window !== 'undefined') {
-          const width = 560;
-          const height = 740;
-          const left = Math.max(0, Math.round((window.innerWidth - width) / 2 + (window.screenX || 0)));
-          const top = Math.max(0, Math.round((window.innerHeight - height) / 2 + (window.screenY || 0)));
-          const popup = window.open(
-            checkoutUrl,
-            'cashfree_payment_window',
-            `width=${width},height=${height},top=${top},left=${left},status=no,resizable=yes,scrollbars=yes`,
-          );
-
-          if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+        if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+          try {
+            window.location.href = checkoutUrl;
+          } catch {
             window.open(checkoutUrl, '_blank');
           }
-
-          startPaymentMonitoring(currentUser?.credits || 0, 0, popup, true, currentUser?.premiumExpiresAt);
-        } else {
-          await WebBrowser.openBrowserAsync(checkoutUrl);
-          await loadUser(true);
-          showAlert('Payment Successful! 🎉', 'Your membership status has been updated!');
         }
-      } catch (error: any) {
-        showAlert('Error', error.message);
-      } finally {
-        setIsProcessing(false);
+
+        const pkg = creditPackages.find((p) => p.id === packageId);
+        startPaymentMonitoring(
+          currentUser?.credits || 0,
+          (pkg?.credits || 0) + (pkg?.bonusCredits || 0),
+          popup,
+        );
+      } else {
+        await WebBrowser.openBrowserAsync(checkoutUrl);
+        await loadUser(true);
       }
+    } catch (error: any) {
+      showAlert('Payment Error', error.message || 'Unable to connect to payment gateway. Please try again.');
+    } finally {
+      setIsProcessing(false);
     }
   };
 
-  const handlePurchasePremium = (planId: PremiumPlan['id']) => {
-    if (!currentUser) {
+  const handlePurchaseCredits = (packageId: typeof creditPackages[number]['id']) => {
+    executePurchaseCredits(packageId);
+  };
+
+  const executePurchasePremium = async (tier: PremiumPlan['id'] | string, duration: string) => {
+    if (!currentUser?.id) {
       showAlert(
         'Login Required 🔒',
         'Please log in or create an account to purchase a premium subscription.',
@@ -436,16 +298,89 @@ export default function StoreScreen() {
       );
       return;
     }
-    const plan = premiumPlans.find((p) => p.id === planId);
-    if (!plan) return;
-    setCheckoutItem({
-      type: 'premium',
-      id: planId,
-      name: plan.name,
-      price: plan.price,
-      duration: planId === 'yearly' ? 'yearly' : (planId === 'quarterly' ? 'quarterly' : 'monthly') as any,
-    });
-    setCheckoutModalVisible(true);
+
+    const isDemo = currentUser.id === '1' || Boolean((currentUser as any)?.isDemo);
+    if (isDemo) {
+      showAlert(
+        'Account Required 🔒',
+        'Please log in with your registered account to purchase a premium subscription.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Log In', onPress: () => router.push('/login' as any) },
+        ]
+      );
+      return;
+    }
+
+    try {
+      setIsProcessing(true);
+      let authToken: string | null = null;
+      try {
+        authToken = await AsyncStorage.getItem('@skillswap/auth_token');
+        if (!authToken && typeof window !== 'undefined' && window.localStorage) {
+          authToken = window.localStorage.getItem('@skillswap/auth_token');
+        }
+      } catch (e) {}
+
+      const origin = Platform.OS === 'web' && typeof window !== 'undefined' ? (window as any).location.origin : '';
+      const response = await fetch(`${url}/payments/create-order`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+        body: JSON.stringify({
+          userId: currentUser.id,
+          purchaseType: 'premium',
+          tier,
+          duration,
+          origin,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Subscription order creation failed');
+
+      const originParam = origin ? `&origin=${encodeURIComponent(origin)}` : '';
+      const sessionParam = data.paymentSessionId ? `&paymentSessionId=${encodeURIComponent(data.paymentSessionId)}` : '';
+      const authParam = data.authLink ? `&authLink=${encodeURIComponent(data.authLink)}` : '';
+      const checkoutUrl = data.authLink || `${url}/payments/checkout?orderId=${data.orderId || data.subscriptionId}${sessionParam}${authParam}&amount=${data.amount}&userId=${currentUser.id}&purchaseType=premium&tier=${tier}&duration=${duration}${originParam}`;
+
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        const width = 560;
+        const height = 740;
+        const left = Math.max(0, Math.round((window.innerWidth - width) / 2 + (window.screenX || 0)));
+        const top = Math.max(0, Math.round((window.innerHeight - height) / 2 + (window.screenY || 0)));
+        const popup = window.open(
+          checkoutUrl,
+          'cashfree_payment_window',
+          `width=${width},height=${height},top=${top},left=${left},status=no,resizable=yes,scrollbars=yes`,
+        );
+
+        if (!popup || popup.closed || typeof popup.closed === 'undefined') {
+          try {
+            window.location.href = checkoutUrl;
+          } catch {
+            window.open(checkoutUrl, '_blank');
+          }
+        }
+
+        startPaymentMonitoring(currentUser?.credits || 0, 0, popup, true, currentUser?.premiumExpiresAt);
+      } else {
+        await WebBrowser.openBrowserAsync(checkoutUrl);
+        await loadUser(true);
+        showAlert('Payment Successful! 🎉', 'Your membership status has been updated!');
+      }
+    } catch (error: any) {
+      showAlert('Payment Error', error.message || 'Unable to connect to payment gateway. Please try again.');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const handlePurchasePremium = (planId: PremiumPlan['id']) => {
+    const duration = planId === 'yearly' ? 'yearly' : (planId === 'quarterly' ? 'quarterly' : 'monthly');
+    executePurchasePremium(planId, duration);
   };
 
 
@@ -526,7 +461,13 @@ export default function StoreScreen() {
                 };
 
                 return (
-                  <View key={pkg.id} style={[styles.packageCard, isSmallScreen && styles.packageCardMobile, pkg.popular && styles.packageCardPopular]}>
+                  <TouchableOpacity
+                    key={pkg.id}
+                    activeOpacity={0.88}
+                    onPress={() => handlePurchaseCredits(pkg.id as any)}
+                    disabled={isProcessing}
+                    style={[styles.packageCard, isSmallScreen && styles.packageCardMobile, pkg.popular && styles.packageCardPopular]}
+                  >
                     {/* Top Right Corner React Native Icon */}
                     <View style={[styles.topRightIconWrap, isSmallScreen && styles.topRightIconWrapMobile, { backgroundColor: `${pkg.color || '#6366F1'}15` }]}>
                       {renderTopRightIcon()}
@@ -564,23 +505,29 @@ export default function StoreScreen() {
                       <Text style={[styles.packagePrice, isSmallScreen && styles.packagePriceMobile]}>{formatPrice(pkg.priceRupees)}</Text>
                     </View>
 
-                    <TouchableOpacity
+                    <View
                       style={[
                         styles.packageButton,
                         isSmallScreen && styles.packageButtonMobile,
                         pkg.popular && { backgroundColor: '#F59E0B' },
                         isProcessing && styles.packageButtonDisabled,
                       ]}
-                      onPress={() => handlePurchaseCredits(pkg.id as any)}
-                      disabled={isProcessing}
                     >
                       <Text style={[styles.packageButtonText, isSmallScreen && styles.packageButtonTextMobile]}>
-                        {isProcessing ? 'Processing...' : 'Buy Now'}
+                        {isProcessing ? 'Connecting...' : 'Buy Now'}
                       </Text>
-                    </TouchableOpacity>
-                  </View>
+                    </View>
+                  </TouchableOpacity>
                 );
               })}
+            </View>
+
+            {/* Production Security & Trust Badge */}
+            <View style={[styles.securityTrustBadge, isSmallScreen && styles.securityTrustBadgeMobile]}>
+              <ShieldCheck size={isSmallScreen ? 16 : 18} color="#10B981" />
+              <Text style={[styles.securityTrustText, isSmallScreen && styles.securityTrustTextMobile]}>
+                100% Secure Checkout • Instant Delivery • Powered by Cashfree Payments
+              </Text>
             </View>
           </View>
         ) : (
@@ -722,81 +669,6 @@ export default function StoreScreen() {
           </View>
         )}
       </ScrollView>
-
-      {/* Custom Checkout Modal Overlay */}
-      {checkoutModalVisible && checkoutItem && (
-        <View style={styles.overlayContainer}>
-          <TouchableOpacity
-            style={styles.overlayBackdrop}
-            activeOpacity={1}
-            onPress={() => setCheckoutModalVisible(false)}
-          />
-          <View style={styles.modalContentCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Checkout Options</Text>
-              <TouchableOpacity onPress={() => setCheckoutModalVisible(false)} style={styles.modalCloseButton}>
-                <Text style={styles.modalCloseText}>✕</Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.modalItemDetails}>
-              <View style={[styles.modalItemIconWrap, { backgroundColor: checkoutItem.type === 'premium' ? Colors.light.primaryLight : '#FEF3C7' }]}>
-                {checkoutItem.type === 'premium' ? (
-                  <Crown size={28} color={Colors.light.primary} />
-                ) : (
-                  <Coins size={28} color="#F59E0B" />
-                )}
-              </View>
-              <Text style={styles.modalItemName}>{checkoutItem.name}</Text>
-              <Text style={styles.modalItemPrice}>
-                {formatPrice(checkoutItem.price)}
-                {checkoutItem.type === 'premium' && `/${checkoutItem.duration === 'monthly' ? 'mo' : 'yr'}`}
-              </Text>
-              {checkoutItem.type === 'premium' && (
-                <View style={styles.modalAutopayNote}>
-                  <Text style={styles.modalAutopayNoteText}>
-                    ⚡ Recurring membership • Cancel anytime
-                  </Text>
-                </View>
-              )}
-            </View>
-
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={[styles.modalActionButton, styles.modalActionButtonPrimary]}
-                onPress={() => {
-                  setCheckoutModalVisible(false);
-                  if (checkoutItem.type === 'credits') {
-                    executePurchaseCredits(checkoutItem.id as any, 'gateway');
-                  } else {
-                    executePurchasePremium(checkoutItem.id as any, checkoutItem.duration!, 'gateway');
-                  }
-                }}
-              >
-                <Text style={styles.modalActionButtonText}>
-                  {checkoutItem.type === 'premium' ? 'Continue to Subscribe' : 'Continue to Payment Gateway'}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.modalActionButton, styles.modalActionButtonSecondary]}
-                onPress={() => {
-                  setCheckoutModalVisible(false);
-                  if (checkoutItem.type === 'credits') {
-                    executePurchaseCredits(checkoutItem.id as any, 'trial');
-                  } else {
-                    executePurchasePremium(checkoutItem.id as any, checkoutItem.duration!, 'trial');
-                  }
-                }}
-              >
-                <Text style={[styles.modalActionButtonText, styles.modalActionButtonTextSecondary]}>
-                  Trial Payment (Free)
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      )}
     </View>
   );
 }
@@ -805,6 +677,35 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.light.background,
+  },
+  securityTrustBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    marginTop: 20,
+    marginBottom: 8,
+  },
+  securityTrustBadgeMobile: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    marginTop: 16,
+  },
+  securityTrustText: {
+    fontSize: 12,
+    fontWeight: '600' as const,
+    color: '#065F46',
+    textAlign: 'center',
+  },
+  securityTrustTextMobile: {
+    fontSize: 10.5,
   },
   header: {
     paddingHorizontal: 20,
