@@ -24,6 +24,7 @@ import { useNotifications } from '../../providers/notifications';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeTopInset } from '@/lib/safeArea';
 import { resolveImageUrl } from '../../lib/resolveImageUrl';
+import { sortByNewestFirst } from '@/lib/timestamps';
 import {
   MAIN_CATEGORIES,
   getSubcategoriesForCategory,
@@ -203,7 +204,7 @@ export default function HomeScreen() {
         const skillId = String(userSkill.id || userSkill._id || '');
         const exists = list.some((item) => String(item.id || item._id || '') === skillId);
         if (!exists) {
-          list.unshift({
+          list.push({
             ...userSkill,
             id: userSkill.id || userSkill._id,
             user: currentUser,
@@ -221,7 +222,7 @@ export default function HomeScreen() {
         }
       });
     }
-    return list;
+    return sortByNewestFirst(list);
   }, [skillsWithUsers, currentUser]);
 
   const otherSkillsWithUsers = useMemo(() => {
@@ -246,44 +247,46 @@ export default function HomeScreen() {
   }, [allAvailableSkills, currentUser, isBlocked]);
 
   const filteredSkills = useMemo(() => {
-    if (selectedCategory === 'All') {
-      return marketplaceSkillsWithUsers;
+    let list = marketplaceSkillsWithUsers;
+
+    if (selectedCategory !== 'All') {
+      const subcategories = getSubcategoriesForCategory(selectedCategory);
+
+      list = marketplaceSkillsWithUsers.filter((skill) => {
+        const skillCat = (skill.category || '').trim();
+        const skillSubCat = (skill.subCategory || (skill as any).subcategory || '').trim();
+        const skillTitle = (skill.title || '').trim().toLowerCase();
+        const skillDesc = (skill.description || '').trim().toLowerCase();
+
+        // If a specific subcategory is selected
+        if (selectedSubcategory !== 'All') {
+          const subQ = selectedSubcategory.toLowerCase();
+          return (
+            skillSubCat.toLowerCase() === subQ ||
+            skillCat.toLowerCase() === subQ ||
+            skillTitle.includes(subQ) ||
+            skillDesc.includes(subQ)
+          );
+        }
+
+        // If category is selected without a specific subcategory
+        const isDirectCat = skillCat.toLowerCase() === selectedCategory.toLowerCase();
+        const isParentCat = findCategoryForSubcategory(skillCat)?.toLowerCase() === selectedCategory.toLowerCase();
+        const isParentSubCat = findCategoryForSubcategory(skillSubCat)?.toLowerCase() === selectedCategory.toLowerCase();
+        const isSubInList = subcategories.some((sub) => sub.toLowerCase() === skillSubCat.toLowerCase() || sub.toLowerCase() === skillCat.toLowerCase());
+
+        return isDirectCat || isParentCat || isParentSubCat || isSubInList;
+      });
     }
 
-    const subcategories = getSubcategoriesForCategory(selectedCategory);
-
-    return marketplaceSkillsWithUsers.filter((skill) => {
-      const skillCat = (skill.category || '').trim();
-      const skillSubCat = (skill.subCategory || (skill as any).subcategory || '').trim();
-      const skillTitle = (skill.title || '').trim().toLowerCase();
-      const skillDesc = (skill.description || '').trim().toLowerCase();
-
-      // If a specific subcategory is selected
-      if (selectedSubcategory !== 'All') {
-        const subQ = selectedSubcategory.toLowerCase();
-        return (
-          skillSubCat.toLowerCase() === subQ ||
-          skillCat.toLowerCase() === subQ ||
-          skillTitle.includes(subQ) ||
-          skillDesc.includes(subQ)
-        );
-      }
-
-      // If category is selected without a specific subcategory
-      const isDirectCat = skillCat.toLowerCase() === selectedCategory.toLowerCase();
-      const isParentCat = findCategoryForSubcategory(skillCat)?.toLowerCase() === selectedCategory.toLowerCase();
-      const isParentSubCat = findCategoryForSubcategory(skillSubCat)?.toLowerCase() === selectedCategory.toLowerCase();
-      const isSubInList = subcategories.some((sub) => sub.toLowerCase() === skillSubCat.toLowerCase() || sub.toLowerCase() === skillCat.toLowerCase());
-
-      return isDirectCat || isParentCat || isParentSubCat || isSubInList;
-    });
+    return sortByNewestFirst(list);
   }, [marketplaceSkillsWithUsers, selectedCategory, selectedSubcategory]);
 
-  const featuredSkills = otherSkillsWithUsers.slice(0, 3);
-  const promotedSkills = useMemo(() => marketplaceSkillsWithUsers.filter(s => s.promoted).slice(0, 10), [marketplaceSkillsWithUsers]);
-  const topTeachMatches = useMemo(() => teachMatches.slice(0, 4), [teachMatches]);
-  const topLearnMatches = useMemo(() => learnMatches.slice(0, 4), [learnMatches]);
-  const topSwapMatches = useMemo(() => swapMatches.slice(0, 4), [swapMatches]);
+  const featuredSkills = useMemo(() => sortByNewestFirst(otherSkillsWithUsers).slice(0, 3), [otherSkillsWithUsers]);
+  const promotedSkills = useMemo(() => sortByNewestFirst(marketplaceSkillsWithUsers.filter(s => s.promoted)).slice(0, 10), [marketplaceSkillsWithUsers]);
+  const topTeachMatches = useMemo(() => sortByNewestFirst(teachMatches).slice(0, 4), [teachMatches]);
+  const topLearnMatches = useMemo(() => sortByNewestFirst(learnMatches).slice(0, 4), [learnMatches]);
+  const topSwapMatches = useMemo(() => sortByNewestFirst(swapMatches).slice(0, 4), [swapMatches]);
   const hasMatches = topRecommendations.length > 0;
   const userDisplayName = useMemo(() => {
     if (!currentUser) return '';

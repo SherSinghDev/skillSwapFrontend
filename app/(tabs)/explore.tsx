@@ -41,6 +41,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeTopInset } from '@/lib/safeArea';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
 import UserAvatar from '@/components/UserAvatar';
+import { sortByNewestFirst, getItemTimestamp } from '@/lib/timestamps';
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
 const DEFAULT_SKILL_IMAGE = 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800';
@@ -101,7 +102,7 @@ export default function ExploreScreen() {
   const [filters, setFilters] = useState<FiltersState>({
     level: 'Any',
     minRating: 0,
-    sortBy: 'Relevance',
+    sortBy: 'Newest',
   });
   const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
   const slideAnim = useRef(new Animated.Value(0)).current;
@@ -130,11 +131,11 @@ export default function ExploreScreen() {
   const fetchExploreData = useCallback(async () => {
     try {
       const [skills] = await Promise.all([
-        getSkillsWithUsers(),
+        getSkillsWithUsers(true),
         loadUser ? loadUser(true) : Promise.resolve(),
       ]);
       if (Array.isArray(skills)) {
-        setSkillsWithUsers(skills);
+        setSkillsWithUsers(sortByNewestFirst(skills));
       }
     } catch (err) {
       console.warn('[Explore] fetchExploreData error:', err);
@@ -242,11 +243,10 @@ export default function ExploreScreen() {
       case 'Swaps':
         list = [...list].sort((a, b) => (b.user?.totalSwaps ?? 0) - (a.user?.totalSwaps ?? 0));
         break;
-      case 'Newest':
-        list = [...list].sort((a, b) => new Date(b.user?.joinedDate || 0).getTime() - new Date(a.user?.joinedDate || 0).getTime());
-        break;
       case 'Relevance':
+      case 'Newest':
       default:
+        list = sortByNewestFirst(list);
         break;
     }
     return list;
@@ -296,10 +296,10 @@ export default function ExploreScreen() {
       case 'Swaps':
         list = [...list].sort((a, b) => (b.totalSwaps ?? 0) - (a.totalSwaps ?? 0));
         break;
+      case 'Relevance':
       case 'Newest':
-        list = [...list].sort((a, b) => new Date(b.joinedDate || 0).getTime() - new Date(a.joinedDate || 0).getTime());
-        break;
       default:
+        list = sortByNewestFirst(list);
         break;
     }
     return list;
@@ -372,10 +372,10 @@ export default function ExploreScreen() {
       case 'Swaps':
         list = [...list].sort((a, b) => (b.totalSwaps ?? 0) - (a.totalSwaps ?? 0));
         break;
+      case 'Relevance':
       case 'Newest':
-        list = [...list].sort((a, b) => new Date(b.joinedDate).getTime() - new Date(a.joinedDate).getTime());
-        break;
       default:
+        list = sortByNewestFirst(list);
         break;
     }
     return list;
