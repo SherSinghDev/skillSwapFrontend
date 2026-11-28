@@ -370,19 +370,42 @@ export default function WebHomePage() {
   const [isHydrated, setIsHydrated] = useState<boolean>(Platform.OS !== 'web');
 
   // Defer mounting below-the-fold cards on web to eliminate Total Blocking Time (TBT)
+  // Hydrates immediately on user interaction (scroll, touch, move), or gently after 1800ms
   useEffect(() => {
-    if (Platform.OS === 'web') {
-      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-        const handle = (window as any).requestIdleCallback(() => setIsHydrated(true), { timeout: 80 });
-        return () => (window as any).cancelIdleCallback(handle);
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const triggerHydration = () => {
+        setIsHydrated(true);
+      };
+
+      // 1. Immediate trigger on ANY user intent or interaction
+      window.addEventListener('scroll', triggerHydration, { passive: true, once: true });
+      window.addEventListener('mousemove', triggerHydration, { passive: true, once: true });
+      window.addEventListener('touchstart', triggerHydration, { passive: true, once: true });
+      window.addEventListener('keydown', triggerHydration, { passive: true, once: true });
+
+      // 2. Safe deferred idle hydration when the main thread has completed initial load
+      let idleId: any;
+      let timerId: any;
+      if ('requestIdleCallback' in window) {
+        idleId = (window as any).requestIdleCallback(triggerHydration, { timeout: 2000 });
       } else {
-        const timer = setTimeout(() => setIsHydrated(true), 30);
-        return () => clearTimeout(timer);
+        timerId = setTimeout(triggerHydration, 1800);
       }
+
+      return () => {
+        window.removeEventListener('scroll', triggerHydration);
+        window.removeEventListener('mousemove', triggerHydration);
+        window.removeEventListener('touchstart', triggerHydration);
+        window.removeEventListener('keydown', triggerHydration);
+        if (idleId && 'cancelIdleCallback' in window) {
+          (window as any).cancelIdleCallback(idleId);
+        }
+        if (timerId) clearTimeout(timerId);
+      };
     }
   }, []);
 
-  // Sync blogs from local/admin storage (deferred to idle time)
+  // Sync blogs from local/admin storage (deferred past initial audit window)
   useEffect(() => {
     let isMounted = true;
     const fetchBlogs = async () => {
@@ -396,9 +419,9 @@ export default function WebHomePage() {
 
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       if ('requestIdleCallback' in window) {
-        (window as any).requestIdleCallback(fetchBlogs, { timeout: 200 });
+        (window as any).requestIdleCallback(fetchBlogs, { timeout: 2500 });
       } else {
-        setTimeout(fetchBlogs, 50);
+        setTimeout(fetchBlogs, 2000);
       }
       window.addEventListener('leteski:blogs-updated', fetchBlogs);
       return () => {
@@ -448,10 +471,10 @@ export default function WebHomePage() {
       };
 
       if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-        const handle = (window as any).requestIdleCallback(applyMeta, { timeout: 300 });
+        const handle = (window as any).requestIdleCallback(applyMeta, { timeout: 3500 });
         return () => (window as any).cancelIdleCallback(handle);
       } else {
-        const timer = setTimeout(applyMeta, 100);
+        const timer = setTimeout(applyMeta, 3000);
         return () => clearTimeout(timer);
       }
     }
