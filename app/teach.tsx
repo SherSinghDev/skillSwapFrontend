@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -84,21 +84,34 @@ const TEACH_FAQS = [
   },
   {
     q: 'How do teacher payouts work?',
-    a: 'For paid classes and private sessions, earnings are credited directly to your Leteski wallet. You can request payouts directly to your verified bank account or UPI ID with 100% transparent tracking.',
+    a: 'For paid classes and private sessions, earnings are credited directly to your Leteski wallet. You can request payouts directly to your verified bank account or UPI ID, with 100% transparent tracking.',
   },
   {
     q: 'Can I both teach for money and exchange skills for free?',
-    a: 'Yes! Leteski is a hybrid platform. You can offer paid courses while also participating in 100% cashless skill exchanges where you trade your knowledge for skills you want to learn from others.',
+    a: 'Yes! Leteski is a hybrid platform. You can offer paid courses while also participating in 100% cashless skill exchanges, where you trade your knowledge for skills you want to learn from others.',
   },
   {
     q: 'Do I need formal teaching certifications to teach?',
-    a: 'Anyone with demonstrated expertise, practical skills, or professional experience is welcome. Uploading recognized degrees or industry certificates boosts your Trust Score and attracts more students.',
+    a: 'Anyone with demonstrable expertise, practical skills, or professional experience is welcome. Uploading recognized degrees or industry certificates boosts your Trust Score and attracts more students.',
   },
   {
     q: 'How are live classes and lessons conducted?',
-    a: 'Leteski has a built-in high-definition video calling classroom with screen sharing, messaging, and scheduling. No third-party video apps are required.',
+    a: 'Leteski has a built-in high-definition video-calling classroom with screen sharing, messaging, and scheduling. No third-party video apps are required.',
   },
 ];
+
+const TEACH_FAQ_SCHEMA = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: TEACH_FAQS.map((faq) => ({
+    '@type': 'Question',
+    name: faq.q,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: faq.a,
+    },
+  })),
+};
 
 const TEACH_SCHEMA = {
   '@context': 'https://schema.org',
@@ -134,6 +147,19 @@ export default function TeachScreen() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      let faqScript = document.getElementById('leteski-teach-faq-schema') as HTMLScriptElement | null;
+      if (!faqScript) {
+        faqScript = document.createElement('script');
+        faqScript.id = 'leteski-teach-faq-schema';
+        faqScript.type = 'application/ld+json';
+        document.head.appendChild(faqScript);
+      }
+      faqScript.textContent = JSON.stringify(TEACH_FAQ_SCHEMA);
+    }
+  }, []);
+
   const toggleFaq = (index: number) => {
     setOpenFaq(openFaq === index ? null : index);
   };
@@ -162,6 +188,10 @@ export default function TeachScreen() {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(TEACH_SCHEMA) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(TEACH_FAQ_SCHEMA) }}
         />
       </Head>
 
