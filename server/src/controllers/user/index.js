@@ -1024,22 +1024,120 @@ router.get('/:userId/block-status/:targetUserId', async (req, res) => {
 
 /**
  * DELETE /account
- * Permanently delete user account and associated data (Apple Guideline 5.1.1(v) compliance)
+ * Permanently delete user account and ALL associated data across all collections
+ * (Apple Guideline 5.1.1(v) & GDPR / Privacy Right-to-Erasure compliance)
  */
 router.delete('/account', async (req, res) => {
     try {
-        const userId = req.user?.id || req.user?._id || req.body?.userId;
+        let userId = req.body?.userId;
+        const authHeader = req.headers.authorization;
+        if (authHeader && authHeader.startsWith('Bearer ')) {
+            try {
+                const token = authHeader.split(' ')[1];
+                const { verifyToken } = require('../../utils/jwt');
+                const decoded = verifyToken(token);
+                if (decoded && (decoded.userId || decoded.id)) {
+                    userId = decoded.userId || decoded.id;
+                }
+            } catch (tokenErr) {
+                console.warn('[Account Deletion] Token decode warning:', tokenErr.message);
+            }
+        }
+
         if (!userId) {
             return res.status(400).json({ error: 'User ID is required' });
         }
 
         if (mongoose.Types.ObjectId.isValid(userId)) {
-            await Skill.deleteMany({ userId });
-            await User.findByIdAndDelete(userId);
-            console.log(`[Account Deletion] Successfully deleted user ${userId}`);
+            const userObjId = new mongoose.Types.ObjectId(userId);
+            const userDoc = await User.findById(userObjId);
+
+            // Lazy-load all related models to avoid circular dependencies
+            const SkillSwap = require('../../models/SkillSwap');
+            const Review = require('../../models/Review');
+            const VerificationRequest = require('../../models/VerificationRequest');
+            const UserVerification = require('../../models/UserVerification');
+            const ClassEnrollment = require('../../models/ClassEnrollment');
+            const GroupClass = require('../../models/GroupClass');
+            const PointTransaction = require('../../models/PointTransaction');
+            const PayoutRequest = require('../../models/PayoutRequest');
+            const Resource = require('../../models/Resource');
+            const UserReport = require('../../models/UserReport');
+            const Otp = require('../../models/Otp');
+
+            // Find any group classes taught by user to also clean their enrollments
+            const hostedClasses = await GroupClass.find({ teacherId: userObjId }).select('_id');
+            const hostedClassIds = hostedClasses.map(c => c._id);
+
+            // Execute cascading deletion in parallel
+            await Promise.all([
+                // 1. Delete user's skills
+                Skill.deleteMany({ userId: userObjId }),
+
+                // 2. Delete user's swaps (as requester or recipient)
+                SkillSwap.deleteMany({
+                    $or: [
+                        { requesterId: userObjId },
+                        { recipientId: userObjId },
+                        { 'negotiationNotes.authorId': userObjId },
+                    ]
+                }),
+
+                // 3. Delete reviews written by or written about this user
+                Review.deleteMany({
+                    $or: [
+                        { reviewerId: userObjId },
+                        { revieweeId: userObjId },
+                        { flagReporterId: userObjId },
+                    ]
+                }),
+
+                // 4. Delete verifications
+                VerificationRequest.deleteMany({ userId: userObjId }),
+                UserVerification.deleteMany({ userId: userObjId }),
+
+                // 5. Delete group class enrollments
+                ClassEnrollment.deleteMany({
+                    $or: [
+                        { studentId: userObjId },
+                        { classId: { $in: hostedClassIds } },
+                    ]
+                }),
+
+                // 6. Delete group classes hosted by user
+                GroupClass.deleteMany({ teacherId: userObjId }),
+
+                // 7. Delete points transactions and payout requests
+                PointTransaction.deleteMany({ userId: userObjId }),
+                PayoutRequest.deleteMany({ userId: userObjId }),
+
+                // 8. Delete user reports
+                UserReport.deleteMany({
+                    $or: [
+                        { reporterId: userObjId },
+                        { reportedUserId: userObjId },
+                    ]
+                }),
+
+                // 9. Delete resources uploaded by user
+                Resource.deleteMany({ userId: userObjId }),
+
+                // 10. Delete pending OTPs matching email or phone
+                userDoc ? Otp.deleteMany({
+                    $or: [
+                        ...(userDoc.phone ? [{ identifier: userDoc.phone }, { phone: userDoc.phone }] : []),
+                        ...(userDoc.email ? [{ identifier: userDoc.email }, { email: userDoc.email }] : []),
+                    ]
+                }) : Promise.resolve(),
+
+                // 11. Finally delete the user document
+                User.findByIdAndDelete(userObjId),
+            ]);
+
+            console.log(`[Account Deletion] Completely and permanently purged all records for user ${userId}`);
         }
 
-        res.json({ success: true, message: 'Account and associated data deleted permanently' });
+        res.json({ success: true, message: 'Account and all associated records permanently deleted' });
     } catch (err) {
         console.error('[DELETE /account error]', err);
         res.status(500).json({ error: err.message || 'Failed to delete account' });

@@ -319,15 +319,19 @@ export const [AuthProvider, useAuth] = createContextHook<AuthContextValue>(() =>
   const deleteAccount = useCallback(async () => {
     console.log('[Auth] Deleting account');
     try {
-      if (token && user?.id && !user.isDemo) {
-        await fetch(`${url}/users/account`, {
+      const targetUserId = user?.id || (user as any)?._id;
+      if (token && targetUserId && !user?.isDemo) {
+        const res = await fetch(`${url}/users/account`, {
           method: 'DELETE',
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ userId: user.id }),
-        }).catch((err) => console.warn('[Auth] Delete account backend call error:', err));
+          body: JSON.stringify({ userId: targetUserId }),
+        });
+        if (!res.ok) {
+          console.warn('[Auth] Delete account backend responded with status:', res.status);
+        }
       }
     } catch (e) {
       console.warn('[Auth] Delete account error:', e);
