@@ -4,6 +4,7 @@ import { useAuth } from '@/providers/auth';
 import { useOnboarding } from '@/providers/onboarding';
 import { View, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import WebHomePage from '@/components/web/WebHomePage';
+import { HOMEPAGE_FAQ_SCHEMA } from '@/constants/faqs';
 
 const HOMEPAGE_ORGANIZATION_SCHEMA = {
   "@context": "https://schema.org",
@@ -138,6 +139,10 @@ export default function Index() {
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(HOMEPAGE_WEBPAGE_SCHEMA) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(HOMEPAGE_FAQ_SCHEMA) }}
         />
       </Head>
       <WebHomePage />

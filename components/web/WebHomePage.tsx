@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -51,12 +51,16 @@ import {
   Smile,
   Check,
   Clock,
+  ChevronDown,
+  ChevronUp,
+  HelpCircle,
 } from 'lucide-react-native';
 import Colors from '@/constants/colors';
 import { useAuth } from '@/providers/auth';
 import { getSkillsWithUsers } from '@/mocks/data';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
 import { BLOG_POSTS, BlogPost, getPersistedBlogs } from '@/constants/blogs';
+import { HOMEPAGE_FAQS, HOMEPAGE_FAQ_SCHEMA } from '@/constants/faqs';
 
 const APP_LOGO = Platform.OS === 'web'
   ? { uri: '/logo-web.webp' }
@@ -368,6 +372,14 @@ export default function WebHomePage() {
   const [isLoadingPosts, setIsLoadingPosts] = useState<boolean>(true);
   const [categoriesY, setCategoriesY] = useState<number>(0);
   const [isHydrated, setIsHydrated] = useState<boolean>(Platform.OS !== 'web');
+  const [expandedFaqs, setExpandedFaqs] = useState<Record<string, boolean>>({ 'faq-1': true });
+
+  const toggleFaq = useCallback((id: string) => {
+    setExpandedFaqs((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }));
+  }, []);
 
   // Defer mounting below-the-fold cards on web to eliminate Total Blocking Time (TBT)
   useEffect(() => {
@@ -445,6 +457,16 @@ export default function WebHomePage() {
           document.head.appendChild(canonical);
         }
         canonical.setAttribute('href', 'https://leteski.com/');
+
+        // FAQPage JSON-LD Schema
+        let faqSchemaScript = document.querySelector('script[data-id="homepage-faq-schema"]');
+        if (!faqSchemaScript) {
+          faqSchemaScript = document.createElement('script');
+          faqSchemaScript.setAttribute('type', 'application/ld+json');
+          faqSchemaScript.setAttribute('data-id', 'homepage-faq-schema');
+          faqSchemaScript.textContent = JSON.stringify(HOMEPAGE_FAQ_SCHEMA);
+          document.head.appendChild(faqSchemaScript);
+        }
       };
 
       if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
@@ -1351,6 +1373,74 @@ export default function WebHomePage() {
               <Text style={styles.viewAllBlogsBtnText}>View All Blogs & Guides</Text>
               <ArrowRight size={18} color="#FFFFFF" />
             </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* ------------------------------------------------------------- */}
+        {/* FREQUENTLY ASKED QUESTIONS (FAQ Section) */}
+        {/* ------------------------------------------------------------- */}
+        <View style={styles.faqSectionContainer}>
+          <View style={styles.faqInnerContainer}>
+            <View style={styles.sectionHeaderCenter}>
+              <View style={styles.sectionBadgeIndigo}>
+                <HelpCircle size={14} color="#6366F1" />
+                <Text style={styles.sectionBadgeIndigoText}>Got Questions?</Text>
+              </View>
+              <WebH2 style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>
+                Frequently Asked Questions
+              </WebH2>
+              <Text style={styles.sectionSubtitleCenter}>
+                Learn how skill swapping works, barter without money, and explore all possibilities on Leteski.
+              </Text>
+            </View>
+
+            <View style={styles.faqList}>
+              {HOMEPAGE_FAQS.map((faq, index) => {
+                const isExpanded = Boolean(expandedFaqs[faq.id]);
+                return (
+                  <View
+                    key={faq.id}
+                    style={[styles.faqCard, isExpanded && styles.faqCardExpanded]}
+                  >
+                    <TouchableOpacity
+                      style={styles.faqHeaderBtn}
+                      onPress={() => toggleFaq(faq.id)}
+                      activeOpacity={0.85}
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: isExpanded }}
+                    >
+                      <View style={styles.faqQuestionRow}>
+                        <View style={[styles.faqNumberBadge, isExpanded && styles.faqNumberBadgeActive]}>
+                          <Text style={[styles.faqNumberText, isExpanded && styles.faqNumberTextActive]}>
+                            {index + 1}
+                          </Text>
+                        </View>
+                        <Text style={[styles.faqQuestionText, isExpanded && styles.faqQuestionTextExpanded]}>
+                          {faq.question}
+                        </Text>
+                      </View>
+                      <View style={[styles.faqIconCircle, isExpanded && styles.faqIconCircleActive]}>
+                        {isExpanded ? (
+                          <ChevronUp size={18} color="#4F46E5" />
+                        ) : (
+                          <ChevronDown size={18} color="#64748B" />
+                        )}
+                      </View>
+                    </TouchableOpacity>
+
+                    {isExpanded && (
+                      <View style={styles.faqAnswerContainer}>
+                        {faq.answer.split('\n\n').map((paragraph, pIdx) => (
+                          <Text key={pIdx} style={styles.faqParagraph}>
+                            {paragraph}
+                          </Text>
+                        ))}
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
           </View>
         </View>
 
@@ -3246,5 +3336,110 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  faqSectionContainer: {
+    backgroundColor: '#F8FAFC',
+    paddingVertical: 72,
+    paddingHorizontal: 20,
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+  },
+  faqInnerContainer: {
+    maxWidth: 920,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  faqList: {
+    marginTop: 36,
+    gap: 14,
+  },
+  faqCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    overflow: 'hidden',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+    elevation: 1,
+  },
+  faqCardExpanded: {
+    borderColor: '#C7D2FE',
+    backgroundColor: '#FFFFFF',
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+  },
+  faqHeaderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 18,
+    paddingHorizontal: 20,
+    gap: 12,
+  },
+  faqQuestionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    flex: 1,
+  },
+  faqNumberBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  faqNumberBadgeActive: {
+    backgroundColor: '#EEF2FF',
+  },
+  faqNumberText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#64748B',
+  },
+  faqNumberTextActive: {
+    color: '#4F46E5',
+  },
+  faqQuestionText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1E293B',
+    flex: 1,
+    lineHeight: 22,
+  },
+  faqQuestionTextExpanded: {
+    color: '#4338CA',
+  },
+  faqIconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  faqIconCircleActive: {
+    backgroundColor: '#EEF2FF',
+    borderColor: '#C7D2FE',
+  },
+  faqAnswerContainer: {
+    paddingHorizontal: 20,
+    paddingBottom: 22,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+    paddingLeft: 62,
+  },
+  faqParagraph: {
+    fontSize: 14.5,
+    lineHeight: 24,
+    color: '#475569',
+    marginBottom: 10,
   },
 });

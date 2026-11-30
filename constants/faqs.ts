@@ -1,0 +1,75 @@
+export interface FAQItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export const HOMEPAGE_FAQS: FAQItem[] = [
+  {
+    id: 'faq-1',
+    question: 'What is skill swap (barter) and how does it work?',
+    answer:
+      "The barter system existed in ancient times, when people used to exchange one thing for another. Inspired by the same concept, we have come up with an idea where you can learn a new skill in exchange for sharing a skill you already know, all without spending any money.\n\nLet's take an example: I am really good at music, and I want to learn running. On the other hand, there's another person who wants to learn music and is really good at running—in fact, they're almost a champion at it.\n\nSo, both of us can exchange our skills through a Skill Swap, where we teach what we know and learn something new in return, without spending any money.",
+  },
+  {
+    id: 'faq-2',
+    question: 'Is Leteski a good alternative to Fiverr?',
+    answer:
+      "Fiverr is a platform where you pay to buy services. But Leteski gives you more possibilities. You can learn almost anything by paying money OR by teaching a skill you already know.\n\nOn Fiverr, you need money to get a service. But on Leteski, having money is fine, and if you don't have money, that's fine too!\n\nIf you know something valuable, you can teach someone, and in return, someone can teach you what you want to learn.\n\nOn Leteski, you don't always need money to learn something new. Sometimes, your skills are all you need!",
+  },
+  {
+    id: 'faq-3',
+    question: 'Can I trade services without spending money?',
+    answer:
+      "The concept is simple: On Leteski, you don't have to pay money to learn something new. You can also exchange your skills for knowledge!\n\nWant to learn from a teacher without spending money? No problem! Teach them something you know in return, and both of you benefit.\n\nBut if you don't want to teach in exchange, you can simply pay the teacher and learn.\n\nLeteski gives you both options: Learn by paying money or learn by exchanging skills. Because sometimes, your skills are worth just as much as money!",
+  },
+  {
+    id: 'faq-4',
+    question: 'How do I find freelance work in India without experience?',
+    answer:
+      "You don't need years of experience to start earning. All you need is knowledge of something you can teach!\n\nYes, you can earn money from the comfort of your home by sharing what you know with others.\n\nAnd since you've made it this far, why not visit Leteski.com and explore it yourself? You might find the answer you've been looking for right there!\n\nYou have knowledge. Someone wants to learn. Leteski brings you together!",
+  },
+  {
+    id: 'faq-5',
+    question: 'What payment methods does Leteski support?',
+    answer:
+      'By UPI, Credit Card, Debit Card, Net Banking, almost every other payment methods. In simple words, you can directly call and pay the amount, but at time our team members should be free another wise, you have to wait. Whenever they free, they call you back.',
+  },
+  {
+    id: 'faq-6',
+    question: 'How do I get paid on Leteski?',
+    answer:
+      'By UPI, Credit Card, Debit Card, Net Banking, almost every other payment methods. It up to you, how you want. Like by UPI, transfer to account, or any other.',
+  },
+  {
+    id: 'faq-7',
+    question: 'What skills can I Swap (barter) on Leteski?',
+    answer:
+      'Every skill that you have but first, it will be verified that in actual you have skills or you are pretending to have. Because some people do over smartness they upload fake documents but we want to tell you that we go through every profile and check by our own side that person is having original degree or not.',
+  },
+  {
+    id: 'faq-8',
+    question: 'Is Leteski safe and secure?',
+    answer:
+      'If we talk technically our website have SSL certificate. In simple words, you are totally secure from every side.',
+  },
+  {
+    id: 'faq-9',
+    question: 'Is Leteski free to use?',
+    answer:
+      'Yes, absolutely free. Just visit as a social media platforms. Additionally, you will see what you like, and they no one will stop or gonna stop you from learning that specific skill.',
+  },
+];
+
+export const HOMEPAGE_FAQ_SCHEMA = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: HOMEPAGE_FAQS.map((faq) => ({
+    '@type': 'Question',
+    name: faq.question,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: faq.answer,
+    },
+  })),
+};
