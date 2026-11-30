@@ -77,6 +77,7 @@ app.use('/admin/users', adminRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/verifications', verificationsRoutes);
 app.use('/api/verifications', verificationsRoutes);
+console.log('[Routes] Aadhaar eKYC routes mounted at /verifications/aadhaar');
 app.use('/payments', paymentRoutes);
 app.use('/earnings', earningsRoutes);
 app.use('/classes', classRoutes);
