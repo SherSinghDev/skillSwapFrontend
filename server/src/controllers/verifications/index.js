@@ -1,7 +1,12 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
-const axios = require('axios');
+let axios;
+try {
+    axios = require('axios');
+} catch (e) {
+    // Native fetch will be used if axios is not installed
+}
 require('dotenv').config();
 
 const path = require('path');
@@ -767,19 +772,38 @@ router.post('/aadhaar/generate-otp', async (req, res) => {
             return res.status(400).json({ message: 'Please provide a valid 12-digit Aadhaar number' });
         }
 
-        const response = await axios.post(
-            `${QUICK_EKYC_BASE_URL}/aadhaar-v2/generate-otp`,
-            {
-                key: QUICK_EKYC_API_KEY,
-                id_number: cleanNumber,
-            },
-            {
-                headers: { 'Content-Type': 'application/json' },
-                timeout: 25000,
-            }
-        );
+        let data;
+        let httpStatus = 200;
 
-        const data = response.data;
+        if (typeof fetch === 'function') {
+            const resp = await fetch(`${QUICK_EKYC_BASE_URL}/aadhaar-v2/generate-otp`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    key: QUICK_EKYC_API_KEY,
+                    id_number: cleanNumber,
+                }),
+            });
+            httpStatus = resp.status;
+            data = await resp.json().catch(() => ({}));
+        } else if (axios) {
+            const resp = await axios.post(
+                `${QUICK_EKYC_BASE_URL}/aadhaar-v2/generate-otp`,
+                {
+                    key: QUICK_EKYC_API_KEY,
+                    id_number: cleanNumber,
+                },
+                {
+                    headers: { 'Content-Type': 'application/json' },
+                    timeout: 25000,
+                }
+            );
+            data = resp.data;
+            httpStatus = resp.status;
+        } else {
+            throw new Error('No HTTP client (fetch/axios) available');
+        }
+
         if (data.status_code === 200 || data.status === 'success') {
             return res.json({
                 success: true,
@@ -824,20 +848,33 @@ router.post('/aadhaar/verify-otp', async (req, res) => {
         }
 
         const numRequestId = Number(targetRequestId);
-        const response = await axios.post(
-            `${QUICK_EKYC_BASE_URL}/aadhaar-v2/submit-otp`,
-            {
-                key: QUICK_EKYC_API_KEY,
-                request_id: isNaN(numRequestId) ? targetRequestId : numRequestId,
-                otp: cleanOtp,
-            },
-            {
-                headers: { 'Content-Type': 'application/json' },
-                timeout: 25000,
-            }
-        );
+        const requestPayload = {
+            key: QUICK_EKYC_API_KEY,
+            request_id: isNaN(numRequestId) ? targetRequestId : numRequestId,
+            otp: cleanOtp,
+        };
 
-        const data = response.data;
+        let data;
+        if (typeof fetch === 'function') {
+            const resp = await fetch(`${QUICK_EKYC_BASE_URL}/aadhaar-v2/submit-otp`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(requestPayload),
+            });
+            data = await resp.json().catch(() => ({}));
+        } else if (axios) {
+            const resp = await axios.post(
+                `${QUICK_EKYC_BASE_URL}/aadhaar-v2/submit-otp`,
+                requestPayload,
+                {
+                    headers: { 'Content-Type': 'application/json' },
+                    timeout: 25000,
+                }
+            );
+            data = resp.data;
+        } else {
+            throw new Error('No HTTP client (fetch/axios) available');
+        }
         if (data.status_code === 200 || data.status === 'success') {
             const verifiedData = data.data || {};
             const fullName = verifiedData.full_name || verifiedData.name || '';

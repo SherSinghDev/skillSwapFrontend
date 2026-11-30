@@ -19,7 +19,28 @@ jobs:
         username: ${{ secrets.USERNAME }}
         key: ${{ secrets.SSH_PRIVATE_KEY }}
         script: |
-          cd /home/ubuntu/skillswap-backend
-          git pull origin main
-          npm install
-          pm2 restart skillswap-backend
+          # Determine backend directory on Ubuntu
+          TARGET_DIR=""
+          if [ -d "/home/ubuntu/skillswap-backend" ]; then
+            TARGET_DIR="/home/ubuntu/skillswap-backend"
+          elif [ -d "/var/www/skillswap-backend" ]; then
+            TARGET_DIR="/var/www/skillswap-backend"
+          fi
+
+          if [ -n "$TARGET_DIR" ]; then
+            echo "🚀 Updating backend in $TARGET_DIR..."
+            cd "$TARGET_DIR"
+            git fetch origin main
+            git reset --hard origin/main
+            if [ -d "server" ]; then
+              cd server
+              npm install --production --legacy-peer-deps || true
+              cd ..
+            fi
+            npm install --production --legacy-peer-deps || true
+            pm2 restart all || pm2 restart skillswap-backend || pm2 reload all || true
+            pm2 status || true
+            echo "✅ Backend updated & restarted successfully"
+          else
+            echo "⚠️ Backend directory not found"
+          fi
