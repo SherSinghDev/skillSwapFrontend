@@ -118,17 +118,6 @@ const LEARN_SCHEMA = {
     name: 'LETESKI',
     url: 'https://leteski.com/',
   },
-  mainEntity: {
-    '@type': 'FAQPage',
-    mainEntity: LEARN_FAQS.map((faq) => ({
-      '@type': 'Question',
-      name: faq.q,
-      acceptedAnswer: {
-        '@type': 'Answer',
-        text: faq.a,
-      },
-    })),
-  },
 };
 
 export default function LearnScreen() {
@@ -149,6 +138,11 @@ export default function LearnScreen() {
         document.head.appendChild(faqScript);
       }
       faqScript.textContent = JSON.stringify(LEARN_FAQ_SCHEMA);
+
+      return () => {
+        const el = document.getElementById('leteski-learn-faq-schema');
+        if (el) el.remove();
+      };
     }
   }, []);
 
