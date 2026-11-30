@@ -282,7 +282,14 @@ export const BLOG_POSTS: BlogPost[] = [
 ];
 
 export function getBlogPostBySlug(slug: string): BlogPost | undefined {
-  return BLOG_POSTS.find((p) => p.slug === slug);
+  const clean = String(slug || '').trim().toLowerCase();
+  return BLOG_POSTS.find((p) => p.slug.toLowerCase() === clean || p.id.toLowerCase() === clean);
+}
+
+export async function getPersistedBlogBySlug(slug: string): Promise<BlogPost | undefined> {
+  const blogs = await getPersistedBlogs();
+  const clean = String(slug || '').trim().toLowerCase();
+  return blogs.find((p) => p.slug.toLowerCase() === clean || p.id.toLowerCase() === clean);
 }
 
 export function getFeaturedBlogs(): BlogPost[] {

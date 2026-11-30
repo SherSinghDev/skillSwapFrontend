@@ -1303,7 +1303,7 @@ export default function WebHomePage() {
                   styles.homeBlogCard,
                   isDesktop ? styles.homeBlogCard3Col : isTablet ? styles.homeBlogCard2Col : styles.homeBlogCard1Col,
                 ]}
-                onPress={() => router.push('/blogs')}
+                onPress={() => router.push(`/blogs/${post.slug}` as any)}
                 activeOpacity={0.88}
               >
                 <View style={styles.homeBlogCoverWrap}>

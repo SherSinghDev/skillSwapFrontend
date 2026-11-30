@@ -303,7 +303,19 @@ function RootLayoutNav() {
         }}
       />
       <Stack.Screen
-        name="blogs"
+        name="blogs/index"
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="blogs/[slug]"
+        options={{
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name="blog/[slug]"
         options={{
           headerShown: false,
         }}

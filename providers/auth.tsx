@@ -3,9 +3,8 @@ import { Platform } from 'react-native';
 import createContextHook from '@nkzw/create-context-hook';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import url from '@/constants/backurl';
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
-// @ts-ignore: React Native Firebase exports a default in Metro, but TS sometimes misses it depending on tsconfig
-import firebaseAuth from '@react-native-firebase/auth';
+import { GoogleSignin } from '@/lib/google-signin';
+import firebaseAuth from '@/lib/firebase-auth';
 
 import { useSocket } from '@/providers/socket';
 import { logLogin, logSignUp, logEvent, setUserId } from '@/lib/analytics';

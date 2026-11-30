@@ -11,8 +11,8 @@ import { Mail, Phone, Apple, Chrome, Sparkles, Lock, User, ArrowLeft, Eye, EyeOf
 import { useAuth } from '@/providers/auth';
 import url from '@/constants/backurl';
 import * as Linking from 'expo-linking';
-import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
-import { getAuth, GoogleAuthProvider, signInWithCredential } from '@react-native-firebase/auth';
+import { GoogleSignin, statusCodes } from '@/lib/google-signin';
+import { getAuth, GoogleAuthProvider, signInWithCredential } from '@/lib/firebase-auth';
 // Configuration moved to signIn function to ensure env vars are loaded
 
 WebBrowser.maybeCompleteAuthSession();
