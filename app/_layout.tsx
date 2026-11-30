@@ -15,6 +15,7 @@ import { NotificationsProvider } from "../providers/notifications";
 import { ResourcesProvider } from "../providers/resources";
 import { OnboardingProvider, useOnboarding } from "../providers/onboarding";
 import { InAppNotificationBanner } from "../components/InAppNotificationBanner";
+import AppSplashScreen from "@/components/AppSplashScreen";
 import { AdminProvider } from "@/providers/admin";
 import url from '@/constants/backurl';
 import { logScreenView, setUserId, setUserProperty } from "@/lib/analytics";
@@ -486,15 +487,21 @@ const RootContainer = (Platform.OS === 'web' ? View : GestureHandlerRootView) as
 
 export default function RootLayout() {
   useEffect(() => {
+    let fallbackHide: any;
     if (Platform.OS !== 'web') {
       try {
         SplashScreen.preventAutoHideAsync().catch(() => {});
       } catch (e) {}
+
+      // Fallback timer to ensure native splash is hidden even if webview is delayed
+      fallbackHide = setTimeout(() => {
+        SplashScreen.hideAsync().catch(() => {});
+      }, 3000);
+    } else {
+      try {
+        SplashScreen.hideAsync().catch(() => {});
+      } catch (e) {}
     }
-    
-    try {
-      SplashScreen.hideAsync().catch(() => {});
-    } catch (e) {}
 
     // Request POST_NOTIFICATIONS permission on Android 13+ (API 33+).
     // This is required for foreground service notifications (e.g. screen sharing via 100ms).
@@ -507,6 +514,10 @@ export default function RootLayout() {
         ).catch(() => {});
       } catch (e) {}
     }
+
+    return () => {
+      if (fallbackHide) clearTimeout(fallbackHide);
+    };
   }, []);
 
   return (
@@ -528,6 +539,7 @@ export default function RootLayout() {
                                   <RootContainer style={styles.container}>
                                     <RootLayoutNav />
                                     <InAppNotificationBanner />
+                                    <AppSplashScreen />
                                   </RootContainer>
                                 </ErrorBoundary>
                               </ResourcesProvider>
