@@ -514,24 +514,36 @@ export default function WebHomePage() {
         }
         canonical.setAttribute('href', 'https://leteski.com/');
 
-        // FAQPage JSON-LD Schema
+        // FAQPage JSON-LD Schema (isolated to homepage)
         let faqSchemaScript = document.querySelector('script[data-id="homepage-faq-schema"]');
         if (!faqSchemaScript) {
           faqSchemaScript = document.createElement('script');
           faqSchemaScript.setAttribute('type', 'application/ld+json');
           faqSchemaScript.setAttribute('data-id', 'homepage-faq-schema');
+          faqSchemaScript.id = 'homepage-faq-schema';
           faqSchemaScript.textContent = JSON.stringify(HOMEPAGE_FAQ_SCHEMA);
           document.head.appendChild(faqSchemaScript);
         }
       };
 
+      let timer: any = null;
+      let idleHandle: any = null;
+
       if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-        const handle = (window as any).requestIdleCallback(applyMeta, { timeout: 300 });
-        return () => (window as any).cancelIdleCallback(handle);
+        idleHandle = (window as any).requestIdleCallback(applyMeta, { timeout: 300 });
       } else {
-        const timer = setTimeout(applyMeta, 100);
-        return () => clearTimeout(timer);
+        timer = setTimeout(applyMeta, 100);
       }
+
+      return () => {
+        if (typeof window !== 'undefined' && 'cancelIdleCallback' in window && idleHandle) {
+          (window as any).cancelIdleCallback(idleHandle);
+        }
+        if (timer) clearTimeout(timer);
+        // Clean up schema on unmount to prevent conflicts on /swap, /learn, /teach
+        const el = document.querySelector('script[data-id="homepage-faq-schema"]');
+        if (el) el.remove();
+      };
     }
   }, []);
 
