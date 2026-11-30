@@ -89,6 +89,11 @@ export default function Root({ children }: PropsWithChildren) {
                 height: 100%;
                 flex: 1;
               }
+              @media (max-width: 768px) {
+                .logo-tagline {
+                  display: none !important;
+                }
+              }
               /* Content-visibility optimization for Speed Index and TBT */
               .cv-auto {
                 content-visibility: auto;

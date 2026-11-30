@@ -71,7 +71,7 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
             Leteski<Text style={styles.logoHighlight}>.com</Text>
           </Text>
           {!isMobile && (
-            <Text style={styles.logoTagline}>SKILL EXCHANGE PLATFORM</Text>
+            <Text style={styles.logoTagline} className="logo-tagline">SKILL EXCHANGE PLATFORM</Text>
           )}
         </View>
       </TouchableOpacity>

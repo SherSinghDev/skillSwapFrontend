@@ -73,23 +73,79 @@ const SOCIAL_LINKS = {
   youtube: 'https://www.youtube.com/@Leteski',
 };
 
-const DEMO_USER_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?fit=crop&w=96&h=96&q=70&auto=format';
+const AVATAR_BG_COLORS = [
+  '#4F46E5', // Indigo
+  '#059669', // Emerald
+  '#D97706', // Amber
+  '#7C3AED', // Violet
+  '#DB2777', // Pink
+  '#2563EB', // Blue
+  '#DC2626', // Red
+  '#0891B2', // Cyan
+  '#0D9488', // Teal
+];
 
-function CardAvatar({ uri, style }: { uri: string; style: any }) {
+function getInitials(name?: string): string {
+  if (!name || typeof name !== 'string') return '?';
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) {
+    return parts[0].charAt(0).toUpperCase();
+  }
+  return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+}
+
+function getAvatarColor(name?: string): string {
+  if (!name) return AVATAR_BG_COLORS[0];
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const index = Math.abs(hash) % AVATAR_BG_COLORS.length;
+  return AVATAR_BG_COLORS[index];
+}
+
+function CardAvatar({ uri, name, style }: { uri?: string; name?: string; style: any }) {
   const [imageError, setImageError] = useState(false);
-  const isBrokenBackendAvatar = typeof uri === 'string' && (uri.includes('avatars/') || uri.includes('/uploads/') || uri.includes('api.leteski.com'));
-  const isValidUrl = uri && !isBrokenBackendAvatar && (uri.startsWith('http://') || uri.startsWith('https://') || uri.startsWith('data:'));
-  let effectiveUri = !imageError && isValidUrl ? uri : DEMO_USER_AVATAR;
+  const isValidUrl = Boolean(
+    uri &&
+    typeof uri === 'string' &&
+    uri.trim().length > 0 &&
+    (uri.startsWith('http://') || uri.startsWith('https://') || uri.startsWith('data:'))
+  );
 
-  // Enforce 1:1 square aspect ratio on Unsplash avatars so Lighthouse natural aspect ratio always matches 44x44 (1.00)
-  if (typeof effectiveUri === 'string' && effectiveUri.includes('images.unsplash.com')) {
-    const baseUrl = effectiveUri.split('?')[0];
-    effectiveUri = `${baseUrl}?fit=crop&w=96&h=96&q=70&auto=format`;
+  const initials = getInitials(name);
+  const bgColor = getAvatarColor(name);
+
+  // If real image is not provided or fails to load, render the user's name initials
+  if (!isValidUrl || imageError) {
+    return (
+      <View
+        style={[
+          {
+            backgroundColor: bgColor,
+            alignItems: 'center',
+            justifyContent: 'center',
+          },
+          style,
+        ]}
+      >
+        <Text
+          style={{
+            color: '#FFFFFF',
+            fontWeight: '700',
+            fontSize: 16,
+            userSelect: 'none' as any,
+          }}
+        >
+          {initials}
+        </Text>
+      </View>
+    );
   }
 
   return (
     <Image
-      source={{ uri: effectiveUri }}
+      source={{ uri }}
       style={[{ backgroundColor: '#E2E8F0' }, style]}
       resizeMode="cover"
       onError={() => setImageError(true)}
@@ -496,11 +552,8 @@ export default function WebHomePage() {
               author.bio?.slice(0, 45) ||
               s.category ||
               'Skill Tutor';
-            const rawAvatar = author.avatarUrl;
-            const isBrokenBackendAvatar = typeof rawAvatar === 'string' && (rawAvatar.includes('avatars/') || rawAvatar.includes('/uploads/') || rawAvatar.includes('api.leteski.com'));
-            const avatar = (!rawAvatar || isBrokenBackendAvatar)
-              ? `https://i.pravatar.cc/150?img=${(idx % 30) + 1}`
-              : (resolveImageUrl(rawAvatar, `https://i.pravatar.cc/150?img=${(idx % 30) + 1}`) || `https://i.pravatar.cc/150?img=${(idx % 30) + 1}`);
+            const rawAvatar = author.avatarUrl || (author as any).avatar || '';
+            const avatar = resolveImageUrl(rawAvatar, '') || '';
             const offering = s.title || 'Skill Coaching';
             const offeringCategory = s.category || 'Tech';
             const wants =
@@ -645,14 +698,20 @@ export default function WebHomePage() {
       {/* ------------------------------------------------------------- */}
       {/* TOP ANNOUNCEMENT BANNER */}
       {/* ------------------------------------------------------------- */}
-      <View style={styles.announcementBar}>
-        <View style={styles.announcementContent}>
-          <Sparkles size={14} color="#FDE047" />
-          <Text style={styles.announcementText}>
-            Welcome to <Text style={styles.boldText}>Leteski.com</Text> — Trade your skills, grow together, 100% peer-to-peer!
+      <View style={[styles.announcementBar, isMobile && styles.announcementBarMobile]}>
+        <View style={[styles.announcementContent, isMobile && styles.announcementContentMobile]}>
+          <Sparkles size={isMobile ? 12 : 14} color="#FDE047" />
+          <Text style={[styles.announcementText, isMobile && styles.announcementTextMobile]}>
+            {isMobile ? (
+              'Trade skills & learn, 100% peer-to-peer!'
+            ) : (
+              <>Welcome to <Text style={styles.boldText}>Leteski.com</Text> — Trade your skills, grow together, 100% peer-to-peer!</>
+            )}
           </Text>
-          <TouchableOpacity onPress={handleLoginPress} style={styles.announcementLink}>
-            <Text style={styles.announcementLinkText}>Join Platform →</Text>
+          <TouchableOpacity onPress={handleLoginPress} style={[styles.announcementLink, isMobile && styles.announcementLinkMobile]}>
+            <Text style={[styles.announcementLinkText, isMobile && styles.announcementLinkTextMobile]}>
+              {isMobile ? 'Join →' : 'Join Platform →'}
+            </Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -681,7 +740,7 @@ export default function WebHomePage() {
                 Leteski<Text style={styles.logoHighlight}>.com</Text>
               </Text>
               {!isMobile && (
-                <Text style={styles.logoTagline}>SKILL EXCHANGE PLATFORM</Text>
+                <Text style={styles.logoTagline} className="logo-tagline">SKILL EXCHANGE PLATFORM</Text>
               )}
             </View>
           </TouchableOpacity>
@@ -1099,7 +1158,7 @@ export default function WebHomePage() {
                 activeOpacity={0.92}
               >
                 <View style={styles.postHeader}>
-                  <CardAvatar uri={post.avatar} style={styles.postAvatar} />
+                  <CardAvatar uri={post.avatar} name={post.authorName} style={styles.postAvatar} />
                   <View style={styles.postAuthorInfo}>
                     <View style={styles.postAuthorTop}>
                       <Text style={styles.postAuthorName}>{post.authorName}</Text>
@@ -1651,6 +1710,10 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 16,
   },
+  announcementBarMobile: {
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+  },
   announcementContent: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1658,10 +1721,18 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
+  announcementContentMobile: {
+    gap: 6,
+    flexWrap: 'nowrap',
+  },
   announcementText: {
     fontSize: 13,
     color: '#E0E7FF',
     textAlign: 'center',
+  },
+  announcementTextMobile: {
+    fontSize: 11,
+    flexShrink: 1,
   },
   boldText: {
     fontWeight: '700',
@@ -1673,10 +1744,20 @@ const styles = StyleSheet.create({
     backgroundColor: '#FDE047',
     borderRadius: 6,
   },
+  announcementLinkMobile: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 5,
+    flexShrink: 0,
+  },
   announcementLinkText: {
     fontSize: 12,
     fontWeight: '800',
     color: '#0F172A',
+  },
+  announcementLinkTextMobile: {
+    fontSize: 11,
+    fontWeight: '800',
   },
 
   // Header styles
@@ -2460,6 +2541,7 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 22,
     backgroundColor: '#E2E8F0',
+    overflow: 'hidden',
     resizeMode: 'cover',
   },
   postAuthorInfo: {
