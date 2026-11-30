@@ -73,3 +73,49 @@ export const HOMEPAGE_FAQ_SCHEMA = {
     },
   })),
 };
+
+export const SWAP_FAQS: FAQItem[] = [
+  {
+    id: 'swap-faq-1',
+    question: 'How does skill swapping work on Leteski?',
+    answer:
+      'You list what you can teach and choose what you want to learn. Our matching algorithm connects you with compatible partners. Once both agree to an exchange proposal, you schedule sessions and learn from each other via built-in live video calls — without any money changing hands.',
+  },
+  {
+    id: 'swap-faq-2',
+    question: 'Is skill swapping really 100% cashless?',
+    answer:
+      'Yes! Skill swapping on Leteski is completely free of money. You trade your time, skills, and knowledge in return for another member teaching you what they know.',
+  },
+  {
+    id: 'swap-faq-3',
+    question: 'What if someone does not show up for a scheduled exchange?',
+    answer:
+      'Leteski tracks attendance and punctuality through our Trust Score system. If an exchange partner misses a scheduled session without advance notice, their Trust Score is penalized, and you can easily reschedule or match with another partner.',
+  },
+  {
+    id: 'swap-faq-4',
+    question: 'What is the Trust Score and how does it protect users?',
+    answer:
+      'The Trust Score measures profile verifications (identity, email, LinkedIn), exchange completion history, and real ratings from previous partners to ensure everyone trades skills in a safe, accountable community.',
+  },
+  {
+    id: 'swap-faq-5',
+    question: 'Can I swap multiple different skills with different people?',
+    answer:
+      'Yes! You can list multiple skills you are able to teach (e.g. Python coding, yoga, and conversational Hindi) and exchange them with different learners across the platform.',
+  },
+];
+
+export const SWAP_FAQ_SCHEMA = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: SWAP_FAQS.map((faq) => ({
+    '@type': 'Question',
+    name: faq.question,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: faq.answer,
+    },
+  })),
+};
