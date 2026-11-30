@@ -1,6 +1,7 @@
 /**
  * Quick eKYC Configuration and API Helpers for Aadhaar Verification
  */
+import { Platform } from 'react-native';
 import url from '@/constants/backurl';
 
 export const QUICK_EKYC_BASE_URL =
@@ -50,7 +51,7 @@ export async function sendAadhaarOtp(aadhaarNumber: string): Promise<AadhaarOtpR
     };
   }
 
-  // 1. Try backend server proxy (Solves browser CORS / "Failed to fetch")
+  // 1. Call backend server proxy (Solves browser CORS / "Failed to fetch")
   try {
     const serverResponse = await fetch(`${url}/verifications/aadhaar/generate-otp`, {
       method: 'POST',
@@ -62,6 +63,21 @@ export async function sendAadhaarOtp(aadhaarNumber: string): Promise<AadhaarOtpR
         id_number: cleanNumber,
       }),
     });
+
+    if (serverResponse.status === 404) {
+      return {
+        success: false,
+        message: 'Aadhaar backend service is not running on api.leteski.com yet. Please run "git pull" and "pm2 reload all" on your Ubuntu server to activate it.',
+      };
+    }
+
+    const contentType = serverResponse.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      return {
+        success: false,
+        message: `Backend returned unexpected response (${serverResponse.status}). Please ensure api.leteski.com is updated with "pm2 reload all".`,
+      };
+    }
 
     const resJson = await serverResponse.json();
 
@@ -80,7 +96,7 @@ export async function sendAadhaarOtp(aadhaarNumber: string): Promise<AadhaarOtpR
 
     let errorMsg = resJson.message || 'Unable to generate Aadhaar OTP.';
     if (resJson.statusCode === 402 || resJson.status_code === 402 || (errorMsg && errorMsg.includes('Wallet Balance'))) {
-      errorMsg = 'QuickeKYC Account Notice: Wallet balance not found. Please top up your API wallet at quickekyc.com to enable OTP sending.';
+      errorMsg = 'QuickeKYC Account Notice: Wallet balance not found. Please recharge your API wallet at quickekyc.com to enable OTP sending.';
     }
 
     return {
@@ -90,9 +106,17 @@ export async function sendAadhaarOtp(aadhaarNumber: string): Promise<AadhaarOtpR
       data: resJson.data,
     };
   } catch (backendErr: any) {
-    console.warn('[Aadhaar] Backend route failed, trying direct provider fallback:', backendErr);
+    console.warn('[Aadhaar] Backend route failed:', backendErr);
 
-    // 2. Direct fallback (for mobile native environments where CORS does not apply)
+    // If on web, do NOT attempt direct call to api.quickekyc.com because browser CORS will always reject it with "Failed to fetch"
+    if (Platform.OS === 'web') {
+      return {
+        success: false,
+        message: 'Unable to connect to api.leteski.com backend. Please ensure your backend server is updated and running ("pm2 reload all").',
+      };
+    }
+
+    // 2. Direct fallback (for native iOS/Android apps only, where CORS does not apply)
     try {
       const response = await fetch(`${QUICK_EKYC_BASE_URL}/aadhaar-v2/generate-otp`, {
         method: 'POST',
@@ -122,7 +146,7 @@ export async function sendAadhaarOtp(aadhaarNumber: string): Promise<AadhaarOtpR
 
       let errorMsg = resJson.message || 'Unable to generate Aadhaar OTP.';
       if (resJson.status_code === 402 || (errorMsg && errorMsg.includes('Wallet Balance'))) {
-        errorMsg = 'QuickeKYC Account Notice: Wallet balance not found. Please top up your API wallet at quickekyc.com to enable OTP sending.';
+        errorMsg = 'QuickeKYC Account Notice: Wallet balance not found. Please recharge your API wallet at quickekyc.com to enable OTP sending.';
       }
 
       return {
@@ -135,7 +159,7 @@ export async function sendAadhaarOtp(aadhaarNumber: string): Promise<AadhaarOtpR
       console.error('[Quick eKYC] generate-otp direct error:', directErr);
       return {
         success: false,
-        message: backendErr?.message || directErr?.message || 'Network error while connecting to Aadhaar service. Please check your internet or try again later.',
+        message: directErr?.message || 'Network error while connecting to Aadhaar service.',
       };
     }
   }
@@ -158,7 +182,7 @@ export async function verifyAadhaarOtp(
     };
   }
 
-  // 1. Try backend server proxy
+  // 1. Call backend server proxy
   try {
     const numRequestId = Number(requestId);
     const serverResponse = await fetch(`${url}/verifications/aadhaar/verify-otp`, {
@@ -173,6 +197,21 @@ export async function verifyAadhaarOtp(
         userId,
       }),
     });
+
+    if (serverResponse.status === 404) {
+      return {
+        success: false,
+        message: 'Aadhaar backend service is not running on api.leteski.com yet. Please run "git pull" and "pm2 reload all" on your Ubuntu server to activate it.',
+      };
+    }
+
+    const contentType = serverResponse.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      return {
+        success: false,
+        message: `Backend returned unexpected response (${serverResponse.status}). Please ensure api.leteski.com is updated with "pm2 reload all".`,
+      };
+    }
 
     const resJson = await serverResponse.json();
 
@@ -192,9 +231,16 @@ export async function verifyAadhaarOtp(
       data: resJson.data,
     };
   } catch (backendErr: any) {
-    console.warn('[Aadhaar] Backend verify failed, trying direct provider fallback:', backendErr);
+    console.warn('[Aadhaar] Backend verify failed:', backendErr);
 
-    // 2. Direct fallback
+    if (Platform.OS === 'web') {
+      return {
+        success: false,
+        message: 'Unable to connect to api.leteski.com backend. Please ensure your backend server is updated and running ("pm2 reload all").',
+      };
+    }
+
+    // 2. Direct fallback (for native iOS/Android apps)
     try {
       const numRequestId = Number(requestId);
       const response = await fetch(`${QUICK_EKYC_BASE_URL}/aadhaar-v2/submit-otp`, {
@@ -230,7 +276,7 @@ export async function verifyAadhaarOtp(
       console.error('[Quick eKYC] submit-otp direct error:', directErr);
       return {
         success: false,
-        message: backendErr?.message || directErr?.message || 'Network error while verifying Aadhaar OTP',
+        message: directErr?.message || 'Network error while verifying Aadhaar OTP',
       };
     }
   }
