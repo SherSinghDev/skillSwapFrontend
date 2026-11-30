@@ -1,4 +1,4 @@
-name: Deploy Backend
+name: Deploy Backend & Frontend
 
 on:
   push:
@@ -9,38 +9,65 @@ jobs:
     runs-on: ubuntu-latest
     if: github.repository == 'gizmoverseprivatelimited-svg/skillswap_app'
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-    - name: Deploy to AWS EC2 via SSH
-      uses: appleboy/ssh-action@v1.0.3
-      with:
-        host: ${{ secrets.HOST }}
-        username: ${{ secrets.USERNAME }}
-        key: ${{ secrets.SSH_PRIVATE_KEY }}
-        script: |
-          # Determine backend directory on Ubuntu
-          TARGET_DIR=""
-          if [ -d "/home/ubuntu/skillswap-backend" ]; then
-            TARGET_DIR="/home/ubuntu/skillswap-backend"
-          elif [ -d "/var/www/skillswap-backend" ]; then
-            TARGET_DIR="/var/www/skillswap-backend"
-          fi
-
-          if [ -n "$TARGET_DIR" ]; then
-            echo "🚀 Updating backend in $TARGET_DIR..."
-            cd "$TARGET_DIR"
-            git fetch origin main
-            git reset --hard origin/main
-            if [ -d "server" ]; then
-              cd server
-              npm install --production --legacy-peer-deps || true
-              cd ..
+      - name: Deploy to AWS EC2 via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            # Determine backend directory on Ubuntu
+            TARGET_DIR=""
+            if [ -d "/home/ubuntu/skillswap-backend" ]; then
+              TARGET_DIR="/home/ubuntu/skillswap-backend"
+            elif [ -d "/var/www/skillswap-backend" ]; then
+              TARGET_DIR="/var/www/skillswap-backend"
             fi
-            npm install --production --legacy-peer-deps || true
-            pm2 restart all || pm2 restart skillswap-backend || pm2 reload all || true
-            pm2 status || true
-            echo "✅ Backend updated & restarted successfully"
-          else
-            echo "⚠️ Backend directory not found"
-          fi
+
+            if [ -n "$TARGET_DIR" ]; then
+              echo "🚀 Updating backend in $TARGET_DIR..."
+              cd "$TARGET_DIR"
+              git fetch origin main
+              git reset --hard origin/main
+              if [ -d "server" ]; then
+                cd server
+                npm install --production --legacy-peer-deps || true
+                cd ..
+              fi
+              npm install --production --legacy-peer-deps || true
+              pm2 restart all || pm2 restart skillswap-backend || pm2 reload all || true
+              pm2 status || true
+              echo "✅ Backend updated & restarted successfully"
+            else
+              echo "⚠️ Backend directory not found"
+            fi
+
+            # Update & build frontend web app
+            FRONTEND_REPO_DIR="/home/ubuntu/skillswap-frontend"
+            FRONTEND_WEB_DIR="/var/www/skillswap-frontend"
+
+            if [ -d "$FRONTEND_REPO_DIR" ] && [ -d "$FRONTEND_WEB_DIR" ]; then
+              echo "🌐 Updating frontend in $FRONTEND_REPO_DIR..."
+              cd "$FRONTEND_REPO_DIR"
+              git fetch origin main
+              git reset --hard origin/main
+              git checkout -- package-lock.json 2>/dev/null || true
+              npm install --legacy-peer-deps
+              npx expo export --platform web
+
+              echo "🧹 Syncing build to $FRONTEND_WEB_DIR..."
+              sudo rm -rf "$FRONTEND_WEB_DIR"/*
+              sudo cp -r dist/* "$FRONTEND_WEB_DIR"/
+              sudo chown -R www-data:www-data "$FRONTEND_WEB_DIR"
+              sudo chmod -R 755 "$FRONTEND_WEB_DIR"
+
+              if command -v nginx > /dev/null; then
+                sudo systemctl reload nginx || true
+              fi
+              echo "✅ Frontend updated & deployed successfully"
+            else
+              echo "⚠️ Frontend directories not found ($FRONTEND_REPO_DIR or $FRONTEND_WEB_DIR)"
+            fi
