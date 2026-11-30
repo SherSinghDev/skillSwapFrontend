@@ -58,7 +58,7 @@ export interface VerificationRequest {
   userId: string;
   userName: string;
   userAvatar: string;
-  type: 'identity' | 'email' | 'phone' | 'linkedin' | 'portfolio';
+  type: 'identity' | 'aadhaar' | 'email' | 'phone' | 'linkedin' | 'portfolio';
   status: VerificationStatus;
   submittedAt: string;
   details: string;

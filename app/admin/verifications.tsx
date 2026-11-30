@@ -91,6 +91,7 @@ export default function VerificationApprovals() {
   const getTypeIcon = (type: VerificationRequest['type']) => {
     switch (type) {
       case 'identity': return Fingerprint;
+      case 'aadhaar': return ShieldCheck;
       case 'email': return Mail;
       case 'phone': return Phone;
       case 'linkedin': return Linkedin;
@@ -101,6 +102,7 @@ export default function VerificationApprovals() {
   const getTypeColor = (type: VerificationRequest['type']) => {
     switch (type) {
       case 'identity': return '#3B82F6';
+      case 'aadhaar': return '#EA580C';
       case 'email': return '#10B981';
       case 'phone': return '#8B5CF6';
       case 'linkedin': return '#0077B5';
@@ -111,6 +113,7 @@ export default function VerificationApprovals() {
   const getTypeBg = (type: VerificationRequest['type']) => {
     switch (type) {
       case 'identity': return '#EFF6FF';
+      case 'aadhaar': return '#FFF7ED';
       case 'email': return '#ECFDF5';
       case 'phone': return '#F5F3FF';
       case 'linkedin': return '#E0F2FE';

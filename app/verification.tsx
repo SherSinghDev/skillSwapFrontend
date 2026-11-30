@@ -19,7 +19,7 @@ import {
   Mail,
   Smartphone,
   Linkedin,
-    ChevronRight,
+  ChevronRight,
   Award,
   ArrowLeft,
   Upload,
@@ -29,6 +29,11 @@ import {
   Trash2,
   FileText,
   Info,
+  Fingerprint,
+  Lock,
+  CheckSquare,
+  Square,
+  RefreshCw,
 } from 'lucide-react-native';
 import { useEffect, useState, useMemo } from 'react';
 // import { trpc } from '@/lib/trpc';
@@ -37,6 +42,7 @@ import { VerificationCard } from '@/components/VerificationCard';
 import { TrustScoreBadge } from '@/components/TrustScoreBadge';
 import { SkillBadge } from '@/components/SkillBadge';
 import url from '@/constants/backurl';
+import { sendAadhaarOtp, verifyAadhaarOtp } from '@/constants/ekyc';
 import { useCurrentUser } from '@/providers/current-user';
 import { useAuth } from '@/providers/auth';
 import { useAlert } from '@/providers/alert';
@@ -44,6 +50,7 @@ import { useSocket } from '@/providers/socket';
 
 type VerificationType =
   | 'identity'
+  | 'aadhaar'
   | 'email'
   | 'phone'
   | 'linkedin'
@@ -72,10 +79,11 @@ export default function VerificationScreen() {
   const { socket } = useSocket();
 
   const [showIdentityForm, setShowIdentityForm] = useState<boolean>(false);
+  const [showAadhaarForm, setShowAadhaarForm] = useState<boolean>(false);
   const [showPhoneForm, setShowPhoneForm] = useState<boolean>(false);
   const [showLinkedInForm, setShowLinkedInForm] = useState<boolean>(false);
-    const [phone, setPhone] = useState<string>('');
-      const [verifications, setVerifications] = useState<any>(null);
+  const [phone, setPhone] = useState<string>('');
+  const [verifications, setVerifications] = useState<any>(null);
   const [serverUser, setServerUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [documentUrl, setDocumentUrl] = useState('');
@@ -88,6 +96,105 @@ export default function VerificationScreen() {
   const [emailOtpCode, setEmailOtpCode] = useState<string>('');
   const [phoneOtpSent, setPhoneOtpSent] = useState<boolean>(false);
   const [otpCode, setOtpCode] = useState<string>('');
+
+  // Aadhaar eKYC state
+  const [aadhaarNumber, setAadhaarNumber] = useState<string>('');
+  const [aadhaarOtpSent, setAadhaarOtpSent] = useState<boolean>(false);
+  const [aadhaarOtpCode, setAadhaarOtpCode] = useState<string>('');
+  const [aadhaarRequestId, setAadhaarRequestId] = useState<number | string | null>(null);
+  const [isAadhaarLoading, setIsAadhaarLoading] = useState<boolean>(false);
+  const [aadhaarConsent, setAadhaarConsent] = useState<boolean>(true);
+
+  const formatAadhaarNumber = (val: string) => {
+    const digits = val.replace(/\D/g, '').slice(0, 12);
+    const parts = [];
+    for (let i = 0; i < digits.length; i += 4) {
+      parts.push(digits.substring(i, i + 4));
+    }
+    return parts.join(' ');
+  };
+
+  const handleSendAadhaarOtp = async () => {
+    const cleanNumber = aadhaarNumber.replace(/\D/g, '');
+    if (cleanNumber.length !== 12) {
+      showAlert('Invalid Aadhaar', 'Please enter a valid 12-digit Aadhaar number');
+      return;
+    }
+    if (!aadhaarConsent) {
+      showAlert('Consent Required', 'Please accept the consent to authenticate your Aadhaar.');
+      return;
+    }
+    try {
+      setIsAadhaarLoading(true);
+      const res = await sendAadhaarOtp(cleanNumber);
+      if (res.success && res.requestId) {
+        setAadhaarRequestId(res.requestId);
+        setAadhaarOtpSent(true);
+        showAlert('OTP Sent 📲', 'A 6-digit OTP has been sent to the mobile number registered with this Aadhaar card.');
+      } else {
+        showAlert('Aadhaar Notice', res.message || 'Unable to send OTP. Please check your Aadhaar number or wallet balance.');
+      }
+    } catch (err: any) {
+      showAlert('Error', err?.message || 'Failed to send Aadhaar OTP');
+    } finally {
+      setIsAadhaarLoading(false);
+    }
+  };
+
+  const handleVerifyAadhaarOtp = async () => {
+    const cleanOtp = aadhaarOtpCode.trim().replace(/\D/g, '');
+    if (!cleanOtp || cleanOtp.length < 4) {
+      showAlert('Invalid OTP', 'Please enter the 6-digit OTP received on your mobile');
+      return;
+    }
+    if (!aadhaarRequestId) {
+      showAlert('Session Expired', 'OTP session has expired. Please request a new OTP.');
+      setAadhaarOtpSent(false);
+      return;
+    }
+    try {
+      setIsAadhaarLoading(true);
+      const res = await verifyAadhaarOtp(aadhaarRequestId, cleanOtp);
+      if (res.success) {
+        const verifiedData = res.data || {};
+        const targetUserId = currentUser?.id || (currentUser as any)?._id || authUser?.id;
+        const cleanNumber = aadhaarNumber.replace(/\D/g, '');
+        const maskedAadhaar = `XXXX-XXXX-${cleanNumber.slice(-4)}`;
+        const verifiedName = verifiedData.full_name || verifiedData.name || currentUser?.name || 'Aadhaar Verified User';
+
+        // Submit to backend
+        try {
+          await fetch(`${url}/verifications/submit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              userId: targetUserId,
+              type: 'aadhaar',
+              details: `Aadhaar eKYC Verified (${maskedAadhaar}) - Name: ${verifiedName}`,
+              documentUrl: verifiedData.profile_image || '',
+            }),
+          });
+        } catch (postErr) {
+          console.warn('[Aadhaar] Backend record submit note:', postErr);
+        }
+
+        showAlert(
+          'Aadhaar Verified! 🎉',
+          `Congratulations! Your Aadhaar eKYC is successfully completed.\nVerified Name: ${verifiedName}\n+30 Trust Points awarded to your profile!`
+        );
+        setAadhaarOtpCode('');
+        setAadhaarOtpSent(false);
+        setShowAadhaarForm(false);
+        fetchVerifications();
+      } else {
+        showAlert('Verification Failed', res.message || 'The OTP entered is incorrect or expired. Please try again.');
+      }
+    } catch (err: any) {
+      showAlert('Error', err?.message || 'Failed to verify Aadhaar OTP');
+    } finally {
+      setIsAadhaarLoading(false);
+    }
+  };
   // showEmailForm
 
 
@@ -102,6 +209,7 @@ export default function VerificationScreen() {
 
   const structured: StructuredVerifications = {
     identity: { status: 'none' },
+    aadhaar: { status: 'none' },
     email: { status: 'none' },
     phone: { status: 'none' },
     linkedin: { status: 'none' },
@@ -133,6 +241,7 @@ export default function VerificationScreen() {
   const fetchVerifications = async () => {
     const defaultStructured: StructuredVerifications = {
       identity: { status: 'none' },
+      aadhaar: { status: 'none' },
       email: { status: 'none' },
       phone: { status: 'none' },
       linkedin: { status: 'none' },
@@ -171,6 +280,7 @@ export default function VerificationScreen() {
 
       const structured: StructuredVerifications = {
         identity: { status: 'none' },
+        aadhaar: { status: 'none' },
         email: { status: 'none' },
         phone: { status: 'none' },
         linkedin: { status: 'none' },
@@ -759,6 +869,238 @@ export default function VerificationScreen() {
     );
   }
 
+  if (showAadhaarForm) {
+    const isVerified = verifications?.aadhaar?.status === 'verified';
+    return (
+      <View style={styles.container}>
+        <Stack.Screen
+          options={{
+            headerShown: true,
+            title: 'Aadhaar eKYC Verification',
+            headerStyle: { backgroundColor: Colors.light.card },
+            headerTintColor: Colors.light.text,
+            headerLeft: () => (
+              <TouchableOpacity
+                onPress={() => {
+                  setShowAadhaarForm(false);
+                  setAadhaarOtpSent(false);
+                  setAadhaarOtpCode('');
+                }}
+                style={styles.backButton}
+              >
+                <ArrowLeft size={24} color={Colors.light.text} />
+              </TouchableOpacity>
+            ),
+          }}
+        />
+        <ScrollView
+          style={styles.formContainer}
+          contentContainerStyle={{ paddingBottom: 40 }}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Header Banner */}
+          <View style={styles.aadhaarHeroBanner}>
+            <View style={styles.aadhaarBadgeCircle}>
+              <Fingerprint size={isSmallScreen ? 28 : 36} color="#FFFFFF" />
+            </View>
+            <Text style={styles.aadhaarHeroTitle}>Instant UIDAI Paperless eKYC</Text>
+            <Text style={styles.aadhaarHeroSubtitle}>
+              Authenticate securely using your 12-digit Aadhaar number. Fast, paperless, and official via QuickeKYC.
+            </Text>
+            <View style={styles.aadhaarTrustBadge}>
+              <ShieldCheck size={14} color="#EA580C" />
+              <Text style={styles.aadhaarTrustBadgeText}>+30 Trust Score Points</Text>
+            </View>
+          </View>
+
+          {isVerified ? (
+            <View style={styles.aadhaarVerifiedBox}>
+              <CheckCircle size={40} color="#10B981" />
+              <Text style={styles.aadhaarVerifiedTitle}>Aadhaar Verified Successfully 🎉</Text>
+              <Text style={styles.aadhaarVerifiedDesc}>
+                Your Aadhaar digital identity has been verified and registered on Leteski via QuickeKYC UIDAI gateway.
+              </Text>
+            </View>
+          ) : !aadhaarOtpSent ? (
+            <>
+              {/* Step Indicator */}
+              <View style={styles.stepIndicatorRow}>
+                <View style={[styles.stepCircle, styles.stepCircleActive]}>
+                  <Text style={styles.stepCircleTextActive}>1</Text>
+                </View>
+                <View style={styles.stepLine} />
+                <View style={styles.stepCircle}>
+                  <Text style={styles.stepCircleText}>2</Text>
+                </View>
+              </View>
+
+              <Text style={styles.inputSectionLabel}>12-Digit Aadhaar Number</Text>
+              <TextInput
+                style={[styles.input, styles.aadhaarInput]}
+                placeholder="XXXX XXXX XXXX"
+                placeholderTextColor={Colors.light.textSecondary}
+                value={aadhaarNumber}
+                onChangeText={(val) => setAadhaarNumber(formatAadhaarNumber(val))}
+                keyboardType="numeric"
+                maxLength={14}
+                editable={!isAadhaarLoading}
+              />
+
+              {/* Consent Checkbox */}
+              <TouchableOpacity
+                style={styles.consentRow}
+                onPress={() => setAadhaarConsent(!aadhaarConsent)}
+                activeOpacity={0.8}
+              >
+                {aadhaarConsent ? (
+                  <CheckSquare size={20} color={Colors.light.primary} />
+                ) : (
+                  <Square size={20} color={Colors.light.border} />
+                )}
+                <Text style={styles.consentText}>
+                  I hereby provide my voluntary consent to authenticate my Aadhaar number via QuickeKYC for identity verification on Leteski under UIDAI guidelines.
+                </Text>
+              </TouchableOpacity>
+
+              {/* Security info card */}
+              <View style={styles.aadhaarSecurityCard}>
+                <Lock size={16} color="#059669" />
+                <Text style={styles.aadhaarSecurityText}>
+                  256-bit encrypted. We do not store your full 12-digit Aadhaar number.
+                </Text>
+              </View>
+
+              {/* Send OTP button */}
+              <TouchableOpacity
+                style={[
+                  styles.submitButton,
+                  styles.aadhaarPrimaryBtn,
+                  (aadhaarNumber.replace(/\D/g, '').length !== 12 || isAadhaarLoading) && styles.submitButtonDisabled,
+                ]}
+                onPress={handleSendAadhaarOtp}
+                disabled={aadhaarNumber.replace(/\D/g, '').length !== 12 || isAadhaarLoading}
+                activeOpacity={0.85}
+              >
+                {isAadhaarLoading ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                    <Text style={styles.submitButtonText}>Sending Aadhaar OTP...</Text>
+                  </View>
+                ) : (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Fingerprint size={18} color="#FFFFFF" />
+                    <Text style={styles.submitButtonText}>Get Aadhaar OTP</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              {/* Step Indicator */}
+              <View style={styles.stepIndicatorRow}>
+                <View style={[styles.stepCircle, styles.stepCircleCompleted]}>
+                  <CheckCircle size={16} color="#FFFFFF" />
+                </View>
+                <View style={[styles.stepLine, styles.stepLineActive]} />
+                <View style={[styles.stepCircle, styles.stepCircleActive]}>
+                  <Text style={styles.stepCircleTextActive}>2</Text>
+                </View>
+              </View>
+
+              <View style={styles.otpNoticeCard}>
+                <Smartphone size={20} color="#EA580C" />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.otpNoticeTitle}>OTP Dispatched</Text>
+                  <Text style={styles.otpNoticeSubtitle}>
+                    An OTP was sent to the mobile number registered with Aadhaar{' '}
+                    <Text style={{ fontWeight: '700' }}>{aadhaarNumber}</Text>.
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={styles.inputSectionLabel}>Enter 6-Digit OTP</Text>
+              <TextInput
+                style={[styles.input, styles.otpInput]}
+                placeholder="••••••"
+                placeholderTextColor={Colors.light.textSecondary}
+                value={aadhaarOtpCode}
+                onChangeText={(val) => setAadhaarOtpCode(val.replace(/\D/g, '').slice(0, 6))}
+                keyboardType="numeric"
+                maxLength={6}
+                editable={!isAadhaarLoading}
+                autoFocus
+              />
+
+              {/* Verify OTP Button */}
+              <TouchableOpacity
+                style={[
+                  styles.submitButton,
+                  styles.aadhaarPrimaryBtn,
+                  (aadhaarOtpCode.trim().length < 4 || isAadhaarLoading) && styles.submitButtonDisabled,
+                ]}
+                onPress={handleVerifyAadhaarOtp}
+                disabled={aadhaarOtpCode.trim().length < 4 || isAadhaarLoading}
+                activeOpacity={0.85}
+              >
+                {isAadhaarLoading ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                    <Text style={styles.submitButtonText}>Verifying with UIDAI...</Text>
+                  </View>
+                ) : (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <ShieldCheck size={18} color="#FFFFFF" />
+                    <Text style={styles.submitButtonText}>Verify & Complete eKYC</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+
+              {/* Resend and Edit options */}
+              <View style={styles.aadhaarActionsRow}>
+                <TouchableOpacity
+                  style={styles.aadhaarSecondaryAction}
+                  onPress={handleSendAadhaarOtp}
+                  disabled={isAadhaarLoading}
+                >
+                  <RefreshCw size={14} color="#6366F1" />
+                  <Text style={styles.aadhaarSecondaryActionText}>Resend OTP</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.aadhaarSecondaryAction}
+                  onPress={() => {
+                    setAadhaarOtpSent(false);
+                    setAadhaarOtpCode('');
+                  }}
+                  disabled={isAadhaarLoading}
+                >
+                  <Text style={styles.aadhaarSecondaryActionText}>Change Aadhaar Number</Text>
+                </TouchableOpacity>
+              </View>
+            </>
+          )}
+
+          {/* Quick Guidelines */}
+          <View style={[styles.guidelinesCard, { marginTop: 24 }]}>
+            <Text style={styles.guidelinesTitle}>Aadhaar eKYC Benefits:</Text>
+            <View style={styles.guidelineItem}>
+              <CheckCircle size={14} color="#10B981" />
+              <Text style={styles.guidelineText}>Instant automated verification directly from UIDAI.</Text>
+            </View>
+            <View style={styles.guidelineItem}>
+              <CheckCircle size={14} color="#10B981" />
+              <Text style={styles.guidelineText}>Adds an official Aadhaar Verified badge to your profile.</Text>
+            </View>
+            <View style={styles.guidelineItem}>
+              <CheckCircle size={14} color="#10B981" />
+              <Text style={styles.guidelineText}>Boosts peer trust and increases class and swap proposals.</Text>
+            </View>
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
+
   if (showIdentityForm) {
     const docTypes = [
       'Aadhaar / National ID',
@@ -1173,17 +1515,32 @@ export default function VerificationScreen() {
             <Text style={styles.sectionSubtitle}>
               {
                 [
+                  verifications?.aadhaar?.status,
                   verifications?.identity?.status,
                   verifications?.email?.status,
                   verifications?.phone?.status,
                   verifications?.linkedIn?.status,
                 ].filter((v) => v === 'verified').length
               }
-              /4 Completed
+              /5 Completed
             </Text>
           </View>
 
           <View style={styles.cardList}>
+            <VerificationCard
+              title="Aadhaar Verification (eKYC)"
+              description={
+                verifications?.aadhaar?.status === 'verified'
+                  ? 'Aadhaar verified via official UIDAI OTP'
+                  : 'Instant paperless verification via UIDAI OTP'
+              }
+              status={verifications?.aadhaar?.status ?? 'none'}
+              icon={<Fingerprint size={24} color="#EA580C" />}
+              onPress={() => checkGuestAndAction(() => setShowAadhaarForm(true))}
+              trustPoints={30}
+              hideActionWhenVerified
+            />
+
             <VerificationCard
               title="Identity Verification"
               description="Verify your identity with a government-issued ID"
@@ -1687,5 +2044,207 @@ const createStyles = (isSmallScreen: boolean) => StyleSheet.create({
   },
   submitButtonDisabled: {
     opacity: 0.5,
+  },
+  aadhaarHeroBanner: {
+    alignItems: 'center',
+    paddingVertical: isSmallScreen ? 16 : 24,
+    paddingHorizontal: 16,
+    backgroundColor: '#FFF7ED',
+    borderRadius: isSmallScreen ? 14 : 18,
+    marginBottom: isSmallScreen ? 14 : 20,
+    borderWidth: 1,
+    borderColor: '#FFEDD5',
+  },
+  aadhaarBadgeCircle: {
+    width: isSmallScreen ? 54 : 68,
+    height: isSmallScreen ? 54 : 68,
+    borderRadius: isSmallScreen ? 27 : 34,
+    backgroundColor: '#EA580C',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+    shadowColor: '#EA580C',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  aadhaarHeroTitle: {
+    fontSize: isSmallScreen ? 16 : 20,
+    fontWeight: '800' as const,
+    color: '#9A3412',
+    textAlign: 'center',
+    marginBottom: 6,
+  },
+  aadhaarHeroSubtitle: {
+    fontSize: isSmallScreen ? 12 : 13.5,
+    color: '#C2410C',
+    textAlign: 'center',
+    lineHeight: isSmallScreen ? 16 : 20,
+    marginBottom: 12,
+  },
+  aadhaarTrustBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#FED7AA',
+  },
+  aadhaarTrustBadgeText: {
+    fontSize: 12,
+    fontWeight: '700' as const,
+    color: '#EA580C',
+  },
+  aadhaarInput: {
+    letterSpacing: 2,
+    fontWeight: '600' as const,
+    fontSize: isSmallScreen ? 15 : 18,
+  },
+  otpInput: {
+    letterSpacing: 8,
+    textAlign: 'center',
+    fontWeight: '700' as const,
+    fontSize: isSmallScreen ? 18 : 22,
+  },
+  consentRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginBottom: 16,
+    paddingHorizontal: 2,
+  },
+  consentText: {
+    flex: 1,
+    fontSize: isSmallScreen ? 11.5 : 13,
+    color: Colors.light.textSecondary,
+    lineHeight: isSmallScreen ? 16 : 18,
+  },
+  aadhaarSecurityCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#ECFDF5',
+    padding: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    marginBottom: 18,
+  },
+  aadhaarSecurityText: {
+    flex: 1,
+    fontSize: isSmallScreen ? 11 : 12.5,
+    color: '#065F46',
+    fontWeight: '500' as const,
+  },
+  aadhaarPrimaryBtn: {
+    backgroundColor: '#EA580C',
+    shadowColor: '#EA580C',
+  },
+  stepIndicatorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  stepCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepCircleActive: {
+    backgroundColor: '#EA580C',
+  },
+  stepCircleCompleted: {
+    backgroundColor: '#10B981',
+  },
+  stepCircleText: {
+    fontSize: 12,
+    fontWeight: '700' as const,
+    color: '#64748B',
+  },
+  stepCircleTextActive: {
+    fontSize: 12,
+    fontWeight: '700' as const,
+    color: '#FFFFFF',
+  },
+  stepLine: {
+    width: 40,
+    height: 2,
+    backgroundColor: '#E2E8F0',
+    marginHorizontal: 8,
+  },
+  stepLineActive: {
+    backgroundColor: '#10B981',
+  },
+  otpNoticeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFF7ED',
+    borderRadius: 12,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#FED7AA',
+    marginBottom: 18,
+  },
+  otpNoticeTitle: {
+    fontSize: 14,
+    fontWeight: '700' as const,
+    color: '#9A3412',
+    marginBottom: 2,
+  },
+  otpNoticeSubtitle: {
+    fontSize: 12.5,
+    color: '#C2410C',
+    lineHeight: 17,
+  },
+  aadhaarActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 16,
+    paddingHorizontal: 4,
+  },
+  aadhaarSecondaryAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+  },
+  aadhaarSecondaryActionText: {
+    fontSize: 13,
+    fontWeight: '600' as const,
+    color: '#6366F1',
+  },
+  aadhaarVerifiedBox: {
+    backgroundColor: '#ECFDF5',
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    marginBottom: 20,
+  },
+  aadhaarVerifiedTitle: {
+    fontSize: 17,
+    fontWeight: '800' as const,
+    color: '#065F46',
+    marginTop: 12,
+    marginBottom: 6,
+    textAlign: 'center',
+  },
+  aadhaarVerifiedDesc: {
+    fontSize: 13,
+    color: '#047857',
+    textAlign: 'center',
+    lineHeight: 18,
   },
 });

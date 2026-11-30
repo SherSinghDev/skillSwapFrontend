@@ -226,10 +226,19 @@ export type VerificationStatus = 'none' | 'pending' | 'verified' | 'rejected';
 
 export type VerificationType =
   | 'identity'
+  | 'aadhaar'
   | 'email'
   | 'phone'
   | 'linkedin'
   | 'portfolio';
+
+export interface AadhaarVerification {
+  status: VerificationStatus;
+  aadhaarNumber?: string;
+  verifiedAt?: string;
+  fullName?: string;
+  details?: any;
+}
 
 export interface VerificationDocument {
   id: string;
@@ -289,6 +298,7 @@ export interface SkillBadge {
 export interface UserVerifications {
   userId: string;
   identity: IdentityVerification;
+  aadhaar?: AadhaarVerification;
   email: EmailVerification;
   phone: PhoneVerification;
   linkedIn: LinkedInVerification;

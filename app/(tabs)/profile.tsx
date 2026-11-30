@@ -400,6 +400,7 @@ export default function ProfileScreen() {
 
       const structured: any = {
         identity: { status: 'none' },
+        aadhaar: { status: 'none' },
         email: { status: 'none' },
         phone: { status: 'none' },
         linkedIn: { status: 'none' },
@@ -683,11 +684,12 @@ export default function ProfileScreen() {
               <Text style={[styles.verificationSubtitle, isSmallScreen && styles.verificationSubtitleMobile]}>
                 {verifications ?
                   `${[
+                    verifications.aadhaar,
                     verifications.identity,
                     verifications.email,
                     verifications.phone,
                     verifications.linkedIn,
-                  ].filter((v) => v?.status === 'verified').length}/4 verifications completed` :
+                  ].filter((v) => v?.status === 'verified').length}/5 verifications completed` :
                   'Build your trust score'}
               </Text>
             </View>
