@@ -6,7 +6,7 @@ const VerificationRequestSchema = new mongoose.Schema(
 
     type: {
       type: String,
-      enum: ['identity', 'email', 'phone', 'linkedin', 'portfolio'],
+      enum: ['identity', 'aadhaar', 'email', 'phone', 'linkedin', 'portfolio'],
       required: true,
     },
 

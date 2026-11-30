@@ -1,6 +1,7 @@
 /**
  * Quick eKYC Configuration and API Helpers for Aadhaar Verification
  */
+import url from '@/constants/backurl';
 
 export const QUICK_EKYC_BASE_URL =
   process.env.EXPO_PUBLIC_QUICK_EKYC_BASE_URL ||
@@ -37,7 +38,8 @@ export interface AadhaarVerifyResponse {
 }
 
 /**
- * Step 1: Send OTP to mobile linked with Aadhaar number
+ * Step 1: Send OTP to mobile linked with Aadhaar number.
+ * Proxies through our backend server to eliminate browser CORS blocks and protect API keys.
  */
 export async function sendAadhaarOtp(aadhaarNumber: string): Promise<AadhaarOtpResponse> {
   const cleanNumber = aadhaarNumber.replace(/\D/g, '');
@@ -48,54 +50,105 @@ export async function sendAadhaarOtp(aadhaarNumber: string): Promise<AadhaarOtpR
     };
   }
 
+  // 1. Try backend server proxy (Solves browser CORS / "Failed to fetch")
   try {
-    const response = await fetch(`${QUICK_EKYC_BASE_URL}/aadhaar-v2/generate-otp`, {
+    const serverResponse = await fetch(`${url}/verifications/aadhaar/generate-otp`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        key: QUICK_EKYC_API_KEY,
+        aadhaarNumber: cleanNumber,
         id_number: cleanNumber,
       }),
     });
 
-    const resJson = await response.json();
+    const resJson = await serverResponse.json();
 
     if (
-      (resJson.status_code === 200 || resJson.status === 'success') &&
-      (resJson.request_id || resJson.data?.request_id)
+      (resJson.status_code === 200 || resJson.status === 'success' || resJson.success) &&
+      (resJson.requestId || resJson.request_id || resJson.data?.request_id)
     ) {
       return {
         success: true,
         message: resJson.message || 'OTP sent successfully to your Aadhaar-linked mobile number',
-        requestId: resJson.request_id || resJson.data?.request_id,
-        statusCode: resJson.status_code,
+        requestId: resJson.requestId || resJson.request_id || resJson.data?.request_id,
+        statusCode: resJson.statusCode || resJson.status_code || 200,
         data: resJson.data,
       };
     }
 
+    let errorMsg = resJson.message || 'Unable to generate Aadhaar OTP.';
+    if (resJson.statusCode === 402 || resJson.status_code === 402 || (errorMsg && errorMsg.includes('Wallet Balance'))) {
+      errorMsg = 'QuickeKYC Account Notice: Wallet balance not found. Please top up your API wallet at quickekyc.com to enable OTP sending.';
+    }
+
     return {
       success: false,
-      message: resJson.message || 'Unable to generate Aadhaar OTP. Please check the Aadhaar number.',
-      statusCode: resJson.status_code,
+      message: errorMsg,
+      statusCode: resJson.statusCode || resJson.status_code,
       data: resJson.data,
     };
-  } catch (error: any) {
-    console.error('[Quick eKYC] generate-otp error:', error);
-    return {
-      success: false,
-      message: error?.message || 'Network error while connecting to Aadhaar verification service',
-    };
+  } catch (backendErr: any) {
+    console.warn('[Aadhaar] Backend route failed, trying direct provider fallback:', backendErr);
+
+    // 2. Direct fallback (for mobile native environments where CORS does not apply)
+    try {
+      const response = await fetch(`${QUICK_EKYC_BASE_URL}/aadhaar-v2/generate-otp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          key: QUICK_EKYC_API_KEY,
+          id_number: cleanNumber,
+        }),
+      });
+
+      const resJson = await response.json();
+
+      if (
+        (resJson.status_code === 200 || resJson.status === 'success') &&
+        (resJson.request_id || resJson.data?.request_id)
+      ) {
+        return {
+          success: true,
+          message: resJson.message || 'OTP sent successfully to your Aadhaar-linked mobile number',
+          requestId: resJson.request_id || resJson.data?.request_id,
+          statusCode: resJson.status_code,
+          data: resJson.data,
+        };
+      }
+
+      let errorMsg = resJson.message || 'Unable to generate Aadhaar OTP.';
+      if (resJson.status_code === 402 || (errorMsg && errorMsg.includes('Wallet Balance'))) {
+        errorMsg = 'QuickeKYC Account Notice: Wallet balance not found. Please top up your API wallet at quickekyc.com to enable OTP sending.';
+      }
+
+      return {
+        success: false,
+        message: errorMsg,
+        statusCode: resJson.status_code,
+        data: resJson.data,
+      };
+    } catch (directErr: any) {
+      console.error('[Quick eKYC] generate-otp direct error:', directErr);
+      return {
+        success: false,
+        message: backendErr?.message || directErr?.message || 'Network error while connecting to Aadhaar service. Please check your internet or try again later.',
+      };
+    }
   }
 }
 
 /**
- * Step 2: Verify the 6-digit OTP received on mobile
+ * Step 2: Verify the 6-digit OTP received on mobile.
+ * Proxies through our backend server to eliminate browser CORS blocks and securely mark verification.
  */
 export async function verifyAadhaarOtp(
   requestId: number | string,
-  otp: string
+  otp: string,
+  userId?: string
 ): Promise<AadhaarVerifyResponse> {
   const cleanOtp = otp.trim().replace(/\D/g, '');
   if (!cleanOtp || cleanOtp.length < 4) {
@@ -105,27 +158,29 @@ export async function verifyAadhaarOtp(
     };
   }
 
+  // 1. Try backend server proxy
   try {
     const numRequestId = Number(requestId);
-    const response = await fetch(`${QUICK_EKYC_BASE_URL}/aadhaar-v2/submit-otp`, {
+    const serverResponse = await fetch(`${url}/verifications/aadhaar/verify-otp`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        key: QUICK_EKYC_API_KEY,
+        requestId: isNaN(numRequestId) ? requestId : numRequestId,
         request_id: isNaN(numRequestId) ? requestId : numRequestId,
         otp: cleanOtp,
+        userId,
       }),
     });
 
-    const resJson = await response.json();
+    const resJson = await serverResponse.json();
 
-    if (resJson.status_code === 200 || resJson.status === 'success') {
+    if (resJson.status_code === 200 || resJson.status === 'success' || resJson.success) {
       return {
         success: true,
         message: resJson.message || 'Aadhaar eKYC verified successfully!',
-        statusCode: resJson.status_code,
+        statusCode: resJson.statusCode || resJson.status_code || 200,
         data: resJson.data,
       };
     }
@@ -133,14 +188,50 @@ export async function verifyAadhaarOtp(
     return {
       success: false,
       message: resJson.message || 'OTP verification failed. Please try again.',
-      statusCode: resJson.status_code,
+      statusCode: resJson.statusCode || resJson.status_code,
       data: resJson.data,
     };
-  } catch (error: any) {
-    console.error('[Quick eKYC] submit-otp error:', error);
-    return {
-      success: false,
-      message: error?.message || 'Network error while verifying Aadhaar OTP',
-    };
+  } catch (backendErr: any) {
+    console.warn('[Aadhaar] Backend verify failed, trying direct provider fallback:', backendErr);
+
+    // 2. Direct fallback
+    try {
+      const numRequestId = Number(requestId);
+      const response = await fetch(`${QUICK_EKYC_BASE_URL}/aadhaar-v2/submit-otp`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          key: QUICK_EKYC_API_KEY,
+          request_id: isNaN(numRequestId) ? requestId : numRequestId,
+          otp: cleanOtp,
+        }),
+      });
+
+      const resJson = await response.json();
+
+      if (resJson.status_code === 200 || resJson.status === 'success') {
+        return {
+          success: true,
+          message: resJson.message || 'Aadhaar eKYC verified successfully!',
+          statusCode: resJson.status_code,
+          data: resJson.data,
+        };
+      }
+
+      return {
+        success: false,
+        message: resJson.message || 'OTP verification failed. Please try again.',
+        statusCode: resJson.status_code,
+        data: resJson.data,
+      };
+    } catch (directErr: any) {
+      console.error('[Quick eKYC] submit-otp direct error:', directErr);
+      return {
+        success: false,
+        message: backendErr?.message || directErr?.message || 'Network error while verifying Aadhaar OTP',
+      };
+    }
   }
 }

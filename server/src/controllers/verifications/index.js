@@ -43,6 +43,8 @@ const Otp = require('../../models/Otp');
 const { sendVerificationOtpEmail } = require('../../utils/resend');
 
 const TWO_FACTOR_API_KEY = process.env.TWO_FACTOR_API_KEY;
+const QUICK_EKYC_BASE_URL = process.env.QUICK_EKYC_BASE_URL || 'https://api.quickekyc.com/api/v1';
+const QUICK_EKYC_API_KEY = process.env.QUICK_EKYC_API_KEY || 'a3618ea4-b789-468c-b485-2a75a0f7ddca';
 
 // ─────────────────────────────────────────────
 // 1. GET MY VERIFICATIONS
@@ -58,12 +60,24 @@ router.get('/my/:id', async (req, res) => {
         const userObjectId = new mongoose.Types.ObjectId(userId);
         const verifications = await VerificationRequest.find({ userId: userObjectId });
 
-        // Also check directly on User document (email, phone, linkedin)
+        // Also check directly on User document (email, phone, linkedin, aadhaar)
         const user = await User.findById(userObjectId).select(
-            'phone isPhoneVerified email isEmailVerified isLinkedInVerified isIdentityVerified isVerified linkedin updatedAt'
+            'phone isPhoneVerified email isEmailVerified isLinkedInVerified isIdentityVerified isAadhaarVerified isVerified linkedin updatedAt'
         );
 
         if (user) {
+            if (user.isAadhaarVerified) {
+                const hasAadhaarVerif = verifications.some((v) => v.type === 'aadhaar' && v.status === 'verified');
+                if (!hasAadhaarVerif) {
+                    verifications.push({
+                        userId: user._id,
+                        type: 'aadhaar',
+                        details: 'Aadhaar eKYC Verified via QuickeKYC',
+                        status: 'verified',
+                        createdAt: user.updatedAt || new Date(),
+                    });
+                }
+            }
             if (user.isPhoneVerified && user.phone) {
                 const hasPhoneVerif = verifications.some((v) => v.type === 'phone' && v.status === 'verified');
                 if (!hasPhoneVerif) {
@@ -127,6 +141,7 @@ router.get('/my/:id', async (req, res) => {
                 isPhoneVerified: user.isPhoneVerified,
                 isLinkedInVerified: user.isLinkedInVerified,
                 isIdentityVerified: user.isIdentityVerified,
+                isAadhaarVerified: user.isAadhaarVerified,
                 isVerified: user.isVerified,
             } : null,
         });
@@ -737,6 +752,140 @@ router.post('/linkedin/verify-code', async (req, res) => {
     } catch (err) {
         console.error('[LinkedIn verify-code Error]', err);
         return res.status(500).json({ message: err.message || 'LinkedIn verification failed' });
+    }
+});
+
+// ─────────────────────────────────────────────
+// 5. AADHAAR EKYC GENERATE OTP (QUICKEKYC)
+// ─────────────────────────────────────────────
+router.post('/aadhaar/generate-otp', async (req, res) => {
+    try {
+        const { aadhaarNumber, id_number } = req.body;
+        const cleanNumber = String(aadhaarNumber || id_number || '').replace(/\D/g, '');
+
+        if (cleanNumber.length !== 12) {
+            return res.status(400).json({ message: 'Please provide a valid 12-digit Aadhaar number' });
+        }
+
+        const response = await axios.post(
+            `${QUICK_EKYC_BASE_URL}/aadhaar-v2/generate-otp`,
+            {
+                key: QUICK_EKYC_API_KEY,
+                id_number: cleanNumber,
+            },
+            {
+                headers: { 'Content-Type': 'application/json' },
+                timeout: 25000,
+            }
+        );
+
+        const data = response.data;
+        if (data.status_code === 200 || data.status === 'success') {
+            return res.json({
+                success: true,
+                message: data.message || 'OTP sent successfully to Aadhaar linked mobile number',
+                requestId: data.request_id || data.data?.request_id,
+                data: data.data,
+            });
+        }
+
+        // Return error details from provider (e.g. Wallet Balance, invalid number)
+        return res.status(data.status_code >= 400 && data.status_code < 500 ? data.status_code : 400).json({
+            success: false,
+            message: data.message || 'Failed to send Aadhaar OTP',
+            data: data.data,
+            statusCode: data.status_code,
+        });
+    } catch (err) {
+        console.error('[Aadhaar Generate OTP Error]', err.response?.data || err.message);
+        const errData = err.response?.data;
+        return res.status(err.response?.status || 500).json({
+            success: false,
+            message: errData?.message || err.message || 'QuickeKYC service error while sending OTP',
+            statusCode: errData?.status_code,
+        });
+    }
+});
+
+// ─────────────────────────────────────────────
+// 6. AADHAAR EKYC VERIFY OTP (QUICKEKYC)
+// ─────────────────────────────────────────────
+router.post('/aadhaar/verify-otp', async (req, res) => {
+    try {
+        const { requestId, request_id, otp, code, userId } = req.body;
+        const targetRequestId = requestId || request_id;
+        const cleanOtp = String(otp || code || '').trim().replace(/\D/g, '');
+
+        if (!targetRequestId) {
+            return res.status(400).json({ message: 'Request ID is required' });
+        }
+        if (!cleanOtp) {
+            return res.status(400).json({ message: 'Please enter a valid OTP' });
+        }
+
+        const numRequestId = Number(targetRequestId);
+        const response = await axios.post(
+            `${QUICK_EKYC_BASE_URL}/aadhaar-v2/submit-otp`,
+            {
+                key: QUICK_EKYC_API_KEY,
+                request_id: isNaN(numRequestId) ? targetRequestId : numRequestId,
+                otp: cleanOtp,
+            },
+            {
+                headers: { 'Content-Type': 'application/json' },
+                timeout: 25000,
+            }
+        );
+
+        const data = response.data;
+        if (data.status_code === 200 || data.status === 'success') {
+            const verifiedData = data.data || {};
+            const fullName = verifiedData.full_name || verifiedData.name || '';
+
+            // Update user record if userId provided
+            if (userId && mongoose.Types.ObjectId.isValid(userId)) {
+                await User.findByIdAndUpdate(userId, {
+                    isAadhaarVerified: true,
+                    isIdentityVerified: true,
+                });
+
+                // Upsert VerificationRequest record
+                await VerificationRequest.deleteMany({ userId, type: 'aadhaar' });
+                const verification = await VerificationRequest.create({
+                    userId,
+                    type: 'aadhaar',
+                    details: `Aadhaar eKYC Verified via QuickeKYC - Name: ${fullName}`,
+                    documentUrl: verifiedData.profile_image || '',
+                    status: 'verified',
+                    verifiedAt: new Date(),
+                });
+
+                if (broadcastEvent) {
+                    broadcastEvent('user_verified', { userId, type: 'aadhaar', verification });
+                }
+            }
+
+            return res.json({
+                success: true,
+                message: data.message || 'Aadhaar eKYC verified successfully!',
+                data: verifiedData,
+            });
+        }
+
+        return res.status(data.status_code >= 400 && data.status_code < 500 ? data.status_code : 400).json({
+            success: false,
+            message: data.message || 'OTP verification failed',
+            data: data.data,
+            statusCode: data.status_code,
+        });
+    } catch (err) {
+        console.error('[Aadhaar Verify OTP Error]', err.response?.data || err.message);
+        const errData = err.response?.data;
+        return res.status(err.response?.status || 500).json({
+            success: false,
+            message: errData?.message || err.message || 'QuickeKYC service error while verifying OTP',
+            statusCode: errData?.status_code,
+        });
     }
 });
 

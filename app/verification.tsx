@@ -154,10 +154,10 @@ export default function VerificationScreen() {
     }
     try {
       setIsAadhaarLoading(true);
-      const res = await verifyAadhaarOtp(aadhaarRequestId, cleanOtp);
+      const targetUserId = currentUser?.id || (currentUser as any)?._id || authUser?.id;
+      const res = await verifyAadhaarOtp(aadhaarRequestId, cleanOtp, targetUserId);
       if (res.success) {
         const verifiedData = res.data || {};
-        const targetUserId = currentUser?.id || (currentUser as any)?._id || authUser?.id;
         const cleanNumber = aadhaarNumber.replace(/\D/g, '');
         const maskedAadhaar = `XXXX-XXXX-${cleanNumber.slice(-4)}`;
         const verifiedName = verifiedData.full_name || verifiedData.name || currentUser?.name || 'Aadhaar Verified User';
