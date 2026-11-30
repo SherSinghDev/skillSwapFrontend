@@ -96,7 +96,6 @@ app.use('/reports', reportsRoutes);
 
 const http = require('http');
 const { initSocket } = require('./socket');
-const { log } = require('console');
 
 const server = http.createServer(app);
 initSocket(server);
