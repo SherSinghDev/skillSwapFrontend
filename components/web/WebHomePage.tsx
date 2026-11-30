@@ -661,26 +661,28 @@ export default function WebHomePage() {
       {/* HEADER / NAVIGATION (Sheet Item 2: Header) */}
       {/* ------------------------------------------------------------- */}
       <header style={headerHtmlStyle}>
-        <View style={styles.headerInner}>
+        <View style={[styles.headerInner, isMobile && styles.headerInnerMobile]}>
           {/* Logo with homepage link */}
           <TouchableOpacity
-            style={styles.logoContainer}
+            style={[styles.logoContainer, isMobile && styles.logoContainerMobile]}
             onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
             activeOpacity={0.8}
           >
-            <View style={styles.logoImageWrapper}>
+            <View style={[styles.logoImageWrapper, isMobile && styles.logoImageWrapperMobile]}>
               <Image
                 source={APP_LOGO}
-                style={styles.logoImage}
+                style={[styles.logoImage, isMobile && styles.logoImageMobile]}
                 resizeMode="contain"
                 {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto', fetchPriority: 'high' } : {})}
               />
             </View>
-            <View>
-              <Text style={styles.logoText}>
+            <View style={styles.logoTextWrapper}>
+              <Text style={[styles.logoText, isMobile && styles.logoTextMobile]}>
                 Leteski<Text style={styles.logoHighlight}>.com</Text>
               </Text>
-              <Text style={styles.logoTagline}>SKILL EXCHANGE PLATFORM</Text>
+              {!isMobile && (
+                <Text style={styles.logoTagline}>SKILL EXCHANGE PLATFORM</Text>
+              )}
             </View>
           </TouchableOpacity>
 
@@ -727,17 +729,27 @@ export default function WebHomePage() {
           )}
 
           {/* Login / Auth Action Buttons (Requested by user) */}
-          <View style={styles.headerAuth}>
+          <View style={[styles.headerAuth, isMobile && styles.headerAuthMobile]}>
             {isAuthenticated ? (
-              <TouchableOpacity style={styles.dashboardBtn} onPress={handleDashboardPress} activeOpacity={0.85}>
-                <Compass size={16} color="#FFFFFF" />
-                <Text style={styles.dashboardBtnText}>Open Platform</Text>
+              <TouchableOpacity
+                style={[styles.dashboardBtn, isMobile && styles.dashboardBtnMobile]}
+                onPress={handleDashboardPress}
+                activeOpacity={0.85}
+              >
+                <Compass size={isMobile ? 14 : 16} color="#FFFFFF" />
+                <Text style={[styles.dashboardBtnText, isMobile && styles.dashboardBtnTextMobile]}>
+                  {isMobile ? 'Open' : 'Open Platform'}
+                </Text>
               </TouchableOpacity>
             ) : (
               <View style={styles.authBtnGroup}>
-                <TouchableOpacity style={styles.loginBtn} onPress={handleLoginPress} activeOpacity={0.85}>
-                  <LogIn size={15} color="#4F46E5" />
-                  <Text style={styles.loginBtnText}>Log In</Text>
+                <TouchableOpacity
+                  style={[styles.loginBtn, isMobile && styles.loginBtnMobile]}
+                  onPress={handleLoginPress}
+                  activeOpacity={0.85}
+                >
+                  <LogIn size={isMobile ? 13 : 15} color="#4F46E5" />
+                  <Text style={[styles.loginBtnText, isMobile && styles.loginBtnTextMobile]}>Log In</Text>
                 </TouchableOpacity>
                 {!isMobile && (
                   <TouchableOpacity style={styles.signupBtn} onPress={handleSignUpPress} activeOpacity={0.85}>
@@ -753,8 +765,9 @@ export default function WebHomePage() {
               <TouchableOpacity
                 style={styles.menuToggle}
                 onPress={() => setMobileMenuOpen(!mobileMenuOpen)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >
-                {mobileMenuOpen ? <X size={24} color="#0F172A" /> : <Menu size={24} color="#0F172A" />}
+                {mobileMenuOpen ? <X size={22} color="#0F172A" /> : <Menu size={22} color="#0F172A" />}
               </TouchableOpacity>
             )}
           </View>
@@ -848,9 +861,28 @@ export default function WebHomePage() {
               <Text style={styles.mobileNavText}>Help & Support</Text>
             </TouchableOpacity>
             <View style={styles.mobileAuthRow}>
-              <TouchableOpacity style={styles.mobileLoginBtn} onPress={handleLoginPress}>
-                <Text style={styles.mobileLoginBtnText}>Log In to Account</Text>
-              </TouchableOpacity>
+              {isAuthenticated ? (
+                <TouchableOpacity
+                  style={[styles.mobileLoginBtn, { backgroundColor: '#10B981', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }]}
+                  onPress={() => {
+                    setMobileMenuOpen(false);
+                    handleDashboardPress();
+                  }}
+                >
+                  <Compass size={18} color="#FFFFFF" />
+                  <Text style={[styles.mobileLoginBtnText, { color: '#FFFFFF', fontWeight: '700' }]}>Open Platform</Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  style={styles.mobileLoginBtn}
+                  onPress={() => {
+                    setMobileMenuOpen(false);
+                    handleLoginPress();
+                  }}
+                >
+                  <Text style={styles.mobileLoginBtnText}>Log In to Account</Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
         )}
@@ -1798,6 +1830,53 @@ const styles = StyleSheet.create({
   },
   menuToggle: {
     padding: 6,
+  },
+  headerInnerMobile: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  logoContainerMobile: {
+    gap: 8,
+  },
+  logoImageWrapperMobile: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+  },
+  logoImageMobile: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+  },
+  logoTextWrapper: {
+    justifyContent: 'center',
+  },
+  logoTextMobile: {
+    fontSize: 18,
+    letterSpacing: -0.3,
+  },
+  headerAuthMobile: {
+    gap: 8,
+  },
+  dashboardBtnMobile: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    gap: 4,
+  },
+  dashboardBtnTextMobile: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  loginBtnMobile: {
+    paddingVertical: 6,
+    paddingHorizontal: 11,
+    borderRadius: 8,
+    gap: 4,
+  },
+  loginBtnTextMobile: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   mobileNavDropdown: {
     backgroundColor: '#FFFFFF',

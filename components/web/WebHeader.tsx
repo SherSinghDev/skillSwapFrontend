@@ -47,30 +47,32 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
   ];
 
   const content = (
-    <View style={styles.headerInner}>
+    <View style={[styles.headerInner, isMobile && styles.headerInnerMobile]}>
       {/* Logo with homepage link */}
       <TouchableOpacity
-        style={styles.logoContainer}
+        style={[styles.logoContainer, isMobile && styles.logoContainerMobile]}
         onPress={() => router.push('/')}
         activeOpacity={0.8}
         accessibilityRole="link"
         accessibilityLabel="Go to Leteski Homepage"
       >
-        <View style={styles.logoImageWrapper}>
+        <View style={[styles.logoImageWrapper, isMobile && styles.logoImageWrapperMobile]}>
           <Image
             source={{ uri: APP_LOGO }}
-            style={styles.logoImage}
+            style={[styles.logoImage, isMobile && styles.logoImageMobile]}
             resizeMode="contain"
             {...(Platform.OS === 'web'
               ? { loading: 'eager', decoding: 'auto', fetchPriority: 'high' }
               : {})}
           />
         </View>
-        <View>
-          <Text style={styles.logoText}>
+        <View style={styles.logoTextWrapper}>
+          <Text style={[styles.logoText, isMobile && styles.logoTextMobile]}>
             Leteski<Text style={styles.logoHighlight}>.com</Text>
           </Text>
-          <Text style={styles.logoTagline}>SKILL EXCHANGE PLATFORM</Text>
+          {!isMobile && (
+            <Text style={styles.logoTagline}>SKILL EXCHANGE PLATFORM</Text>
+          )}
         </View>
       </TouchableOpacity>
 
@@ -103,27 +105,29 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
       )}
 
       {/* Login / Auth Action Buttons */}
-      <View style={styles.headerAuth}>
+      <View style={[styles.headerAuth, isMobile && styles.headerAuthMobile]}>
         {isAuthenticated ? (
           <TouchableOpacity
-            style={styles.dashboardBtn}
+            style={[styles.dashboardBtn, isMobile && styles.dashboardBtnMobile]}
             onPress={handleDashboardPress}
             activeOpacity={0.85}
             accessibilityRole="button"
           >
-            <Compass size={16} color="#FFFFFF" />
-            <Text style={styles.dashboardBtnText}>Open Platform</Text>
+            <Compass size={isMobile ? 14 : 16} color="#FFFFFF" />
+            <Text style={[styles.dashboardBtnText, isMobile && styles.dashboardBtnTextMobile]}>
+              {isMobile ? 'Open' : 'Open Platform'}
+            </Text>
           </TouchableOpacity>
         ) : (
           <View style={styles.authBtnGroup}>
             <TouchableOpacity
-              style={styles.loginBtn}
+              style={[styles.loginBtn, isMobile && styles.loginBtnMobile]}
               onPress={handleLoginPress}
               activeOpacity={0.85}
               accessibilityRole="button"
             >
-              <LogIn size={15} color="#4F46E5" />
-              <Text style={styles.loginBtnText}>Log In</Text>
+              <LogIn size={isMobile ? 13 : 15} color="#4F46E5" />
+              <Text style={[styles.loginBtnText, isMobile && styles.loginBtnTextMobile]}>Log In</Text>
             </TouchableOpacity>
             {!isMobile && (
               <TouchableOpacity
@@ -146,11 +150,12 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
             onPress={() => setMobileMenuOpen(!mobileMenuOpen)}
             accessibilityRole="button"
             accessibilityLabel="Toggle navigation menu"
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
             {mobileMenuOpen ? (
-              <X size={24} color="#0F172A" />
+              <X size={22} color="#0F172A" />
             ) : (
-              <Menu size={24} color="#0F172A" />
+              <Menu size={22} color="#0F172A" />
             )}
           </TouchableOpacity>
         )}
@@ -292,12 +297,13 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
       <View style={styles.mobileAuthRow}>
         {isAuthenticated ? (
           <TouchableOpacity
-            style={styles.mobileDashboardBtn}
+            style={[styles.mobileDashboardBtn, { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }]}
             onPress={() => {
               setMobileMenuOpen(false);
               handleDashboardPress();
             }}
           >
+            <Compass size={18} color="#FFFFFF" />
             <Text style={styles.mobileLoginBtnText}>Open Platform</Text>
           </TouchableOpacity>
         ) : (
@@ -487,6 +493,53 @@ const styles = StyleSheet.create({
   },
   menuToggle: {
     padding: 6,
+  },
+  headerInnerMobile: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  logoContainerMobile: {
+    gap: 8,
+  },
+  logoImageWrapperMobile: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+  },
+  logoImageMobile: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+  },
+  logoTextWrapper: {
+    justifyContent: 'center',
+  },
+  logoTextMobile: {
+    fontSize: 18,
+    letterSpacing: -0.3,
+  },
+  headerAuthMobile: {
+    gap: 8,
+  },
+  dashboardBtnMobile: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    gap: 4,
+  },
+  dashboardBtnTextMobile: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  loginBtnMobile: {
+    paddingVertical: 6,
+    paddingHorizontal: 11,
+    borderRadius: 8,
+    gap: 4,
+  },
+  loginBtnTextMobile: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   mobileNavDropdown: {
     backgroundColor: '#FFFFFF',
