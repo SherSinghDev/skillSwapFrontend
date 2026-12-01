@@ -31,15 +31,16 @@ jobs:
               echo "🚀 Updating backend in $TARGET_DIR..."
               cd "$TARGET_DIR"
               git fetch origin main
+              git checkout -- package-lock.json 2>/dev/null || true
               git reset --hard origin/main
               if [ -d "server" ]; then
                 cd server
-                npm install --production --legacy-peer-deps || true
+                npm install --omit=dev --legacy-peer-deps
                 cd ..
               fi
-              npm install --production --legacy-peer-deps || true
-              pm2 restart all || pm2 restart skillswap-backend || pm2 reload all || true
-              pm2 status || true
+              npm install --omit=dev --legacy-peer-deps
+              pm2 restart all || pm2 restart skillswap-backend || pm2 reload all
+              pm2 status
               echo "✅ Backend updated & restarted successfully"
             else
               echo "⚠️ Backend directory not found"
