@@ -42,6 +42,53 @@ function extractFilename(urlOrPath) {
 }
 
 /**
+ * Check whether a URL is a directly playable HTTP(S) URL.
+ */
+function isHttpUrl(rawUrl) {
+  return typeof rawUrl === 'string' && /^https?:\/\//i.test(rawUrl.trim());
+}
+
+/**
+ * Determine whether a stored recording URL needs a fresh pre-signed HTTPS URL
+ * (either not an HTTP(S) URL such as s3://..., or an expired pre-signed URL).
+ */
+function needsPresignedRefresh(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  return !isHttpUrl(rawUrl) || isPresignedUrlExpired(rawUrl);
+}
+
+/**
+ * Optional env-driven custom S3 upload configuration for hms.rooms.create.
+ * Returns undefined when env vars are not set so 100ms Dashboard template settings apply.
+ */
+function buildRoomRecordingInfo() {
+  const bucket = (process.env.HMS_RECORDING_S3_BUCKET || '').trim();
+  const accessKey = (process.env.HMS_RECORDING_S3_ACCESS_KEY || '').trim();
+  const secretKey = (process.env.HMS_RECORDING_S3_SECRET_KEY || '').trim();
+
+  if (!bucket || !accessKey || !secretKey) {
+    return undefined;
+  }
+
+  const region = (process.env.HMS_RECORDING_S3_REGION || 'us-east-1').trim();
+  const prefix = (process.env.HMS_RECORDING_S3_PREFIX || 'recordings').trim();
+
+  return {
+    enabled: true,
+    upload_info: {
+      type: 's3',
+      location: bucket,
+      ...(prefix ? { prefix } : {}),
+      options: { region },
+      credentials: {
+        key: accessKey,
+        secret: secretKey,
+      },
+    },
+  };
+}
+
+/**
  * Determine whether an AWS S3 pre-signed URL has expired (or will expire within 60 seconds).
  */
 function isPresignedUrlExpired(rawUrl) {
@@ -128,7 +175,7 @@ async function resolveFreshRecordingUrl(hmsRoomId, rec, { force = false, presign
     return { url: rec?.url || '', assetId: rec?.assetId || '', refreshed: false };
   }
 
-  if (!force && !isPresignedUrlExpired(rec.url)) {
+  if (!force && !needsPresignedRefresh(rec.url)) {
     return { url: rec.url, assetId: rec.assetId || '', refreshed: false };
   }
 
@@ -185,11 +232,11 @@ async function refreshExpiredRecordingsOnDocs(docs, Model) {
   for (const doc of docs) {
     if (!doc || !Array.isArray(doc.recordings) || doc.recordings.length === 0) continue;
     const hmsRoomId = doc.hmsRoomId || '';
-    const hasExpired = doc.recordings.some((r) => r && r.url && isPresignedUrlExpired(r.url));
+    const hasExpired = doc.recordings.some((r) => r && r.url && needsPresignedRefresh(r.url));
     if (!hasExpired) continue;
 
     if (hmsRoomId && !roomAssetsCache.has(hmsRoomId)) {
-      const needsLookup = doc.recordings.some((r) => r && isPresignedUrlExpired(r.url) && !r.assetId);
+      const needsLookup = doc.recordings.some((r) => r && needsPresignedRefresh(r.url) && !r.assetId);
       if (needsLookup) {
         try {
           const assets = [];
@@ -208,7 +255,7 @@ async function refreshExpiredRecordingsOnDocs(docs, Model) {
     let changed = false;
 
     for (const rec of doc.recordings) {
-      if (!rec || !rec.url || !isPresignedUrlExpired(rec.url)) continue;
+      if (!rec || !rec.url || !needsPresignedRefresh(rec.url)) continue;
       const result = await resolveFreshRecordingUrl(hmsRoomId, rec, {
         force: true,
         presignDuration: 86400,
@@ -304,6 +351,9 @@ function renderRecordingUnavailableHtml({ title, recordedAt, hmsRoomId, keyHint,
 
 module.exports = {
   getHmsClient,
+  isHttpUrl,
+  needsPresignedRefresh,
+  buildRoomRecordingInfo,
   extractS3ObjectKey,
   extractFilename,
   isPresignedUrlExpired,

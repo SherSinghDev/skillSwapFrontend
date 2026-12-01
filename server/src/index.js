@@ -17,6 +17,7 @@ const paymentRoutes = require('./controllers/payment');
 const earningsRoutes = require('./controllers/earnings');
 const classRoutes = require('./controllers/classes');
 const reportsRoutes = require('./controllers/reports');
+const aiRoutes = require('./controllers/ai');
 const Review = require('./models/Review');
 // let Users = require('./models/User')
 
@@ -83,6 +84,8 @@ app.use('/earnings', earningsRoutes);
 app.use('/classes', classRoutes);
 app.use('/api/classes', classRoutes);
 app.use('/reports', reportsRoutes);
+app.use('/ai', aiRoutes);
+app.use('/api/ai', aiRoutes);
 
 // app.get('/data', async (req, res) => {
 //     await Review.updateMany({}, {

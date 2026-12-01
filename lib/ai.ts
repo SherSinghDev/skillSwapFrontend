@@ -1,25 +1,11 @@
 /**
- * leteski AI client — supports direct Google Gemini API and proxy fallback.
- * Includes automatic retry with exponential backoff for 429/503 rate limits.
+ * leteski AI client — powered by backend AWS Bedrock (Amazon Nova 2 Lite: amazon.nova-2-lite-v1:0)
+ * via Converse / ConverseStream APIs authenticated via EC2 IAM Role (no client API keys required).
  */
+import url from '@/constants/backurl';
 
-const GEMINI_API_KEY =
-  process.env.EXPO_PUBLIC_GEMINI_API_KEY ||
-  'AQ.Ab8RN6JPG7vihKPh9RZFRt3bA5q8FO0Ob3nWxrfq7NaHaJLfXw';
-
-const TOOLKIT_URL = process.env.EXPO_PUBLIC_TOOLKIT_URL;
-const TOOLKIT_SECRET = process.env.EXPO_PUBLIC_RORK_TOOLKIT_SECRET_KEY;
-
-// Ordered list of models to try — if one is overloaded, fall back to the next
-const MODEL_IDS = [
-  'gemini-3.5-flash',       // fast, newest flash
-  'gemini-3.5-flash-lite',  // lighter variant
-  'gemini-flash-lite-latest', // lightweight fallback
-  'gemini-3.7-flash',       // newest generation fallback
-];
-
-const MAX_RETRIES = 3;
-const BASE_DELAY_MS = 2000; // 2s, 4s, 8s
+const MAX_RETRIES = 2;
+const BASE_DELAY_MS = 1200;
 
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
@@ -31,293 +17,91 @@ export interface StreamChunk {
   done: boolean;
 }
 
-/** Sleep helper */
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Returns true if the error is a retryable rate-limit or overload */
 function isRetryable(status: number): boolean {
-  return status === 429 || status === 503;
+  return status === 429 || status === 502 || status === 503 || status === 504;
 }
 
 /**
- * Build request body for Gemini generateContent / streamGenerateContent
- */
-function buildGeminiBody(
-  messages: ChatMessage[],
-  options?: { temperature?: number; maxTokens?: number }
-) {
-  const systemMsg = messages.find((m) => m.role === 'system');
-  const chatMsgs = messages.filter((m) => m.role !== 'system');
-
-  const contents = chatMsgs.map((m) => ({
-    role: m.role === 'assistant' ? 'model' : 'user',
-    parts: [{ text: m.content }],
-  }));
-
-  const body: any = {
-    contents,
-    generationConfig: {
-      temperature: options?.temperature ?? 0.7,
-      maxOutputTokens: options?.maxTokens ?? 800,
-      thinkingConfig: {
-        thinkingBudget: 0,
-      },
-    },
-  };
-
-  if (systemMsg) {
-    body.systemInstruction = {
-      parts: [{ text: systemMsg.content }],
-    };
-  }
-
-  return body;
-}
-
-/**
- * Direct call to Google Gemini REST API with retry + model fallback.
- */
-async function callGeminiDirect(
-  messages: ChatMessage[],
-  options?: { temperature?: number; maxTokens?: number }
-): Promise<string> {
-  const body = buildGeminiBody(messages, options);
-  let lastError: Error | null = null;
-
-  for (const modelId of MODEL_IDS) {
-    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-      try {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${GEMINI_API_KEY}`;
-
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-        });
-
-        if (isRetryable(res.status) && attempt < MAX_RETRIES) {
-          const delay = BASE_DELAY_MS * Math.pow(2, attempt);
-          console.warn(`[AI] ${modelId} returned ${res.status}, retrying in ${delay}ms (attempt ${attempt + 1}/${MAX_RETRIES})...`);
-          await sleep(delay);
-          continue;
-        }
-
-        if (!res.ok) {
-          const errData = await res.json().catch(() => null);
-          const errMsg = errData?.error?.message || `HTTP ${res.status}`;
-          // If 429/503 on last retry, fall through to next model
-          if (isRetryable(res.status)) {
-            console.warn(`[AI] ${modelId} exhausted retries with ${res.status}, trying next model...`);
-            lastError = new Error(errMsg);
-            break; // break retry loop, move to next model
-          }
-          throw new Error(errMsg);
-        }
-
-        const data = await res.json();
-        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-        return text || '';
-      } catch (err: any) {
-        lastError = err;
-        if (attempt < MAX_RETRIES && !err.message?.includes('HTTP')) {
-          // Network error — retry
-          const delay = BASE_DELAY_MS * Math.pow(2, attempt);
-          console.warn(`[AI] ${modelId} error: ${err.message}, retrying in ${delay}ms...`);
-          await sleep(delay);
-          continue;
-        }
-      }
-    }
-  }
-
-  throw lastError || new Error('All Gemini models unavailable.');
-}
-
-/**
- * Send a chat completion request and return the full response.
+ * Send a chat completion request through the backend Bedrock Converse API.
  */
 export async function chatCompletion(
   messages: ChatMessage[],
   options?: { temperature?: number; maxTokens?: number }
 ): Promise<string> {
-  let directError: any = null;
+  let lastError: Error | null = null;
 
-  if (GEMINI_API_KEY) {
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
-      return await callGeminiDirect(messages, options);
-    } catch (err: any) {
-      directError = err;
-      console.warn('[AI] Direct Gemini API call failed:', err?.message || err);
-    }
-  }
-
-  // Fallback to proxy if configured
-  if (TOOLKIT_URL) {
-    try {
-      const CHAT_ENDPOINT = `${TOOLKIT_URL}/v2/vercel/v1/chat/completions`;
-      const body = {
-        model: 'google/gemini-2.5-flash',
-        messages,
-        temperature: options?.temperature ?? 0.7,
-        max_tokens: options?.maxTokens ?? 800,
-      };
-
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-      };
-      if (TOOLKIT_SECRET) {
-        headers['Authorization'] = `Bearer ${TOOLKIT_SECRET}`;
-      }
-
-      const res = await fetch(CHAT_ENDPOINT, {
+      const res = await fetch(`${url}/ai/chat`, {
         method: 'POST',
-        headers,
-        body: JSON.stringify(body),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages,
+          temperature: options?.temperature ?? 0.7,
+          maxTokens: options?.maxTokens ?? 800,
+        }),
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        return data?.choices?.[0]?.message?.content ?? '';
+      if (isRetryable(res.status) && attempt < MAX_RETRIES) {
+        await sleep(BASE_DELAY_MS * Math.pow(2, attempt));
+        continue;
       }
-    } catch (proxyErr) {
-      console.warn('[AI] Proxy call failed:', proxyErr);
+
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(data?.message || `AI service error (${res.status})`);
+      }
+
+      return data?.text || data?.content || '';
+    } catch (err: any) {
+      lastError = err;
+      if (attempt < MAX_RETRIES && !err?.message?.includes('AI service error')) {
+        await sleep(BASE_DELAY_MS * Math.pow(2, attempt));
+        continue;
+      }
+      throw err;
     }
   }
 
-  throw directError || new Error('AI service is currently unavailable.');
+  throw lastError || new Error('AI service is currently unavailable.');
 }
 
 /**
- * Stream a chat completion with retry + model fallback.
- * Calls onChunk for each token delta.
+ * Stream a chat completion through the backend Bedrock ConverseStream API (SSE).
+ * Falls back smoothly to non-streaming /ai/chat if ReadableStream is unavailable on device.
  */
 export async function chatCompletionStream(
   messages: ChatMessage[],
   onChunk: (delta: string) => void,
   options?: { temperature?: number; maxTokens?: number }
 ): Promise<void> {
-  let directError: any = null;
+  let lastError: Error | null = null;
 
-  if (GEMINI_API_KEY) {
-    const body = buildGeminiBody(messages, options);
-
-    for (const modelId of MODEL_IDS) {
-      let succeeded = false;
-
-      for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-        try {
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:streamGenerateContent?alt=sse&key=${GEMINI_API_KEY}`;
-
-          const res = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-          });
-
-          if (isRetryable(res.status) && attempt < MAX_RETRIES) {
-            const delay = BASE_DELAY_MS * Math.pow(2, attempt);
-            console.warn(`[AI] Stream ${modelId} returned ${res.status}, retrying in ${delay}ms (attempt ${attempt + 1}/${MAX_RETRIES})...`);
-            await sleep(delay);
-            continue;
-          }
-
-          if (!res.ok) {
-            const errData = await res.json().catch(() => null);
-            const errMsg = errData?.error?.message || `HTTP ${res.status}`;
-            if (isRetryable(res.status)) {
-              console.warn(`[AI] Stream ${modelId} exhausted retries, trying next model...`);
-              directError = new Error(errMsg);
-              break; // next model
-            }
-            throw new Error(errMsg);
-          }
-
-          if (res.body && typeof (res.body as any).getReader === 'function') {
-            const reader = (res.body as any).getReader();
-            const decoder = new TextDecoder();
-            let buffer = '';
-
-            while (true) {
-              const { done, value } = await reader.read();
-              if (done) break;
-              buffer += decoder.decode(value, { stream: true });
-              const lines = buffer.split('\n');
-              buffer = lines.pop() ?? '';
-              for (const line of lines) {
-                const trimmed = line.trim();
-                if (!trimmed || !trimmed.startsWith('data: ')) continue;
-                const payload = trimmed.slice(6);
-                if (payload === '[DONE]') return;
-                try {
-                  const parsed = JSON.parse(payload);
-                  const delta = parsed?.candidates?.[0]?.content?.parts?.[0]?.text;
-                  if (delta) onChunk(delta);
-                } catch {
-                  // skip malformed chunks
-                }
-              }
-            }
-            return; // stream consumed successfully
-          } else {
-            // Fallback: no ReadableStream reader — simulate streaming from non-stream response
-            const fullText = await callGeminiDirect(messages, options);
-            if (fullText) {
-              const words = fullText.split(' ');
-              for (let i = 0; i < words.length; i++) {
-                onChunk(words[i] + (i < words.length - 1 ? ' ' : ''));
-                await sleep(25);
-              }
-              return;
-            }
-          }
-
-          succeeded = true;
-          break;
-        } catch (err: any) {
-          directError = err;
-          if (attempt < MAX_RETRIES) {
-            const delay = BASE_DELAY_MS * Math.pow(2, attempt);
-            console.warn(`[AI] Stream ${modelId} error: ${err.message}, retrying in ${delay}ms...`);
-            await sleep(delay);
-            continue;
-          }
-        }
-      }
-
-      if (succeeded) return;
-    }
-
-    if (directError) {
-      console.warn('[AI] All Gemini stream models exhausted:', directError?.message);
-    }
-  }
-
-  // Fallback to proxy
-  if (TOOLKIT_URL) {
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
-      const CHAT_ENDPOINT = `${TOOLKIT_URL}/v2/vercel/v1/chat/completions`;
-      const body = {
-        model: 'google/gemini-2.5-flash',
-        messages,
-        temperature: options?.temperature ?? 0.7,
-        max_tokens: options?.maxTokens ?? 800,
-        stream: true,
-      };
-
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-      };
-      if (TOOLKIT_SECRET) {
-        headers['Authorization'] = `Bearer ${TOOLKIT_SECRET}`;
-      }
-
-      const res = await fetch(CHAT_ENDPOINT, {
+      const res = await fetch(`${url}/ai/chat/stream`, {
         method: 'POST',
-        headers,
-        body: JSON.stringify(body),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages,
+          temperature: options?.temperature ?? 0.7,
+          maxTokens: options?.maxTokens ?? 800,
+        }),
       });
 
-      if (res.ok && res.body && typeof (res.body as any).getReader === 'function') {
+      if (isRetryable(res.status) && attempt < MAX_RETRIES) {
+        await sleep(BASE_DELAY_MS * Math.pow(2, attempt));
+        continue;
+      }
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        throw new Error(errData?.message || `AI streaming error (${res.status})`);
+      }
+
+      if (res.body && typeof (res.body as any).getReader === 'function') {
         const reader = (res.body as any).getReader();
         const decoder = new TextDecoder();
         let buffer = '';
@@ -328,6 +112,7 @@ export async function chatCompletionStream(
           buffer += decoder.decode(value, { stream: true });
           const lines = buffer.split('\n');
           buffer = lines.pop() ?? '';
+
           for (const line of lines) {
             const trimmed = line.trim();
             if (!trimmed || !trimmed.startsWith('data: ')) continue;
@@ -335,21 +120,43 @@ export async function chatCompletionStream(
             if (payload === '[DONE]') return;
             try {
               const parsed = JSON.parse(payload);
-              const delta = parsed?.choices?.[0]?.delta?.content;
-              if (delta) onChunk(delta);
-            } catch {
-              // skip
+              if (parsed?.error) {
+                throw new Error(parsed.error);
+              }
+              if (typeof parsed?.delta === 'string' && parsed.delta.length > 0) {
+                onChunk(parsed.delta);
+              }
+            } catch (parseErr: any) {
+              if (parseErr?.message && !parseErr.message.includes('JSON')) {
+                throw parseErr;
+              }
             }
           }
         }
         return;
       }
-    } catch (proxyErr) {
-      console.warn('[AI] Proxy stream failed:', proxyErr);
+
+      // React Native fallback when ReadableStream reader is unavailable
+      const fullText = await chatCompletion(messages, options);
+      if (fullText) {
+        const words = fullText.split(' ');
+        for (let i = 0; i < words.length; i++) {
+          onChunk(words[i] + (i < words.length - 1 ? ' ' : ''));
+          await sleep(20);
+        }
+      }
+      return;
+    } catch (err: any) {
+      lastError = err;
+      if (attempt < MAX_RETRIES && !err?.message?.includes('AI streaming error')) {
+        await sleep(BASE_DELAY_MS * Math.pow(2, attempt));
+        continue;
+      }
+      throw err;
     }
   }
 
-  throw directError || new Error('AI streaming service unavailable.');
+  throw lastError || new Error('AI streaming service unavailable.');
 }
 
 /**
@@ -437,6 +244,6 @@ export async function generateMatchInsight(
       content: `${userName} offers: ${userSkills.join(', ') || 'N/A'}\n${matchName} offers: ${matchSkills.join(', ') || 'N/A'}\n${userName} can learn from ${matchName}: ${youCanLearn.join(', ') || 'N/A'}\n${matchName} can learn from ${userName}: ${theyCanLearn.join(', ') || 'N/A'}\n\nExplain why this is a great match in 1-2 sentences.`,
     },
   ];
-  const result = await chatCompletion(messages, { temperature: 0.7, maxTokens: 500 });
+  const result = await chatCompletion(messages, { temperature: 0.7, maxTokens: 300 });
   return result.trim();
 }

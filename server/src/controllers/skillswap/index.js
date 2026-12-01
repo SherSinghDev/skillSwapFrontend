@@ -6,6 +6,7 @@ const PointTransaction = require('../../models/PointTransaction');
 const mongoose = require('mongoose');
 const { emitToUser, broadcastEvent } = require('../../socket');
 const { isBlockedBetween } = require('../user');
+const { buildRoomRecordingInfo } = require('../../utils/hmsRecordings');
 
 function notifySwapUsers(swap) {
     if (!swap) return;
@@ -944,9 +945,11 @@ router.get('/:id/100ms-room', async (req, res) => {
 
         // Create room if it doesn't exist (using 1:1 swap template)
         if (!swap.hmsRoomId) {
+            const recordingInfo = buildRoomRecordingInfo();
             const room = await hms.rooms.create({
                 name: `swap-${id}-${Date.now()}`,
                 template_id: process.env.HMS_SWAP_TEMPLATE_ID || process.env.HMS_TEMPLATE_ID,
+                ...(recordingInfo ? { recording_info: recordingInfo } : {}),
             });
             swap.hmsRoomId = room.id;
             await swap.save();

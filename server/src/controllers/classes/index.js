@@ -13,6 +13,8 @@ const { broadcastEvent, emitToUser } = require('../../socket');
 const { isBlockedBetween } = require('../user');
 const {
   getHmsClient,
+  isHttpUrl,
+  buildRoomRecordingInfo,
   extractS3ObjectKey,
   resolveFreshRecordingUrl,
   refreshExpiredRecordingsOnDocs,
@@ -565,9 +567,11 @@ async function getOrCreateClassRoomCode(cls, isTeacher = false) {
       const hms = new HMS.SDK(process.env.HMS_ACCESS_KEY, process.env.HMS_SECRET);
 
       if (!roomId) {
+        const recordingInfo = buildRoomRecordingInfo();
         const room = await hms.rooms.create({
           name: `class-${cls._id.toString()}-${Date.now()}`,
           template_id: classTemplateId,
+          ...(recordingInfo ? { recording_info: recordingInfo } : {}),
         });
         roomId = room.id;
         cls.hmsRoomId = roomId;
@@ -984,15 +988,36 @@ async function appendRecordingAssetsToDoc(targetDoc, eventData) {
   let updated = false;
   for (const asset of assets) {
     if (asset.type === 'chat') continue;
-    const assetId = asset.id || eventData.asset_id || eventData.recording_asset_id || '';
-    let resolvedUrl = asset.url || asset.presigned_url || asset.recording_presigned_url || asset.location || asset.recording_path || '';
+    let assetId = asset.id || eventData.asset_id || eventData.recording_asset_id || '';
+    const candidateUrls = [
+      asset.presigned_url,
+      asset.recording_presigned_url,
+      asset.url,
+      asset.location,
+      asset.recording_path,
+    ].filter(Boolean);
+    let resolvedUrl = candidateUrls.find((u) => isHttpUrl(u)) || candidateUrls[0] || '';
 
-    if (!resolvedUrl && assetId && hms) {
-      try {
-        const presigned = await hms.recordingAssets.generatePreSignedURL(assetId, 86400);
-        resolvedUrl = presigned?.url || '';
-      } catch (e) {
-        console.warn('[100ms Webhook] Could not generate presigned URL for asset:', assetId, e.message);
+    if (!isHttpUrl(resolvedUrl) && hms) {
+      if (assetId) {
+        try {
+          const presigned = await hms.recordingAssets.generatePreSignedURL(assetId, 86400);
+          if (presigned?.url) {
+            resolvedUrl = presigned.url;
+          }
+        } catch (e) {
+          console.warn('[100ms Webhook] Could not generate presigned URL for asset:', assetId, e.message);
+        }
+      } else if (targetDoc.hmsRoomId && resolvedUrl) {
+        const refreshed = await resolveFreshRecordingUrl(
+          targetDoc.hmsRoomId,
+          { url: resolvedUrl, assetId: '' },
+          { force: true, presignDuration: 86400 }
+        );
+        if (refreshed?.url && isHttpUrl(refreshed.url)) {
+          resolvedUrl = refreshed.url;
+          if (refreshed.assetId) assetId = refreshed.assetId;
+        }
       }
     }
 
