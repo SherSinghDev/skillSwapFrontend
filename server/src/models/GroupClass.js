@@ -46,6 +46,7 @@ const GroupClassSchema = new mongoose.Schema(
     recordings: [
       {
         url: { type: String, required: true },
+        assetId: { type: String },
         recordedAt: { type: Date, default: Date.now },
         duration: { type: Number }
       }

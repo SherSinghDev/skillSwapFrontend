@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Device from 'expo-device';
 
@@ -16,40 +16,82 @@ if (Platform.OS !== 'web') {
 
 if (Notifications) {
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowAlert: true,
-      shouldPlaySound: true,
-      shouldSetBadge: true,
-      shouldShowBanner: true,
-      shouldShowList: true,
-    }),
+    handleNotification: async (notification: any) => {
+      const isRemotePush = notification?.request?.trigger?.type === 'push';
+      // In foreground, Socket.IO already delivers real-time banners/alerts + local notification.
+      // Suppress duplicate OS alert for remote pushes only when app is actively in foreground.
+      if (isRemotePush && AppState.currentState === 'active') {
+        return {
+          shouldShowAlert: false,
+          shouldPlaySound: false,
+          shouldSetBadge: true,
+          shouldShowBanner: false,
+          shouldShowList: false,
+        };
+      }
+      return {
+        shouldShowAlert: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+        shouldShowBanner: true,
+        shouldShowList: true,
+      };
+    },
   });
 }
 
-export function usePushNotifications() {
+export interface UsePushNotificationsOptions {
+  shouldRegister?: boolean;
+  onNotificationTap?: (data: Record<string, any>) => void;
+}
+
+export function usePushNotifications(options?: UsePushNotificationsOptions) {
+  const shouldRegister = Boolean(options?.shouldRegister);
   const [expoPushToken, setExpoPushToken] = useState<string>('');
   const [notification, setNotification] = useState<any>(null);
   const notificationListener = useRef<any>(undefined);
   const responseListener = useRef<any>(undefined);
+  const onTapRef = useRef(options?.onNotificationTap);
+  const handledResponseIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    onTapRef.current = options?.onNotificationTap;
+  }, [options?.onNotificationTap]);
 
   useEffect(() => {
     if (Platform.OS === 'web' || !Notifications) {
-      console.log('[PushNotifications] Push notifications not supported or running in Expo Go - skipping setup');
       return;
     }
 
-    // We intentionally do NOT call registerForPushNotificationsAsync() here on app load
-    // to prevent the system permission dialog from colliding with early user interactions
-    // like opening the camera. 
+    const handleResponse = (response: any) => {
+      const id = response?.notification?.request?.identifier || null;
+      if (id && handledResponseIdRef.current === id) return;
+      if (id) handledResponseIdRef.current = id;
 
-    notificationListener.current = Notifications.addNotificationReceivedListener((notification: any) => {
-      setNotification(notification);
-      console.log('[PushNotifications] Notification received:', notification);
+      const data = response?.notification?.request?.content?.data;
+      if (data && typeof data === 'object' && onTapRef.current) {
+        onTapRef.current(data as Record<string, any>);
+      }
+    };
+
+    notificationListener.current = Notifications.addNotificationReceivedListener((incoming: any) => {
+      setNotification(incoming);
     });
 
     responseListener.current = Notifications.addNotificationResponseReceivedListener((response: any) => {
-      console.log('[PushNotifications] Notification response:', response);
+      handleResponse(response);
     });
+
+    // Check if app was launched from a closed/killed state by tapping a notification
+    if (typeof Notifications.getLastNotificationResponseAsync === 'function') {
+      Notifications.getLastNotificationResponseAsync()
+        .then((lastResponse: any) => {
+          if (lastResponse) {
+            handleResponse(lastResponse);
+          }
+        })
+        .catch(() => {});
+    }
 
     return () => {
       if (notificationListener.current) {
@@ -61,6 +103,28 @@ export function usePushNotifications() {
     };
   }, []);
 
+  // Register device Expo Push Token once authenticated user has completed onboarding
+  useEffect(() => {
+    if (Platform.OS === 'web' || !Notifications || !shouldRegister) {
+      return;
+    }
+
+    let cancelled = false;
+    registerForPushNotificationsAsync()
+      .then((token) => {
+        if (!cancelled && token) {
+          setExpoPushToken(token);
+        }
+      })
+      .catch((err) => {
+        console.warn('[PushNotifications] Registration error:', err);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [shouldRegister]);
+
   const appMountTimeRef = useRef<number>(Date.now());
 
   const schedulePushNotification = async (title: string, body: string, data?: Record<string, unknown>, trigger?: any) => {
@@ -71,7 +135,7 @@ export function usePushNotifications() {
 
     if (Platform.OS === 'web') {
       if (typeof window !== 'undefined' && 'Notification' in window) {
-        const handleNotificationClick = function(this: Notification) {
+        const handleNotificationClick = function (this: Notification) {
           window.focus();
           if (data?.swapId) {
             window.location.href = `/#/swaps/${data.swapId}`;
@@ -90,22 +154,21 @@ export function usePushNotifications() {
     }
 
     if (!Notifications) {
-      console.log('[PushNotifications] Push notifications not supported or running in Expo Go - cannot schedule');
       return;
     }
 
     try {
+      const isCall = data?.type === 'video-call' || data?.type === 'class-video-call';
       await Notifications.scheduleNotificationAsync({
         content: {
           title,
           body,
           data: data ?? {},
           sound: true,
-          channelId: 'default',
+          channelId: isCall ? 'calls' : 'default',
         },
         trigger: trigger !== undefined ? trigger : null,
       });
-      console.log('[PushNotifications] Notification scheduled');
     } catch (error) {
       console.error('[PushNotifications] Failed to schedule notification:', error);
     }
@@ -118,43 +181,61 @@ export function usePushNotifications() {
   };
 }
 
-async function registerForPushNotificationsAsync() {
-  if (!Notifications) return;
-  let token;
+export async function registerForPushNotificationsAsync(): Promise<string | undefined> {
+  if (Platform.OS === 'web' || !Notifications) return undefined;
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
-      name: 'default',
+      name: 'General Notifications',
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: '#38BDF8',
     });
+
+    await Notifications.setNotificationChannelAsync('calls', {
+      name: 'Incoming Video Calls & Live Classes',
+      importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 400, 250, 400],
+      lightColor: '#6366F1',
+      sound: 'default',
+    });
   }
 
-  // Request notifications permission on both simulators/emulators and physical devices
   const { status: existingStatus } = await Notifications.getPermissionsAsync();
   let finalStatus = existingStatus;
-  
-  // Do not automatically prompt for permissions if they haven't been granted yet
-  // if (existingStatus !== 'granted') {
-  //   const { status } = await Notifications.requestPermissionsAsync({});
-  //   finalStatus = status;
-  // }
+
+  if (existingStatus !== 'granted') {
+    const { status } = await Notifications.requestPermissionsAsync({
+      ios: {
+        allowAlert: true,
+        allowBadge: true,
+        allowSound: true,
+      },
+    });
+    finalStatus = status;
+  }
+
   if (finalStatus !== 'granted') {
-    console.log('[PushNotifications] Permission not granted');
-    return;
+    console.log('[PushNotifications] Notification permission not granted');
+    return undefined;
   }
 
-  if (Device.isDevice) {
-    try {
-      const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
-      token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
-    } catch (error) {
-      console.log('[PushNotifications] Failed to get push token:', error);
-    }
-  } else {
-    console.log('[PushNotifications] Must use physical device for Push Notifications token');
+  if (!Device.isDevice && isExpoGo) {
+    console.log('[PushNotifications] Must use physical device for Push Notifications in Expo Go');
+    return undefined;
   }
 
-  return token;
+  try {
+    const projectId =
+      Constants.expoConfig?.extra?.eas?.projectId ??
+      Constants.easConfig?.projectId;
+    const tokenRes = projectId
+      ? await Notifications.getExpoPushTokenAsync({ projectId })
+      : await Notifications.getExpoPushTokenAsync();
+    console.log('[PushNotifications] Obtained Expo push token');
+    return tokenRes?.data;
+  } catch (error) {
+    console.warn('[PushNotifications] Failed to get Expo push token:', error);
+    return undefined;
+  }
 }

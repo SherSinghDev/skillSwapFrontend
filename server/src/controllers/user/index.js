@@ -592,6 +592,20 @@ router.post('/push-token', async (req, res) => {
     }
 });
 
+router.delete('/push-token', async (req, res) => {
+    try {
+        const userId = req.body?.userId || req.query?.userId;
+        if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
+            return res.status(400).json({ message: 'Valid userId is required' });
+        }
+        await User.findByIdAndUpdate(userId, { $unset: { pushToken: 1 } });
+        res.json({ success: true });
+    } catch (err) {
+        console.error('[Remove Push Token Error]', err);
+        res.status(500).json({ message: 'Failed to clear push token' });
+    }
+});
+
 router.post('/onboarding', async (req, res) => {
     try {
         const {

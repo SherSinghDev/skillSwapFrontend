@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   StyleSheet, Text, View, FlatList, TouchableOpacity, Image, TextInput, RefreshControl, ScrollView, useWindowDimensions,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { Search, X, Calendar, Clock, Users, Coins, Sparkles, Video, CheckCircle2, Layers, RotateCcw } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -205,7 +205,7 @@ export default function ClassesScreen() {
     return Math.floor(availableWidth / numColumns);
   }, [windowWidth, numColumns, gridPadding, gridGap]);
 
-  const { getClassesWithTeachers, isEnrolled } = useClasses();
+  const { getClassesWithTeachers, isEnrolled, refreshClasses } = useClasses();
   const { currentUser } = useCurrentUser();
   const { isBlocked } = useSafety();
   const [search, setSearch] = useState('');
@@ -287,10 +287,20 @@ export default function ClassesScreen() {
     });
   }, [allClasses, search, selectedCat, statusFilter]);
 
-  const onRefresh = useCallback(() => {
+  useFocusEffect(
+    useCallback(() => {
+      refreshClasses();
+    }, [refreshClasses]),
+  );
+
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 600);
-  }, []);
+    try {
+      await refreshClasses();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refreshClasses]);
 
   const renderClassCard = useCallback(({ item }: { item: ClassWithTeacher }) => {
     const enrolledUser = currentUser?.id ? isEnrolled(item.id, currentUser.id) || String(item.teacherId) === String(currentUser.id) : false;

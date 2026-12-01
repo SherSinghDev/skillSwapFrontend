@@ -29,6 +29,7 @@ import {
   Award,
   Coins,
   BookOpen,
+  Video,
 } from 'lucide-react-native';
 import { useAdmin } from '../../providers/admin';
 import { useEarnings } from '@/providers/earnings';
@@ -158,6 +159,14 @@ export default function AdminDashboard() {
       color: '#F97316',
       bg: '#FFF7ED',
       route: '/admin/classes',
+    },
+    {
+      title: 'Call Recordings',
+      subtitle: '100ms class & swap video recording links',
+      icon: Video,
+      color: '#7C3AED',
+      bg: '#F5F3FF',
+      route: '/admin/recordings',
     },
     {
       title: 'Blog Management',

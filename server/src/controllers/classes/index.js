@@ -11,6 +11,14 @@ const PointTransaction = require('../../models/PointTransaction');
 const SkillSwap = require('../../models/SkillSwap');
 const { broadcastEvent, emitToUser } = require('../../socket');
 const { isBlockedBetween } = require('../user');
+const {
+  getHmsClient,
+  extractS3ObjectKey,
+  resolveFreshRecordingUrl,
+  refreshExpiredRecordingsOnDocs,
+  verifyRecordingUrlExists,
+  renderRecordingUnavailableHtml,
+} = require('../../utils/hmsRecordings');
 
 const classesUploadDir = path.resolve(__dirname, '../../../assets/uploads/classes');
 if (!fs.existsSync(classesUploadDir)) {
@@ -64,10 +72,26 @@ const uploadAttachment = multer({
 
 /** Helper to format class object */
 function formatClass(c) {
+  const populatedTeacher = c.teacherId && typeof c.teacherId === 'object' && c.teacherId._id
+    ? {
+        id: c.teacherId._id.toString(),
+        _id: c.teacherId._id.toString(),
+        name: c.teacherId.name || 'Community Teacher',
+        username: c.teacherId.username || '',
+        avatarUrl: c.teacherId.avatarUrl || '',
+        bio: c.teacherId.bio || '',
+        location: c.teacherId.location || '',
+        rating: c.teacherId.rating ?? 5.0,
+        totalSwaps: c.teacherId.totalSwaps ?? 0,
+        isVerified: !!(c.teacherId.isVerified || c.teacherId.isIdentityVerified || c.teacherId.isAadhaarVerified),
+      }
+    : undefined;
+
   return {
     id: c._id.toString(),
     _id: c._id.toString(),
     teacherId: c.teacherId ? (c.teacherId._id ? c.teacherId._id.toString() : c.teacherId.toString()) : '',
+    ...(populatedTeacher ? { teacher: populatedTeacher } : {}),
     title: c.title,
     description: c.description,
     category: c.category,
@@ -147,7 +171,10 @@ router.post('/upload-attachment', uploadAttachment.single('file'), (req, res) =>
  */
 router.get('/', async (req, res) => {
   try {
-    const classes = await GroupClass.find().sort({ createdAt: -1 });
+    const classes = await GroupClass.find()
+      .populate('teacherId', 'name username avatarUrl bio location rating totalSwaps isVerified isIdentityVerified isAadhaarVerified')
+      .sort({ createdAt: -1 });
+    await refreshExpiredRecordingsOnDocs(classes, GroupClass);
     res.json(classes.map(formatClass));
   } catch (err) {
     console.error('[GET /classes error]', err);
@@ -934,6 +961,122 @@ router.post('/:id/assignments/:assignmentId/submit', async (req, res) => {
 });
 
 /**
+ * Shared helper to extract and save recording assets onto a GroupClass or SkillSwap document
+ */
+async function appendRecordingAssetsToDoc(targetDoc, eventData) {
+  let assets = Array.isArray(eventData.recording_assets) ? [...eventData.recording_assets] : [];
+
+  // Handle flat webhook payload (beam.recording.success and hls.recording.success)
+  const flatUrl = eventData.recording_presigned_url || eventData.recording_url || eventData.location || eventData.recording_path;
+  if (assets.length === 0 && flatUrl) {
+    assets.push({
+      url: flatUrl,
+      duration: eventData.duration || 0,
+    });
+  }
+
+  const hms = getHmsClient();
+
+  if (!Array.isArray(targetDoc.recordings)) {
+    targetDoc.recordings = [];
+  }
+
+  let updated = false;
+  for (const asset of assets) {
+    if (asset.type === 'chat') continue;
+    const assetId = asset.id || eventData.asset_id || eventData.recording_asset_id || '';
+    let resolvedUrl = asset.url || asset.presigned_url || asset.recording_presigned_url || asset.location || asset.recording_path || '';
+
+    if (!resolvedUrl && assetId && hms) {
+      try {
+        const presigned = await hms.recordingAssets.generatePreSignedURL(assetId, 86400);
+        resolvedUrl = presigned?.url || '';
+      } catch (e) {
+        console.warn('[100ms Webhook] Could not generate presigned URL for asset:', assetId, e.message);
+      }
+    }
+
+    if (!resolvedUrl) continue;
+
+    const newKey = extractS3ObjectKey(resolvedUrl);
+    const existingRec = targetDoc.recordings.find((r) => {
+      if (assetId && r.assetId && r.assetId === assetId) return true;
+      const rKey = extractS3ObjectKey(r.url);
+      if (newKey && rKey && (newKey === rKey || newKey.endsWith(rKey) || rKey.endsWith(newKey))) return true;
+      return r.url === resolvedUrl;
+    });
+
+    if (existingRec) {
+      if (existingRec.url !== resolvedUrl || (assetId && !existingRec.assetId)) {
+        existingRec.url = resolvedUrl;
+        if (assetId) existingRec.assetId = assetId;
+        updated = true;
+      }
+    } else {
+      targetDoc.recordings.push({
+        url: resolvedUrl,
+        ...(assetId ? { assetId } : {}),
+        recordedAt: asset.created_at ? new Date(asset.created_at) : new Date(),
+        duration: asset.duration || eventData.duration || 0,
+      });
+      updated = true;
+    }
+  }
+
+  if (updated) {
+    await targetDoc.save();
+  }
+  return updated;
+}
+
+/**
+ * GET /classes/:id/recordings/:index/watch
+ * Resolves a fresh non-expired 100ms pre-signed URL and redirects directly to playback
+ */
+router.get('/:id/recordings/:index/watch', async (req, res) => {
+  try {
+    const { id, index } = req.params;
+    const recIndex = parseInt(index, 10);
+    if (!mongoose.Types.ObjectId.isValid(id) || isNaN(recIndex) || recIndex < 0) {
+      return res.status(400).json({ message: 'Invalid class or recording index' });
+    }
+
+    const cls = await GroupClass.findById(id);
+    if (!cls || !Array.isArray(cls.recordings) || !cls.recordings[recIndex]) {
+      return res.status(404).json({ message: 'Recording not found' });
+    }
+
+    const rec = cls.recordings[recIndex];
+    const result = await resolveFreshRecordingUrl(cls.hmsRoomId, rec, { force: true, presignDuration: 86400 });
+
+    if (result.refreshed && result.url) {
+      rec.url = result.url;
+      if (result.assetId) rec.assetId = result.assetId;
+      await cls.save().catch(() => { });
+    }
+
+    const finalUrl = result.url || rec.url;
+    const probe = await verifyRecordingUrlExists(finalUrl);
+    if (!probe.exists) {
+      return res.status(404).send(
+        renderRecordingUnavailableHtml({
+          title: cls.title || 'Group Class Recording',
+          recordedAt: rec.recordedAt,
+          hmsRoomId: cls.hmsRoomId,
+          keyHint: extractS3ObjectKey(finalUrl),
+          status: probe.status,
+        })
+      );
+    }
+
+    return res.redirect(302, finalUrl);
+  } catch (err) {
+    console.error('[GET /classes/:id/recordings/:index/watch error]', err);
+    return res.status(500).json({ message: 'Failed to open class recording' });
+  }
+});
+
+/**
  * POST /classes/webhook/100ms
  * Webhook receiver for 100ms events (e.g. recording success)
  */
@@ -949,76 +1092,30 @@ router.post('/webhook/100ms', async (req, res) => {
 
     if (event && validEvents.includes(event.type) && event.data) {
       const roomId = event.data.room_id;
+      if (!roomId) return;
 
       // Find the class with this HMS Room ID
-      let cls = await GroupClass.findOne({ hmsRoomId: roomId });
-
+      const cls = await GroupClass.findOne({ hmsRoomId: roomId });
       if (cls) {
-        let assets = event.data.recording_assets || [];
-
-        // Handle flat webhook payload (beam.recording.success and hls.recording.success)
-        if (assets.length === 0 && (event.data.recording_presigned_url || event.data.location || event.data.recording_url || event.data.recording_path)) {
-          assets.push({
-            url: event.data.recording_presigned_url || event.data.recording_url || event.data.location || event.data.recording_path,
-            duration: event.data.duration || 0
-          });
-        }
-
-        let newRecordings = false;
-
-        for (const asset of assets) {
-          // check if we already have it
-          const exists = cls.recordings.find(r => r.url === asset.url);
-          if (!exists && asset.url) {
-            cls.recordings.push({
-              url: asset.url,
-              recordedAt: new Date(),
-              duration: asset.duration || 0
-            });
-            newRecordings = true;
-          }
-        }
-
-        if (newRecordings) {
-          await cls.save();
+        const added = await appendRecordingAssetsToDoc(cls, event.data);
+        if (added) {
+          console.log(`[100ms Webhook] Saved recording for GroupClass ${cls._id}`);
           broadcastEvent('class_updated', { classId: cls._id.toString(), action: 'recording_added' });
         }
-      } else {
-        // If not a class, maybe it's a swap room
-        const swap = await SkillSwap.findOne({ hmsRoomId: roomId });
-        if (swap) {
-          let assets = event.data.recording_assets || [];
+        return;
+      }
 
-          if (assets.length === 0 && (event.data.recording_presigned_url || event.data.location || event.data.recording_url || event.data.recording_path)) {
-            assets.push({
-              url: event.data.recording_presigned_url || event.data.recording_url || event.data.location || event.data.recording_path,
-              duration: event.data.duration || 0
-            });
-          }
-
-          let newRecordings = false;
-
-          for (const asset of assets) {
-            const exists = swap.recordings && swap.recordings.find(r => r.url === asset.url);
-            if (!exists && asset.url) {
-              if (!swap.recordings) swap.recordings = [];
-              swap.recordings.push({
-                url: asset.url,
-                recordedAt: new Date(),
-                duration: asset.duration || 0
-              });
-              newRecordings = true;
-            }
-          }
-
-          if (newRecordings) {
-            await swap.save();
-            const reqId = String(swap.requesterId?._id || swap.requesterId || '');
-            const recId = String(swap.recipientId?._id || swap.recipientId || '');
-            if (reqId) emitToUser(reqId, 'swap_updated', swap);
-            if (recId) emitToUser(recId, 'swap_updated', swap);
-            broadcastEvent('swap_updated', swap);
-          }
+      // If not a class, check if it's a swap room
+      const swap = await SkillSwap.findOne({ hmsRoomId: roomId });
+      if (swap) {
+        const added = await appendRecordingAssetsToDoc(swap, event.data);
+        if (added) {
+          console.log(`[100ms Webhook] Saved recording for SkillSwap ${swap._id}`);
+          const reqId = String(swap.requesterId?._id || swap.requesterId || '');
+          const recId = String(swap.recipientId?._id || swap.recipientId || '');
+          if (reqId) emitToUser(reqId, 'swap_updated', swap);
+          if (recId) emitToUser(recId, 'swap_updated', swap);
+          broadcastEvent('swap_updated', swap);
         }
       }
     }

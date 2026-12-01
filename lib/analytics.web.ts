@@ -89,3 +89,50 @@ export async function logSearch(searchTerm: string, category?: string): Promise<
     category: category || 'all',
   });
 }
+
+export async function logCourseView(courseId: string, courseName: string): Promise<void> {
+  await logEvent('course_view', {
+    course_id: String(courseId),
+    course_name: String(courseName),
+  });
+}
+
+export async function logCoursePurchase(courseId: string, value: number, currency: string = 'INR'): Promise<void> {
+  await logEvent('course_purchase', {
+    course_id: String(courseId),
+    value: Number(value),
+    currency: currency || 'INR',
+  });
+}
+
+export async function logSkillSwapRequest(skillOffered: string, skillWanted: string): Promise<void> {
+  await logEvent('skill_swap_request', {
+    skill_offered: String(skillOffered),
+    skill_wanted: String(skillWanted),
+  });
+}
+
+export async function setAnalyticsCollectionEnabled(_enabled: boolean): Promise<void> {
+  // No-op on web unless gtag consent mode is configured
+}
+
+export function analytics() {
+  return {
+    logEvent,
+    logScreenView,
+    setUserId,
+    setUserProperty,
+    logLogin,
+    logSignUp,
+    logCourseView,
+    logCoursePurchase,
+    logSkillSwapRequest,
+    logClassView,
+    logClassBooking,
+    logSwapRequest,
+    logSearch,
+    setAnalyticsCollectionEnabled,
+  };
+}
+
+export default analytics;

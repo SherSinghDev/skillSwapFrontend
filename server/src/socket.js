@@ -1,4 +1,5 @@
 const { Server } = require('socket.io');
+const { sendPushToUser, extractNotificationPushPayload } = require('./utils/pushNotifications');
 
 let io = null;
 
@@ -53,6 +54,8 @@ function initSocket(server) {
 
         uniqueUserIds.forEach((uid) => {
           io.to(`user_${uid}`).emit('incoming_call', payload);
+          const pushPayload = extractNotificationPushPayload('incoming_call', payload);
+          if (pushPayload) void sendPushToUser(uid, pushPayload);
           console.log(`[Socket.IO] Forwarded incoming_call to user_${uid}`);
         });
       }
@@ -84,6 +87,8 @@ function initSocket(server) {
         studentIds.forEach((uid) => {
           if (uid) {
             io.to(`user_${String(uid)}`).emit('incoming_call', payload);
+            const pushPayload = extractNotificationPushPayload('incoming_call', payload);
+            if (pushPayload) void sendPushToUser(String(uid), pushPayload);
             console.log(`[Socket.IO] Forwarded class incoming_call to student user_${uid}`);
           }
         });
@@ -188,6 +193,8 @@ function initSocket(server) {
     socket.on('send_notification', (data) => {
       if (data && data.userId) {
         io.to(`user_${String(data.userId)}`).emit('new_notification', data);
+        const pushPayload = extractNotificationPushPayload('new_notification', data);
+        if (pushPayload) void sendPushToUser(String(data.userId), pushPayload);
       }
     });
 
@@ -204,8 +211,16 @@ function getIO() {
 }
 
 function emitToUser(userId, event, data) {
-  if (io && userId) {
-    io.to(`user_${String(userId)}`).emit(event, data);
+  if (userId) {
+    if (io) {
+      io.to(`user_${String(userId)}`).emit(event, data);
+    }
+    if (event === 'new_notification' || event === 'incoming_call') {
+      const pushPayload = extractNotificationPushPayload(event, data);
+      if (pushPayload) {
+        void sendPushToUser(String(userId), pushPayload);
+      }
+    }
   }
 }
 

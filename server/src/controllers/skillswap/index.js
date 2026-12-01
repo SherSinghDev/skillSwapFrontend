@@ -959,7 +959,7 @@ router.get('/:id/100ms-room', async (req, res) => {
             const partner = await User.findById(partnerId);
 
             if (caller && partner) {
-                // Send real-time socket call alert to partner
+                // Send real-time socket call alert & push notification to partner
                 emitToUser(partnerId.toString(), 'incoming_call', {
                     swapId: swap._id.toString(),
                     callerId: caller._id.toString(),
@@ -969,26 +969,6 @@ router.get('/:id/100ms-room', async (req, res) => {
                     body: `${caller.name} started the video call. Tap to join!`,
                     mode: 'video',
                 });
-
-                if (partner.pushToken) {
-                    const { Expo } = require('expo-server-sdk');
-                    let expo = new Expo();
-                    if (Expo.isExpoPushToken(partner.pushToken)) {
-                        let messages = [{
-                            to: partner.pushToken,
-                            sound: 'default',
-                            title: 'Incoming Video Call',
-                            body: `${caller.name} is calling you for your skill swap!`,
-                            data: { swapId: swap._id, type: 'video-call' },
-                        }];
-                        try {
-                            await expo.sendPushNotificationsAsync(messages);
-                            console.log(`Sent incoming call push notification to ${partner.name}`);
-                        } catch (pushErr) {
-                            console.error('Error sending push notification:', pushErr);
-                        }
-                    }
-                }
             }
         }
 

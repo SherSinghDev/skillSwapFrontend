@@ -61,6 +61,7 @@ const SkillSwapSchema = new mongoose.Schema(
     lastAutoDebitedAt: { type: Date, default: null },
     recordings: [{
       url: String,
+      assetId: String,
       recordedAt: Date,
       duration: Number
     }]

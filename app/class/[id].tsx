@@ -830,7 +830,11 @@ export default function ClassDetailScreen() {
               <Text style={[s.sectionTitle, isSmallScreen && s.sectionTitleMobile]}>Class Recordings</Text>
             </View>
             {cls.recordings.map((rec: any, idx: number) => (
-              <TouchableOpacity key={idx} style={[s.assignmentItem, isSmallScreen && s.assignmentItemMobile]} onPress={() => Linking.openURL(rec.url)}>
+              <TouchableOpacity
+                key={idx}
+                style={[s.assignmentItem, isSmallScreen && s.assignmentItemMobile]}
+                onPress={() => Linking.openURL(`${url}/classes/${cls.id}/recordings/${idx}/watch`)}
+              >
                 <Text style={[s.assignmentTitle, isSmallScreen && s.assignmentTitleMobile]}>Recording {idx + 1}</Text>
                 <Text style={[s.assignmentDesc, isSmallScreen && s.assignmentDescMobile]}>{new Date(rec.recordedAt).toLocaleString()}</Text>
                 <Text style={[s.downloadLink, isSmallScreen && s.downloadLinkMobile]}>Watch Recording</Text>

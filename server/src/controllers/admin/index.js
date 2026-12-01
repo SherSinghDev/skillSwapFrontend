@@ -7,6 +7,18 @@ const Review = require('../../models/Review');
 const Verification = require('../../models/VerificationRequest');
 const PointTransaction = require('../../models/PointTransaction');
 const PaymentOrder = require('../../models/PaymentOrder');
+const GroupClass = require('../../models/GroupClass');
+const ClassEnrollment = require('../../models/ClassEnrollment');
+const SkillSwap = require('../../models/SkillSwap');
+const Skill = require('../../models/Skill');
+const {
+    getHmsClient,
+    extractS3ObjectKey,
+    resolveFreshRecordingUrl,
+    refreshExpiredRecordingsOnDocs,
+    verifyRecordingUrlExists,
+    renderRecordingUnavailableHtml,
+} = require('../../utils/hmsRecordings');
 const { emitToUser, broadcastEvent } = require('../../socket');
 
 /*
@@ -533,5 +545,392 @@ const getAdminTransactions = async (req, res) => {
 
 router.get('/transactions', getAdminTransactions);
 router.get('/users/transactions', getAdminTransactions);
+
+/**
+ * Helper to build a safe user summary object for admin recordings responses
+ */
+const formatRecordingUser = (userDoc) => {
+    if (!userDoc || typeof userDoc !== 'object') {
+        return {
+            id: userDoc ? String(userDoc) : '',
+            name: 'Unknown User',
+            email: '',
+            username: '',
+            phone: '',
+            avatarUrl: '',
+        };
+    }
+    return {
+        id: userDoc._id ? userDoc._id.toString() : String(userDoc.id || ''),
+        name: userDoc.name || 'Community Member',
+        email: userDoc.email || '',
+        username: userDoc.username || '',
+        phone: userDoc.phone || '',
+        avatarUrl: userDoc.avatarUrl || '',
+    };
+};
+
+/**
+ * GET /api/admin/recordings
+ * Retrieve all 100ms call recording links from Group Classes and Skill Swaps with full metadata
+ */
+const getAdminRecordings = async (req, res) => {
+    try {
+        const { sourceType = 'all', search = '' } = req.query;
+
+        const [recordedClasses, recordedSwaps] = await Promise.all([
+            sourceType === 'swap'
+                ? Promise.resolve([])
+                : GroupClass.find({ 'recordings.0': { $exists: true } })
+                    .populate('teacherId', 'name email username phone avatarUrl')
+                    .sort({ updatedAt: -1 })
+                    .lean(),
+            sourceType === 'class'
+                ? Promise.resolve([])
+                : SkillSwap.find({ 'recordings.0': { $exists: true } })
+                    .populate('requesterId', 'name email username phone avatarUrl')
+                    .populate('recipientId', 'name email username phone avatarUrl')
+                    .populate('requesterSkillId', 'title category')
+                    .populate('recipientSkillId', 'title category')
+                    .sort({ updatedAt: -1 })
+                    .lean(),
+        ]);
+
+        // Auto-refresh any expired S3 pre-signed URLs before returning to Admin Panel
+        await Promise.all([
+            refreshExpiredRecordingsOnDocs(recordedClasses, GroupClass),
+            refreshExpiredRecordingsOnDocs(recordedSwaps, SkillSwap),
+        ]);
+
+        // Load enrollments for all recorded classes so admin sees enrolled student details
+        const classIds = recordedClasses.map((c) => c._id);
+        const enrollmentsByClass = {};
+        if (classIds.length > 0) {
+            const enrollments = await ClassEnrollment.find({
+                classId: { $in: classIds },
+                status: { $ne: 'cancelled' },
+            })
+                .populate('studentId', 'name email username phone avatarUrl')
+                .lean();
+
+            for (const enr of enrollments) {
+                const cId = enr.classId ? enr.classId.toString() : '';
+                if (!cId) continue;
+                if (!enrollmentsByClass[cId]) enrollmentsByClass[cId] = [];
+                enrollmentsByClass[cId].push({
+                    ...formatRecordingUser(enr.studentId),
+                    enrollmentStatus: enr.status,
+                    enrolledAt: enr.enrolledAt,
+                });
+            }
+        }
+
+        const recordingItems = [];
+
+        for (const cls of recordedClasses) {
+            const classId = cls._id.toString();
+            const teacher = formatRecordingUser(cls.teacherId);
+            const students = enrollmentsByClass[classId] || [];
+            const recs = Array.isArray(cls.recordings) ? cls.recordings : [];
+
+            recs.forEach((rec, idx) => {
+                if (!rec || !rec.url) return;
+                const recordedAt = rec.recordedAt
+                    ? new Date(rec.recordedAt).toISOString()
+                    : (cls.updatedAt ? new Date(cls.updatedAt).toISOString() : new Date().toISOString());
+
+                recordingItems.push({
+                    id: `class-${classId}-${rec._id ? rec._id.toString() : idx}`,
+                    sourceType: 'class',
+                    parentId: classId,
+                    rawIndex: idx,
+                    recordingIndex: idx + 1,
+                    totalSessionRecordings: recs.length,
+                    recordingUrl: rec.url,
+                    recordedAt,
+                    duration: typeof rec.duration === 'number' ? rec.duration : 0,
+                    hmsRoomId: cls.hmsRoomId || '',
+                    status: cls.status || 'open',
+                    title: cls.title || 'Untitled Class',
+                    category: cls.category || '',
+                    subCategory: cls.subCategory || '',
+                    level: cls.level || '',
+                    sessionType: cls.sessionType || 'single',
+                    billingCycle: cls.billingCycle || 'one_time',
+                    seatPriceCredits: cls.seatPriceCredits ?? 0,
+                    startISO: cls.startISO || '',
+                    endISO: cls.endISO || '',
+                    startedAt: cls.startedAt || '',
+                    teacher,
+                    students,
+                    enrolledCount: students.length,
+                    maxCapacity: cls.maxCapacity ?? 0,
+                });
+            });
+        }
+
+        for (const swap of recordedSwaps) {
+            const swapId = swap._id.toString();
+            const requester = formatRecordingUser(swap.requesterId);
+            const recipient = formatRecordingUser(swap.recipientId);
+            const reqSkillTitle = swap.requesterSkillId?.title || '';
+            const reqSkillCategory = swap.requesterSkillId?.category || '';
+            const recSkillTitle = swap.recipientSkillId?.title || '';
+            const recSkillCategory = swap.recipientSkillId?.category || '';
+            const recs = Array.isArray(swap.recordings) ? swap.recordings : [];
+
+            recs.forEach((rec, idx) => {
+                if (!rec || !rec.url) return;
+                const recordedAt = rec.recordedAt
+                    ? new Date(rec.recordedAt).toISOString()
+                    : (swap.updatedAt ? new Date(swap.updatedAt).toISOString() : new Date().toISOString());
+
+                const summaryTitle = recSkillTitle && reqSkillTitle
+                    ? `${reqSkillTitle} <-> ${recSkillTitle}`
+                    : (recSkillTitle || reqSkillTitle || '1-on-1 Skill Swap Call');
+
+                recordingItems.push({
+                    id: `swap-${swapId}-${rec._id ? rec._id.toString() : idx}`,
+                    sourceType: 'swap',
+                    parentId: swapId,
+                    rawIndex: idx,
+                    recordingIndex: idx + 1,
+                    totalSessionRecordings: recs.length,
+                    recordingUrl: rec.url,
+                    recordedAt,
+                    duration: typeof rec.duration === 'number' ? rec.duration : 0,
+                    hmsRoomId: swap.hmsRoomId || '',
+                    status: swap.status || 'scheduled',
+                    title: summaryTitle,
+                    swapType: swap.swapType || 'swap',
+                    locationPreference: swap.locationPreference || 'Virtual Video Call',
+                    requester,
+                    recipient,
+                    requesterSkillTitle: reqSkillTitle,
+                    requesterSkillCategory: reqSkillCategory,
+                    recipientSkillTitle: recSkillTitle,
+                    recipientSkillCategory: recSkillCategory,
+                    createdAt: swap.createdAt ? new Date(swap.createdAt).toISOString() : '',
+                });
+            });
+        }
+
+        recordingItems.sort((a, b) => new Date(b.recordedAt).getTime() - new Date(a.recordedAt).getTime());
+
+        let filteredItems = recordingItems;
+        const q = String(search || '').trim().toLowerCase();
+        if (q.length > 0) {
+            filteredItems = recordingItems.filter((item) => {
+                const haystack = [
+                    item.title,
+                    item.category,
+                    item.hmsRoomId,
+                    item.parentId,
+                    item.recordingUrl,
+                    item.teacher?.name,
+                    item.teacher?.email,
+                    item.teacher?.username,
+                    item.requester?.name,
+                    item.requester?.email,
+                    item.requester?.username,
+                    item.recipient?.name,
+                    item.recipient?.email,
+                    item.recipient?.username,
+                    item.requesterSkillTitle,
+                    item.recipientSkillTitle,
+                    ...(item.students || []).flatMap((s) => [s.name, s.email, s.username]),
+                ]
+                    .filter(Boolean)
+                    .join(' ')
+                    .toLowerCase();
+                return haystack.includes(q);
+            });
+        }
+
+        const classRecordingsCount = filteredItems.filter((r) => r.sourceType === 'class').length;
+        const swapRecordingsCount = filteredItems.filter((r) => r.sourceType === 'swap').length;
+        const totalDurationSeconds = filteredItems.reduce((acc, r) => acc + (r.duration || 0), 0);
+
+        res.json({
+            success: true,
+            recordings: filteredItems,
+            stats: {
+                totalRecordings: filteredItems.length,
+                classRecordingsCount,
+                swapRecordingsCount,
+                totalDurationSeconds,
+                uniqueClassesCount: new Set(filteredItems.filter((r) => r.sourceType === 'class').map((r) => r.parentId)).size,
+                uniqueSwapsCount: new Set(filteredItems.filter((r) => r.sourceType === 'swap').map((r) => r.parentId)).size,
+            },
+        });
+    } catch (error) {
+        console.error('[Admin Recordings Error]', error);
+        res.status(500).json({ message: 'Failed to fetch call recordings', error: error.message });
+    }
+};
+
+router.get('/recordings', getAdminRecordings);
+router.get('/users/recordings', getAdminRecordings);
+
+/**
+ * POST /api/admin/recordings/sync
+ * Optional on-demand sync from 100ms Recording Assets API for rooms that have hmsRoomId
+ */
+const syncAdminRecordings = async (req, res) => {
+    try {
+        if (!process.env.HMS_ACCESS_KEY || !process.env.HMS_SECRET) {
+            return res.status(400).json({ message: '100ms credentials are not configured on the server' });
+        }
+
+        const HMS = require('@100mslive/server-sdk');
+        const hms = new HMS.SDK(process.env.HMS_ACCESS_KEY, process.env.HMS_SECRET);
+
+        const [classesWithRoom, swapsWithRoom] = await Promise.all([
+            GroupClass.find({ hmsRoomId: { $exists: true, $ne: '' } }).sort({ updatedAt: -1 }).limit(100),
+            SkillSwap.find({ hmsRoomId: { $exists: true, $ne: '' } }).sort({ updatedAt: -1 }).limit(100),
+        ]);
+
+        let syncedCount = 0;
+
+        const syncDocFrom100ms = async (doc) => {
+            if (!doc.hmsRoomId) return 0;
+            let addedForDoc = 0;
+            try {
+                const assets = [];
+                for await (const asset of hms.recordingAssets.list({ room_id: doc.hmsRoomId })) {
+                    assets.push(asset);
+                }
+
+                if (!Array.isArray(doc.recordings)) doc.recordings = [];
+
+                for (const asset of assets) {
+                    if (asset.status !== 'completed' || asset.type === 'chat') continue;
+
+                    let assetUrl = asset.url || asset.presigned_url || '';
+                    if (!assetUrl && asset.id) {
+                        try {
+                            const presigned = await hms.recordingAssets.generatePreSignedURL(asset.id);
+                            assetUrl = presigned?.url || '';
+                        } catch (urlErr) {
+                            console.warn(`[Admin Sync] Failed presigned URL for asset ${asset.id}:`, urlErr.message);
+                        }
+                    }
+
+                    if (!assetUrl) continue;
+
+                    const assetKey = extractS3ObjectKey(assetUrl || asset.path || '');
+                    const existingRec = doc.recordings.find((r) => {
+                        if (asset.id && r.assetId && r.assetId === asset.id) return true;
+                        const rKey = extractS3ObjectKey(r.url);
+                        if (assetKey && rKey && (assetKey === rKey || assetKey.endsWith(rKey) || rKey.endsWith(assetKey))) return true;
+                        return r.url === assetUrl;
+                    });
+                    if (existingRec) {
+                        if (existingRec.url !== assetUrl || (asset.id && !existingRec.assetId)) {
+                            existingRec.url = assetUrl;
+                            if (asset.id) existingRec.assetId = asset.id;
+                            addedForDoc += 1;
+                        }
+                    } else {
+                        doc.recordings.push({
+                            url: assetUrl,
+                            ...(asset.id ? { assetId: asset.id } : {}),
+                            recordedAt: asset.created_at ? new Date(asset.created_at) : new Date(),
+                            duration: asset.duration || 0,
+                        });
+                        addedForDoc += 1;
+                    }
+                }
+
+                if (addedForDoc > 0) {
+                    await doc.save();
+                }
+            } catch (roomErr) {
+                console.warn(`[Admin Sync] Room ${doc.hmsRoomId} sync error:`, roomErr.message);
+            }
+            return addedForDoc;
+        };
+
+        for (const cls of classesWithRoom) {
+            syncedCount += await syncDocFrom100ms(cls);
+        }
+        for (const swap of swapsWithRoom) {
+            syncedCount += await syncDocFrom100ms(swap);
+        }
+
+        res.json({
+            success: true,
+            syncedCount,
+            message: syncedCount > 0
+                ? `Synced ${syncedCount} new recording${syncedCount === 1 ? '' : 's'} from 100ms`
+                : 'All 100ms recordings are already up to date',
+        });
+    } catch (error) {
+        console.error('[Admin Sync Recordings Error]', error);
+        res.status(500).json({ message: 'Failed to sync recordings from 100ms', error: error.message });
+    }
+};
+
+router.post('/recordings/sync', syncAdminRecordings);
+router.post('/users/recordings/sync', syncAdminRecordings);
+
+/**
+ * GET /api/admin/recordings/watch/:sourceType/:parentId/:index
+ * Always generates a fresh 100ms pre-signed URL when expired (or on demand) and redirects cleanly
+ */
+const watchAdminRecording = async (req, res) => {
+    try {
+        const { sourceType, parentId, index } = req.params;
+        const recIndex = parseInt(index, 10);
+
+        if (!mongoose.Types.ObjectId.isValid(parentId) || isNaN(recIndex) || recIndex < 0) {
+            return res.status(400).json({ message: 'Invalid recording reference' });
+        }
+
+        const Model = sourceType === 'class' ? GroupClass : (sourceType === 'swap' ? SkillSwap : null);
+        if (!Model) {
+            return res.status(400).json({ message: 'Invalid sourceType (must be class or swap)' });
+        }
+
+        const doc = await Model.findById(parentId);
+        if (!doc || !Array.isArray(doc.recordings) || !doc.recordings[recIndex]) {
+            return res.status(404).json({ message: 'Recording not found' });
+        }
+
+        const rec = doc.recordings[recIndex];
+        const result = await resolveFreshRecordingUrl(doc.hmsRoomId, rec, {
+            force: true,
+            presignDuration: 86400,
+        });
+
+        if (result.refreshed && result.url) {
+            rec.url = result.url;
+            if (result.assetId) rec.assetId = result.assetId;
+            await doc.save().catch(() => { });
+        }
+
+        const finalUrl = result.url || rec.url;
+        const probe = await verifyRecordingUrlExists(finalUrl);
+        if (!probe.exists) {
+            return res.status(404).send(
+                renderRecordingUnavailableHtml({
+                    title: doc.title || `${sourceType === 'class' ? 'Group Class' : 'Skill Swap'} Recording`,
+                    recordedAt: rec.recordedAt,
+                    hmsRoomId: doc.hmsRoomId,
+                    keyHint: extractS3ObjectKey(finalUrl),
+                    status: probe.status,
+                })
+            );
+        }
+
+        return res.redirect(302, finalUrl);
+    } catch (error) {
+        console.error('[Admin Watch Recording Error]', error);
+        return res.status(500).json({ message: 'Failed to open recording' });
+    }
+};
+
+router.get('/recordings/watch/:sourceType/:parentId/:index', watchAdminRecording);
+router.get('/users/recordings/watch/:sourceType/:parentId/:index', watchAdminRecording);
 
 module.exports = router;

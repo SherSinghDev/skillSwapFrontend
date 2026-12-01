@@ -155,8 +155,35 @@ export const [NotificationsProvider, useNotifications] = createContextHook<Notif
   // received during the active session will appear in the notifications tab.
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
+  const handlePushNotificationTap = useCallback((data: Record<string, any>) => {
+    if (!data) return;
+    const targetCallId = data.swapId || data.classId;
+    if ((data.type === 'video-call' || data.type === 'call') && targetCallId) {
+      router.push(`/call/${targetCallId}?mode=${data.mode || 'video'}&isJoining=true` as any);
+      return;
+    }
+    if ((data.type === 'class-video-call' || data.action === 'join_class') && targetCallId) {
+      router.push(`/call/${targetCallId}?mode=video` as any);
+      return;
+    }
+    if (data.classId) {
+      router.push(`/class/${data.classId}` as any);
+      return;
+    }
+    if (data.swapId) {
+      router.push(`/swaps/${data.swapId}` as any);
+      return;
+    }
+    if (typeof data.link === 'string' && data.link.length > 0) {
+      router.push(data.link as any);
+    }
+  }, [router]);
+
   const [isStorageLoaded, setIsStorageLoaded] = useState<boolean>(false);
-  const { expoPushToken, schedulePushNotification } = usePushNotifications();
+  const { expoPushToken, schedulePushNotification } = usePushNotifications({
+    shouldRegister: Boolean(isAuthUser && hasCompletedOnboarding && currentUserId),
+    onNotificationTap: handlePushNotificationTap,
+  });
 
   // Dedicated banner notification state — ONLY set when addNotification creates
   // a genuinely runtime notification. Never set from storage or initial data loading.
@@ -295,9 +322,9 @@ export const [NotificationsProvider, useNotifications] = createContextHook<Notif
     );
   }, [currentUserId]);
 
-  // Register push token with backend
+  // Register push token with backend whenever authenticated user & token are ready
   useEffect(() => {
-    if (!hasCompletedOnboarding) return;
+    if (!isAuthUser || !hasCompletedOnboarding) return;
     if (expoPushToken && expoPushToken.length > 0 && currentUserId) {
       fetch(`${url}/users/push-token`, {
         method: 'POST',
@@ -307,7 +334,7 @@ export const [NotificationsProvider, useNotifications] = createContextHook<Notif
         .then(() => console.log('[Notifications] Registered push token with backend'))
         .catch((err) => console.error('[Notifications] Failed to register token:', err));
     }
-  }, [expoPushToken, currentUserId, hasCompletedOnboarding]);
+  }, [expoPushToken, currentUserId, hasCompletedOnboarding, isAuthUser]);
 
   const addNotification = useCallback((input: AddNotificationInput) => {
     if (!currentUserId || !isAuthUser) return;

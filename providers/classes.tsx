@@ -150,12 +150,20 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
   const [enrollments, setEnrollments] = useState<ClassEnrollment[]>(() => mockEnrollments.map(e => ({ ...e })));
   const alertedClassRemindersRef = useRef<Set<string>>(new Set<string>());
 
+  const shouldSkipPublicWebFetch = useCallback(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+    const token = window.localStorage ? window.localStorage.getItem('@skillswap/auth_token') : null;
+    if (token || currentUser?.id) return false;
+    const path = window.location?.pathname || '/';
+    const publicMarketingRoutes = ['/', '/swap', '/learn', '/teach', '/about', '/contact', '/help', '/privacy', '/terms', '/login'];
+    return publicMarketingRoutes.includes(path) || path.startsWith('/blogs');
+  }, [currentUser?.id]);
+
   // Fetch classes and enrollments from backend API
-  const fetchClassesFromBackend = useCallback(async () => {
-    // Web performance: Do not fetch heavy class catalog on public landing page for unauthenticated visitors
-    if (Platform.OS === 'web') {
-      const token = typeof window !== 'undefined' && window.localStorage ? window.localStorage.getItem('@skillswap/auth_token') : null;
-      if (!token) return;
+  const fetchClassesFromBackend = useCallback(async (force = false) => {
+    // Web performance: Do not fetch heavy class catalog on public landing/marketing pages for unauthenticated visitors
+    if (!force && shouldSkipPublicWebFetch()) {
+      return;
     }
     try {
       const [resClasses, resEnrollments] = await Promise.all([
@@ -177,14 +185,9 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
     } catch (err) {
       console.warn('[ClassesProvider] Failed to fetch classes from backend:', err);
     }
-  }, []);
+  }, [shouldSkipPublicWebFetch]);
 
   useEffect(() => {
-    // Web performance: Skip class fetch on landing page for unauthenticated visitors
-    if (Platform.OS === 'web') {
-      const token = typeof window !== 'undefined' && window.localStorage ? window.localStorage.getItem('@skillswap/auth_token') : null;
-      if (!token) return;
-    }
     fetchClassesFromBackend();
   }, [fetchClassesFromBackend]);
 
@@ -193,7 +196,7 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
     if (!socket) return;
 
     const handleClassUpdated = () => {
-      fetchClassesFromBackend();
+      fetchClassesFromBackend(true);
     };
 
     socket.on('class_updated', handleClassUpdated);
@@ -210,15 +213,12 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
 
   // Periodic polling fallback to guarantee real-time sync across all clients
   useEffect(() => {
-    if (Platform.OS === 'web') {
-      const token = typeof window !== 'undefined' && window.localStorage ? window.localStorage.getItem('@skillswap/auth_token') : null;
-      if (!token) return;
-    }
+    if (shouldSkipPublicWebFetch()) return;
     const interval = setInterval(() => {
       fetchClassesFromBackend();
     }, 4000);
     return () => clearInterval(interval);
-  }, [fetchClassesFromBackend]);
+  }, [fetchClassesFromBackend, shouldSkipPublicWebFetch]);
 
   // Automated background monthly subscription check for monthly classes
   useEffect(() => {
@@ -392,10 +392,27 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
 
   const buildClassWithTeacher = useCallback(
     (cls: GroupClass): ClassWithTeacher => {
-      const fallbackUser = currentUser ?? mockUsers[0];
-      const teacher = allUsers.find(u => String(u.id) === String(cls.teacherId)) ?? fallbackUser;
+      const matchedUser = allUsers.find(
+        u => String(u.id || (u as any)._id) === String(cls.teacherId)
+      );
+      const populatedTeacher = (cls as any).teacher;
+      const isSelf = currentUser?.id && String(currentUser.id) === String(cls.teacherId);
+      const teacher = matchedUser || populatedTeacher || (isSelf ? currentUser : {
+        id: String(cls.teacherId || 'teacher'),
+        name: 'Community Teacher',
+        username: 'teacher',
+        avatarUrl: '',
+        bio: '',
+        location: '',
+        skillsOffered: [],
+        skillsWanted: [],
+        rating: 5.0,
+        totalSwaps: 0,
+        joinedDate: '',
+        credits: 0,
+      });
       const clsEnrollments = enrollments.filter(e => String(e.classId) === String(cls.id) && e.status === 'enrolled');
-      return { ...cls, teacher, enrolledCount: clsEnrollments.length, enrollments: clsEnrollments };
+      return { ...cls, teacher: teacher as any, enrolledCount: clsEnrollments.length, enrollments: clsEnrollments };
     },
     [allUsers, currentUser, enrollments],
   );
@@ -730,6 +747,8 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
     });
   }, [classes, activeEnrollments, currentUser, earnCredits, addNotification, loadUser, refreshUserEarnings, fetchClassesFromBackend]);
 
+  const refreshClasses = useCallback(() => fetchClassesFromBackend(true), [fetchClassesFromBackend]);
+
   const value: ClassesContextValue = useMemo(() => ({
     classes,
     enrollments,
@@ -746,12 +765,12 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
     cancelEnrollment,
     completeClass,
     cancelClass,
-    refreshClasses: fetchClassesFromBackend,
+    refreshClasses,
     getNextSessionDate: getNextClassSessionDate,
   }), [
     classes, enrollments, openClasses, getClassesWithTeachers, getClassById,
     getMyTeachingClasses, getClassesByTeacher, getMyEnrolledClasses, getEnrollmentsForClass, isEnrolled,
-    createClass, enrollInClass, cancelEnrollment, completeClass, cancelClass, fetchClassesFromBackend,
+    createClass, enrollInClass, cancelEnrollment, completeClass, cancelClass, refreshClasses,
   ]);
 
   return value;

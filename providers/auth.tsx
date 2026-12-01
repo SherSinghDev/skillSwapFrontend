@@ -306,6 +306,17 @@ export const [AuthProvider, useAuth] = createContextHook<AuthContextValue>(() =>
     // Sign out from Google Sign-In (clears cached account so the picker shows next time)
     if (Platform.OS !== 'web') {
       try {
+        const targetUserId = user?.id || (user as any)?._id;
+        if (targetUserId && !user?.isDemo) {
+          fetch(`${url}/users/push-token`, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: targetUserId }),
+          }).catch(() => {});
+        }
+      } catch {}
+
+      try {
         await GoogleSignin.signOut();
         console.log('[Auth] Google Sign-In signed out');
       } catch (e) {
@@ -314,7 +325,7 @@ export const [AuthProvider, useAuth] = createContextHook<AuthContextValue>(() =>
     }
 
     await clearToken();
-  }, [clearToken]);
+  }, [clearToken, user]);
 
   const deleteAccount = useCallback(async () => {
     console.log('[Auth] Deleting account');

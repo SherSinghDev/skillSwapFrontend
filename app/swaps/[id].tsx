@@ -1091,47 +1091,6 @@ export default function SwapDetailScreen() {
             )}
           </View>
         )}
-        
-        {swap.recordings && swap.recordings.length > 0 && (
-          <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
-            <View style={[styles.sectionHeaderRow, isSmallScreen && styles.sectionHeaderRowMobile]}>
-              <Text style={[styles.sectionHeading, isSmallScreen && styles.sectionHeadingMobile]}>Session Recordings</Text>
-              <Video size={isSmallScreen ? 15 : 18} color={Colors.light.primary} />
-            </View>
-            <View style={{ gap: isSmallScreen ? 8 : 12 }}>
-              {swap.recordings.map((recording, idx) => {
-                 const recDate = new Date(recording.recordedAt).toLocaleString(undefined, { 
-                    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' 
-                 });
-                 const durationMin = Math.round((recording.duration || 0) / 60);
-                 
-                 return (
-                   <TouchableOpacity
-                     key={idx}
-                     style={[styles.recordingCard, isSmallScreen && styles.recordingCardMobile]}
-                     onPress={() => {
-                        if (Platform.OS === 'web') {
-                           window.open(recording.url, '_blank');
-                        } else {
-                           // open in browser
-                           // router.push could be used if there's a webview, but let's just log or alert
-                        }
-                     }}
-                     activeOpacity={0.8}
-                   >
-                      <View style={[styles.recordingIconBox, isSmallScreen && styles.recordingIconBoxMobile]}>
-                        <Video size={isSmallScreen ? 15 : 20} color="#8B5CF6" />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.recordingTitle, isSmallScreen && styles.recordingTitleMobile]}>Recording {idx + 1}</Text>
-                        <Text style={[styles.recordingMeta, isSmallScreen && styles.recordingMetaMobile]}>{recDate} • {durationMin} min</Text>
-                      </View>
-                   </TouchableOpacity>
-                 );
-              })}
-            </View>
-          </View>
-        )}
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
@@ -2403,34 +2362,6 @@ const styles = StyleSheet.create({
     fontWeight: '700' as const,
     color: '#8B5CF6',
   },
-  recordingCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    backgroundColor: Colors.light.background,
-    borderWidth: 1,
-    borderColor: Colors.light.borderLight,
-    padding: 14,
-    borderRadius: 16,
-  },
-  recordingIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(139, 92, 246, 0.1)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  recordingTitle: {
-    fontSize: 15,
-    fontWeight: '700' as const,
-    color: Colors.light.text,
-    marginBottom: 2,
-  },
-  recordingMeta: {
-    fontSize: 13,
-    color: Colors.light.textSecondary,
-  },
   heroBannerMobile: {
     paddingHorizontal: 12,
     paddingTop: 12,
@@ -2659,22 +2590,6 @@ const styles = StyleSheet.create({
   },
   completeTextMobile: {
     fontSize: 12,
-  },
-  recordingCardMobile: {
-    padding: 10,
-    borderRadius: 12,
-    gap: 10,
-  },
-  recordingIconBoxMobile: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-  },
-  recordingTitleMobile: {
-    fontSize: 12.5,
-  },
-  recordingMetaMobile: {
-    fontSize: 10.5,
   },
   modalCardMobile: {
     borderRadius: 16,
