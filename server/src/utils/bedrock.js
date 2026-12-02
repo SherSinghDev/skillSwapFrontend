@@ -13,7 +13,7 @@ const BEDROCK_REGION =
 const PRIMARY_MODEL_ID =
   process.env.BEDROCK_MODEL_ID || 'amazon.nova-2-lite-v1:0';
 
-// Uses EC2 Instance Profile IAM role (app-ai-bedrock-role) automatically — no static keys required
+// Uses EC2 Instance Profile IAM role (leteski-ec2-ai-s3-role) automatically — no static keys required
 const bedrockClient = new BedrockRuntimeClient({
   region: BEDROCK_REGION,
 });
@@ -42,7 +42,9 @@ function isInferenceProfileRequiredError(err) {
   const msg = String(err?.message || '').toLowerCase();
   return (
     err?.name === 'ValidationException' &&
-    (msg.includes('inference profile') || msg.includes('on-demand throughput'))
+    (msg.includes('inference profile') ||
+      msg.includes('on-demand throughput') ||
+      msg.includes('operation not allowed'))
   );
 }
 
