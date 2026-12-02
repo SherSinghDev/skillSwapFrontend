@@ -647,7 +647,7 @@ export default function UserProfileScreen() {
                   <View style={[styles.skillImage, { backgroundColor: Colors.light.backgroundTertiary }]} />
                 )}
                 <View style={[styles.skillOverlay, isSmallScreen && styles.skillOverlayMobile]}>
-                  {skill.certificateUri && (
+                  {skill.certificateStatus === 'approved' && (
                     <View style={styles.skillCertChip}>
                       <BadgeCheck size={13} color="#FFFFFF" />
                     </View>

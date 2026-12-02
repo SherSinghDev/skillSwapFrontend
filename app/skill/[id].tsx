@@ -431,7 +431,7 @@ export default function SkillDetailScreen() {
             <View style={[styles.levelBadge, isSmallScreen && styles.levelBadgeMobile]}>
               <Text style={[styles.levelText, isSmallScreen && styles.levelTextMobile]}>{skill.level}</Text>
             </View>
-            {Boolean(skill.certificateUri) ? (
+            {skill.certificateStatus === 'approved' ? (
               <View style={[styles.certVerifiedBadge, isSmallScreen && styles.certVerifiedBadgeMobile]}>
                 <BadgeCheck size={isSmallScreen ? 12 : 14} color="#10B981" />
                 <Text style={[styles.certVerifiedBadgeText, isSmallScreen && styles.certVerifiedBadgeTextMobile]}>Certified</Text>
