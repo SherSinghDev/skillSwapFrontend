@@ -22,55 +22,10 @@ const {
   renderRecordingUnavailableHtml,
 } = require('../../utils/hmsRecordings');
 
-const classesUploadDir = path.resolve(__dirname, '../../../assets/uploads/classes');
-if (!fs.existsSync(classesUploadDir)) {
-  fs.mkdirSync(classesUploadDir, { recursive: true });
-}
+const { createMemoryUpload, uploadMulterFileToS3 } = require('../../utils/s3Storage');
 
-const attachmentsUploadDir = path.resolve(__dirname, '../../../assets/uploads/attachments');
-if (!fs.existsSync(attachmentsUploadDir)) {
-  fs.mkdirSync(attachmentsUploadDir, { recursive: true });
-}
-
-// Multer storage for class cover images
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    if (!fs.existsSync(classesUploadDir)) {
-      fs.mkdirSync(classesUploadDir, { recursive: true });
-    }
-    cb(null, classesUploadDir);
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const ext = file.originalname ? path.extname(file.originalname) : '.jpg';
-    cb(null, 'cover-' + uniqueSuffix + (ext || '.jpg'));
-  },
-});
-
-const uploadCover = multer({
-  storage: storage,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
-});
-
-// Multer storage for class attachments (assignments/submissions)
-const attachmentStorage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    if (!fs.existsSync(attachmentsUploadDir)) {
-      fs.mkdirSync(attachmentsUploadDir, { recursive: true });
-    }
-    cb(null, attachmentsUploadDir);
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const ext = file.originalname ? path.extname(file.originalname) : '';
-    cb(null, 'file-' + uniqueSuffix + ext);
-  },
-});
-
-const uploadAttachment = multer({
-  storage: attachmentStorage,
-  limits: { fileSize: 20 * 1024 * 1024 }, // 20MB limit
-});
+const uploadCover = createMemoryUpload({ maxSizeBytes: 10 * 1024 * 1024 }); // 10MB limit
+const uploadAttachment = createMemoryUpload({ maxSizeBytes: 20 * 1024 * 1024 }); // 20MB limit
 
 /** Helper to format class object */
 function formatClass(c) {
@@ -135,15 +90,19 @@ function formatEnrollment(e) {
 
 /**
  * POST /classes/upload-cover
- * Upload class cover image via Multer
+ * Upload class cover image via Multer -> S3
  */
-router.post('/upload-cover', uploadCover.single('coverImage'), (req, res) => {
+router.post('/upload-cover', uploadCover.single('coverImage'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'No image file uploaded' });
     }
-    const coverUrl = `/uploads/classes/${req.file.filename}`;
-    res.json({ coverUrl, filename: req.file.filename });
+    const uploaded = await uploadMulterFileToS3(req.file, {
+      folder: 'classes',
+      prefix: 'cover',
+      fallbackExt: '.jpg',
+    });
+    res.json({ coverUrl: uploaded.url, filename: uploaded.filename });
   } catch (err) {
     console.error('[POST /classes/upload-cover error]', err);
     res.status(500).json({ error: err.message });
@@ -152,15 +111,18 @@ router.post('/upload-cover', uploadCover.single('coverImage'), (req, res) => {
 
 /**
  * POST /classes/upload-attachment
- * Upload file for assignment or submission
+ * Upload file for assignment or submission -> S3
  */
-router.post('/upload-attachment', uploadAttachment.single('file'), (req, res) => {
+router.post('/upload-attachment', uploadAttachment.single('file'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'No file uploaded' });
     }
-    const fileUrl = `/uploads/attachments/${req.file.filename}`;
-    res.json({ fileUrl, filename: req.file.filename });
+    const uploaded = await uploadMulterFileToS3(req.file, {
+      folder: 'attachments',
+      prefix: 'file',
+    });
+    res.json({ fileUrl: uploaded.url, filename: uploaded.filename });
   } catch (err) {
     console.error('[POST /classes/upload-attachment error]', err);
     res.status(500).json({ error: err.message });
@@ -207,7 +169,12 @@ router.post('/', uploadCover.single('coverImage'), async (req, res) => {
     let { teacherId, title, description, category, subCategory, level, coverImageUrl, startISO, endISO, sessionType, billingCycle, sessionCount, scheduleDays, maxCapacity, seatPriceCredits } = req.body;
 
     if (req.file) {
-      coverImageUrl = `/uploads/classes/${req.file.filename}`;
+      const uploaded = await uploadMulterFileToS3(req.file, {
+        folder: 'classes',
+        prefix: 'cover',
+        fallbackExt: '.jpg',
+      });
+      coverImageUrl = uploaded.url;
     }
 
     if (!teacherId || !title || !description || !category || !level || !startISO || !endISO) {

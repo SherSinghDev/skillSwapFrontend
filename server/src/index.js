@@ -18,6 +18,7 @@ const earningsRoutes = require('./controllers/earnings');
 const classRoutes = require('./controllers/classes');
 const reportsRoutes = require('./controllers/reports');
 const aiRoutes = require('./controllers/ai');
+const { s3UploadServeMiddleware } = require('./utils/s3Storage');
 const Review = require('./models/Review');
 // let Users = require('./models/User')
 
@@ -46,6 +47,7 @@ app.use(express.static(path.join(__dirname, '../assets')))
 app.use('/uploads', express.static(path.join(__dirname, '../assets/uploads')))
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')))
 app.use('/uploads', express.static(path.join(__dirname, './uploads')))
+app.use('/uploads', s3UploadServeMiddleware)
 
 
 
@@ -103,7 +105,7 @@ const { initSocket } = require('./socket');
 const server = http.createServer(app);
 initSocket(server);
 
-console.log("Hello Hello");
+console.log("S3 Added");
 
 
 // listening

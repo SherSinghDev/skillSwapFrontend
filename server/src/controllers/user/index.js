@@ -13,26 +13,9 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
-const avatarsUploadDir = path.resolve(__dirname, '../../../assets/uploads/avatars');
-if (!fs.existsSync(avatarsUploadDir)) {
-    fs.mkdirSync(avatarsUploadDir, { recursive: true });
-}
+const { createMemoryUpload, uploadMulterFileToS3 } = require('../../utils/s3Storage');
 
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        if (!fs.existsSync(avatarsUploadDir)) {
-            fs.mkdirSync(avatarsUploadDir, { recursive: true });
-        }
-        cb(null, avatarsUploadDir);
-    },
-    filename: (req, file, cb) => {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        const ext = file.originalname ? path.extname(file.originalname) : '.jpg';
-        cb(null, `avatar-${uniqueSuffix}${ext || '.jpg'}`);
-    }
-});
-
-const uploadAvatar = multer({ storage: storage });
+const uploadAvatar = createMemoryUpload({ maxSizeBytes: 10 * 1024 * 1024 }); // 10MB limit
     
 
 const fileFilter = (req, file, cb) => {
@@ -304,7 +287,12 @@ router.put(
             if (bio !== undefined) updateData.bio = String(bio).trim();
             if (location !== undefined) updateData.location = String(location).trim();
             if (req.file) {
-                updateData.avatarUrl = `/uploads/avatars/${req.file.filename}`;
+                const uploaded = await uploadMulterFileToS3(req.file, {
+                    folder: 'avatars',
+                    prefix: 'avatar',
+                    fallbackExt: '.jpg',
+                });
+                updateData.avatarUrl = uploaded.url;
             }
             if (teacherProfile !== undefined) {
                 let parsedTeacher = null;
@@ -398,12 +386,6 @@ router.put(
                         await Skill.findByIdAndUpdate(skillId, { $set: skillUpdate });
                     }
                 }
-            }
-
-            // If avatar uploaded
-            if (req.file) {
-                console.log(`/uploads/avatars/${req.file.filename}`);
-                updateData.avatarUrl = `/uploads/avatars/${req.file.filename}`;
             }
 
             const updatedUser = await User.findByIdAndUpdate(

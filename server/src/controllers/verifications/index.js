@@ -13,32 +13,13 @@ const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
 const { broadcastEvent } = require('../../socket');
+const { createMemoryUpload, uploadMulterFileToS3 } = require('../../utils/s3Storage');
 
 const router = express.Router();
 const VerificationRequest = require('../../models/VerificationRequest');
 
-const verificationsUploadDir = path.resolve(__dirname, '../../../assets/uploads/verifications');
-if (!fs.existsSync(verificationsUploadDir)) {
-    fs.mkdirSync(verificationsUploadDir, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        if (!fs.existsSync(verificationsUploadDir)) {
-            fs.mkdirSync(verificationsUploadDir, { recursive: true });
-        }
-        cb(null, verificationsUploadDir);
-    },
-    filename: function (req, file, cb) {
-        const uniqueName = Date.now() + '-' + Math.round(Math.random() * 1e9);
-        const ext = path.extname(file.originalname || '') || '.jpg';
-        cb(null, uniqueName + ext);
-    },
-});
-
-const uploadDocument = multer({
-    storage,
-    limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+const uploadDocument = createMemoryUpload({
+    maxSizeBytes: 10 * 1024 * 1024, // 10MB
     fileFilter: (req, file, cb) => {
         cb(null, true);
     },
@@ -159,13 +140,17 @@ router.get('/my/:id', async (req, res) => {
 // ─────────────────────────────────────────────
 // 2. SUBMIT DOCUMENT VERIFICATION (IDENTITY, ETC)
 // ─────────────────────────────────────────────
-router.post('/upload-document', uploadDocument.single('document'), (req, res) => {
+router.post('/upload-document', uploadDocument.single('document'), async (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ message: 'No file uploaded' });
         }
-        const documentUrl = `/uploads/verifications/${req.file.filename}`;
-        res.json({ documentUrl });
+        const uploaded = await uploadMulterFileToS3(req.file, {
+            folder: 'verifications',
+            prefix: 'doc',
+            fallbackExt: '.jpg',
+        });
+        res.json({ documentUrl: uploaded.url });
     } catch (error) {
         console.error('[Upload Document Error]', error);
         res.status(500).json({ message: 'Failed to upload document' });
@@ -178,7 +163,12 @@ router.post('/submit', uploadDocument.single('document'), async (req, res) => {
         let documentUrl = req.body.documentUrl;
 
         if (req.file) {
-            documentUrl = `/uploads/verifications/${req.file.filename}`;
+            const uploaded = await uploadMulterFileToS3(req.file, {
+                folder: 'verifications',
+                prefix: 'doc',
+                fallbackExt: '.jpg',
+            });
+            documentUrl = uploaded.url;
         }
 
         if (!userId) {

@@ -10,46 +10,28 @@ let mongoose = require('mongoose');
 const router = express.Router();
 
 const { broadcastEvent } = require('../../socket');
+const { createMemoryUpload, uploadMulterFileToS3 } = require('../../utils/s3Storage');
 
-const certificatesUploadDir = path.resolve(__dirname, '../../../assets/uploads/certificates');
-if (!fs.existsSync(certificatesUploadDir)) {
-    fs.mkdirSync(certificatesUploadDir, { recursive: true });
-}
-
-// Multer storage for skill certificates
-const certStorage = multer.diskStorage({
-    destination: function (req, file, cb) {
-        if (!fs.existsSync(certificatesUploadDir)) {
-            fs.mkdirSync(certificatesUploadDir, { recursive: true });
-        }
-        cb(null, certificatesUploadDir);
-    },
-    filename: function (req, file, cb) {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-        const ext = file.originalname ? path.extname(file.originalname) : '.jpg';
-        cb(null, 'cert-' + uniqueSuffix + (ext || '.jpg'));
-    },
-});
-
-const uploadCertificate = multer({
-    storage: certStorage,
-    limits: { fileSize: 15 * 1024 * 1024 }, // 15MB limit
-});
+const uploadCertificate = createMemoryUpload({ maxSizeBytes: 15 * 1024 * 1024 }); // 15MB limit
 
 /**
  * POST /api/skills/upload-certificate
- * Upload a certificate image via Multer
+ * Upload a certificate image via Multer -> S3
  */
 router.post('/upload-certificate', uploadCertificate.single('certificate'), async (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ error: 'No certificate file provided' });
         }
-        const relativePath = `/uploads/certificates/${req.file.filename}`;
+        const uploaded = await uploadMulterFileToS3(req.file, {
+            folder: 'certificates',
+            prefix: 'cert',
+            fallbackExt: '.jpg',
+        });
         res.json({
             message: 'Certificate uploaded successfully',
-            certificateUri: relativePath,
-            filename: req.file.filename,
+            certificateUri: uploaded.url,
+            filename: uploaded.filename,
         });
     } catch (err) {
         console.error('[Upload Certificate Error]', err);
@@ -59,7 +41,7 @@ router.post('/upload-certificate', uploadCertificate.single('certificate'), asyn
 
 /**
  * POST /api/skills/:id/certificate
- * Upload a certificate file via Multer directly for a skill and update its status
+ * Upload a certificate file via Multer -> S3 directly for a skill and update its status
  */
 router.post('/:id/certificate', uploadCertificate.single('certificate'), async (req, res) => {
     try {
@@ -68,7 +50,12 @@ router.post('/:id/certificate', uploadCertificate.single('certificate'), async (
             return res.status(400).json({ error: 'No certificate file provided' });
         }
 
-        const relativePath = `/uploads/certificates/${req.file.filename}`;
+        const uploaded = await uploadMulterFileToS3(req.file, {
+            folder: 'certificates',
+            prefix: 'cert',
+            fallbackExt: '.jpg',
+        });
+        const relativePath = uploaded.url;
         const skill = await Skill.findById(id);
         if (!skill) {
             return res.status(404).json({ error: 'Skill not found' });
