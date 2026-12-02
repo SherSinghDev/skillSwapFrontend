@@ -16,6 +16,7 @@ import { logCoursePurchase } from '@/lib/analytics';
 import url from '@/constants/backurl';
 
 interface CreateClassInput {
+  skillId?: string;
   title: string;
   description: string;
   category: SkillCategory;
@@ -491,6 +492,7 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         teacherId: currentUserId,
+        ...(input.skillId ? { skillId: input.skillId } : {}),
         title: input.title,
         description: input.description,
         category: input.category,
@@ -507,8 +509,13 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
         seatPriceCredits: input.seatPriceCredits,
       }),
     })
-      .then(res => res.json())
-      .then(data => {
+      .then(async res => {
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          setClasses(prev => prev.filter(c => c.id !== tempId));
+          console.error('[ClassesProvider] Create class rejected:', data?.error || res.status);
+          return;
+        }
         if (data && (data.id || data._id)) {
           const created: GroupClass = { ...cls, id: data.id || data._id };
           setClasses(prev => prev.map(c => c.id === tempId ? created : c));

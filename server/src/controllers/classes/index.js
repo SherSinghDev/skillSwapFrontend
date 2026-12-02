@@ -9,6 +9,7 @@ const ClassEnrollment = require('../../models/ClassEnrollment');
 const User = require('../../models/User');
 const PointTransaction = require('../../models/PointTransaction');
 const SkillSwap = require('../../models/SkillSwap');
+const Skill = require('../../models/Skill');
 const { broadcastEvent, emitToUser } = require('../../socket');
 const { isBlockedBetween } = require('../user');
 const {
@@ -166,7 +167,7 @@ router.get('/enrollments', async (req, res) => {
  */
 router.post('/', uploadCover.single('coverImage'), async (req, res) => {
   try {
-    let { teacherId, title, description, category, subCategory, level, coverImageUrl, startISO, endISO, sessionType, billingCycle, sessionCount, scheduleDays, maxCapacity, seatPriceCredits } = req.body;
+    let { teacherId, skillId, title, description, category, subCategory, level, coverImageUrl, startISO, endISO, sessionType, billingCycle, sessionCount, scheduleDays, maxCapacity, seatPriceCredits } = req.body;
 
     if (req.file) {
       const uploaded = await uploadMulterFileToS3(req.file, {
@@ -179,6 +180,19 @@ router.post('/', uploadCover.single('coverImage'), async (req, res) => {
 
     if (!teacherId || !title || !description || !category || !level || !startISO || !endISO) {
       return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    if (skillId) {
+      const skill = await Skill.findById(skillId);
+      if (!skill) {
+        return res.status(404).json({ error: 'Selected skill not found' });
+      }
+      if (String(skill.userId) !== String(teacherId)) {
+        return res.status(403).json({ error: 'You can only create a class from your own skill' });
+      }
+      if (skill.certificateStatus !== 'approved') {
+        return res.status(403).json({ error: 'A verified certificate is required on the selected skill before creating a group class.' });
+      }
     }
 
     const cls = new GroupClass({

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, View, ScrollView, TouchableOpacity, TextInput, Platform, Modal, Pressable, Image, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Calendar as CalendarIcon, Clock as ClockIcon, Users, Coins, Image as ImageIcon, Check, Sparkles, X, ChevronLeft, ChevronRight, CalendarDays, Clock3, Upload, Camera, Bot } from 'lucide-react-native';
+import { Calendar as CalendarIcon, Clock as ClockIcon, Users, Coins, Image as ImageIcon, Check, Sparkles, X, ChevronLeft, ChevronRight, CalendarDays, Clock3, Upload, Camera, Bot, ShieldAlert, ShieldCheck } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -31,12 +31,20 @@ const BILLING_CYCLES: { key: ClassBillingCycle; label: string }[] = [
 const WEEK_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const DEFAULT_COVER = 'https://images.unsplash.com/photo-1497486751825-1233686d5d80?w=800';
 
+const isSkillCertificateVerified = (sk?: Skill | null): boolean =>
+  Boolean(sk && sk.certificateStatus === 'approved');
+
 function SkillChipItem({ sk, isSelected, onSelect }: { sk: Skill; isSelected: boolean; onSelect: () => void }) {
   const [imgUrl, setImgUrl] = useState(() => resolveImageUrl(sk.imageUrl, DEFAULT_COVER) || DEFAULT_COVER);
+  const verified = isSkillCertificateVerified(sk);
 
   return (
     <TouchableOpacity
-      style={[s.skillChipBtn, isSelected && s.chipActive]}
+      style={[
+        s.skillChipBtn,
+        !verified && s.skillChipBtnUnverified,
+        isSelected && (verified ? s.chipActive : s.skillChipBtnUnverifiedSelected),
+      ]}
       onPress={onSelect}
       activeOpacity={0.7}
     >
@@ -46,6 +54,11 @@ function SkillChipItem({ sk, isSelected, onSelect }: { sk: Skill; isSelected: bo
         onError={() => setImgUrl(DEFAULT_COVER)}
       />
       <Text style={[s.chipText, isSelected && s.chipTextActive]}>{sk.title}</Text>
+      {verified ? (
+        <ShieldCheck size={14} color={isSelected ? '#FFFFFF' : '#10B981'} />
+      ) : (
+        <ShieldAlert size={14} color={isSelected ? '#FFFFFF' : '#F59E0B'} />
+      )}
     </TouchableOpacity>
   );
 }
@@ -111,6 +124,11 @@ export default function CreateClassScreen() {
   const offeredSkills = useMemo(() => Array.isArray(currentUser?.skillsOffered) ? currentUser.skillsOffered : [], [currentUser]);
 
   const [pickedSkillId, setPickedSkillId] = useState<string | null>(null);
+  const selectedSkill = useMemo(
+    () => offeredSkills.find((sk) => (sk.id || (sk as any)._id) === pickedSkillId) || null,
+    [offeredSkills, pickedSkillId]
+  );
+  const isSelectedSkillUnverified = Boolean(selectedSkill && !isSkillCertificateVerified(selectedSkill));
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<string | null>('Technology');
@@ -460,6 +478,13 @@ export default function CreateClassScreen() {
       );
       return;
     }
+    if (selectedSkill && !isSkillCertificateVerified(selectedSkill)) {
+      showAlert(
+        'Verified Certificate Required',
+        `Your skill "${selectedSkill.title}" does not have a verified certificate yet. Please upload and verify its certificate before creating a group class.`
+      );
+      return;
+    }
     if (!title || title.trim().length < 2) {
       showAlert('Class Title Required', 'Please enter a title for your class (at least 2 characters).');
       return;
@@ -507,6 +532,7 @@ export default function CreateClassScreen() {
     setSubmitting(true);
     try {
       const cls = createClass({
+        skillId: pickedSkillId || undefined,
         title: title.trim(),
         description: finalDescription,
         category: category as SkillCategory,
@@ -540,7 +566,7 @@ export default function CreateClassScreen() {
     } finally {
       setSubmitting(false);
     }
-  }, [title, description, category, subCategory, level, coverUrl, dateStr, startDate, endDate, isRecurring, isWeekly, scheduleDays, startTime, endTime, capacity, seatPrice, sessionType, billingCycle, createClass, router, showAlert]);
+  }, [selectedSkill, pickedSkillId, title, description, category, subCategory, level, coverUrl, dateStr, startDate, endDate, isRecurring, isWeekly, scheduleDays, startTime, endTime, capacity, seatPrice, sessionType, billingCycle, createClass, router, showAlert, currentUser]);
 
   return (
     <ScrollView style={s.container} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
@@ -578,6 +604,32 @@ export default function CreateClassScreen() {
                 );
               })}
             </ScrollView>
+            {isSelectedSkillUnverified && selectedSkill && (
+              <View style={s.certWarningBox}>
+                <ShieldAlert size={18} color="#DC2626" style={{ marginTop: 2 }} />
+                <View style={{ flex: 1 }}>
+                  <Text style={s.certWarningTitle}>Verified Certificate Required</Text>
+                  <Text style={s.certWarningText}>
+                    "{selectedSkill.title}"{' '}
+                    {selectedSkill.certificateStatus === 'pending'
+                      ? 'certificate is currently pending review.'
+                      : selectedSkill.certificateStatus === 'rejected'
+                        ? 'certificate was rejected.'
+                        : 'does not have a verified certificate yet.'}{' '}
+                    You cannot create a group class for this skill until its certificate is approved.
+                  </Text>
+                  {pickedSkillId && (
+                    <TouchableOpacity
+                      style={s.certWarningActionBtn}
+                      onPress={() => router.push(`/skill/${pickedSkillId}` as any)}
+                      activeOpacity={0.75}
+                    >
+                      <Text style={s.certWarningActionText}>Upload / Check Certificate</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </View>
+            )}
           </View>
         )}
 
@@ -816,9 +868,16 @@ export default function CreateClassScreen() {
           </View>
         )}
 
-        <TouchableOpacity style={[s.submitBtn, isSmallScreen && s.submitBtnMobile, submitting && { opacity: 0.6 }]} onPress={handleCreate} disabled={submitting} activeOpacity={0.8}>
+        <TouchableOpacity
+          style={[s.submitBtn, isSmallScreen && s.submitBtnMobile, (submitting || isSelectedSkillUnverified) && { opacity: 0.5 }]}
+          onPress={handleCreate}
+          disabled={submitting || isSelectedSkillUnverified}
+          activeOpacity={0.8}
+        >
           <Check size={isSmallScreen ? 16 : 20} color="#FFFFFF" />
-          <Text style={[s.submitBtnText, isSmallScreen && s.submitBtnTextMobile]}>{submitting ? 'Creating...' : 'Create Class'}</Text>
+          <Text style={[s.submitBtnText, isSmallScreen && s.submitBtnTextMobile]}>
+            {submitting ? 'Creating...' : isSelectedSkillUnverified ? 'Certificate Verification Required' : 'Create Class'}
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -1321,6 +1380,49 @@ const s = StyleSheet.create({
   },
   submitBtnTextMobile: {
     fontSize: 13.5,
+  },
+  skillChipBtnUnverified: {
+    borderColor: '#F59E0B',
+    backgroundColor: '#FFFBEB',
+  },
+  skillChipBtnUnverifiedSelected: {
+    backgroundColor: '#D97706',
+    borderColor: '#D97706',
+  },
+  certWarningBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginTop: 10,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+  },
+  certWarningTitle: {
+    fontSize: 13,
+    fontWeight: '700' as const,
+    color: '#991B1B',
+    marginBottom: 2,
+  },
+  certWarningText: {
+    fontSize: 12.5,
+    color: '#B91C1C',
+    lineHeight: 18,
+  },
+  certWarningActionBtn: {
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: '#DC2626',
+  },
+  certWarningActionText: {
+    fontSize: 12,
+    fontWeight: '700' as const,
+    color: '#FFFFFF',
   },
 });
 
