@@ -13,6 +13,7 @@ import {
   FlatList,
   useWindowDimensions,
   RefreshControl,
+  Platform,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import {
@@ -42,6 +43,7 @@ import { useSafety } from '@/providers/safety';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeTopInset } from '@/lib/safeArea';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import url from '@/constants/backurl';
 import UserAvatar from '@/components/UserAvatar';
 import { sortByNewestFirst, getItemTimestamp } from '@/lib/timestamps';
 
@@ -390,6 +392,61 @@ export default function ExploreScreen() {
     activeTab === 'teachers' ? filteredSkills.length
     : activeTab === 'learners' ? filteredLearners.length
     : filteredSwappers.length;
+
+  const lastLoggedSearchKeyRef = useRef<string>('');
+
+  const logExploreSearch = useCallback(
+    (rawQuery: string) => {
+      const trimmed = rawQuery.trim();
+      if (trimmed.length < 2) return;
+
+      const dedupKey = `${trimmed.toLowerCase()}|${activeTab}|${selectedCategory}|${selectedSubcategory}`;
+      if (lastLoggedSearchKeyRef.current === dedupKey) return;
+      lastLoggedSearchKeyRef.current = dedupKey;
+
+      const isRealUser = Boolean(
+        currentUser?.id && currentUser.id !== '1' && !(currentUser as any).isDemo
+      );
+
+      fetch(`${url}/api/admin/search-logs`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: isRealUser ? currentUser?.id : undefined,
+          userName: currentUser?.name || 'Guest',
+          userEmail: currentUser?.email || '',
+          query: trimmed,
+          activeTab,
+          category: selectedCategory,
+          subcategory: selectedSubcategory,
+          level: filters.level,
+          minRating: filters.minRating,
+          sortBy: filters.sortBy,
+          resultsCount,
+          platform: Platform.OS,
+        }),
+      }).catch(() => {});
+    },
+    [
+      activeTab,
+      selectedCategory,
+      selectedSubcategory,
+      filters.level,
+      filters.minRating,
+      filters.sortBy,
+      resultsCount,
+      currentUser,
+    ]
+  );
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) return;
+    const timer = setTimeout(() => {
+      logExploreSearch(trimmed);
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [searchQuery, logExploreSearch]);
 
   const isMultiCol = numColumns > 1;
 

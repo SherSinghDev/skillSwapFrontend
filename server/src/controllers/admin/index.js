@@ -11,6 +11,7 @@ const GroupClass = require('../../models/GroupClass');
 const ClassEnrollment = require('../../models/ClassEnrollment');
 const SkillSwap = require('../../models/SkillSwap');
 const Skill = require('../../models/Skill');
+const ExploreSearchLog = require('../../models/ExploreSearchLog');
 const {
     getHmsClient,
     extractS3ObjectKey,
@@ -932,5 +933,169 @@ const watchAdminRecording = async (req, res) => {
 
 router.get('/recordings/watch/:sourceType/:parentId/:index', watchAdminRecording);
 router.get('/users/recordings/watch/:sourceType/:parentId/:index', watchAdminRecording);
+
+/*
+  POST /api/admin/search-logs
+  Log an Explore page search query with user & filter context
+*/
+router.post('/search-logs', async (req, res) => {
+    try {
+        const {
+            userId,
+            userName,
+            userEmail,
+            query,
+            activeTab,
+            category,
+            subcategory,
+            level,
+            minRating,
+            sortBy,
+            resultsCount,
+            platform,
+        } = req.body || {};
+
+        const trimmedQuery = typeof query === 'string' ? query.trim().slice(0, 200) : '';
+        if (trimmedQuery.length < 2) {
+            return res.status(200).json({ ok: true, skipped: true });
+        }
+
+        const normalizedQuery = trimmedQuery.toLowerCase();
+        const validUserId = userId && mongoose.Types.ObjectId.isValid(String(userId)) ? String(userId) : null;
+        const safeTab = ['teachers', 'learners', 'both'].includes(activeTab) ? activeTab : 'teachers';
+        const safeCategory = typeof category === 'string' && category.trim() ? category.trim() : 'All';
+        const safeSubcategory = typeof subcategory === 'string' && subcategory.trim() ? subcategory.trim() : 'All';
+        const safeResults = Number.isFinite(Number(resultsCount)) ? Math.max(0, Number(resultsCount)) : 0;
+
+        // Deduplicate rapid identical searches within 15 seconds
+        const recentCutoff = new Date(Date.now() - 15000);
+        const existingRecent = await ExploreSearchLog.findOne({
+            userId: validUserId,
+            normalizedQuery,
+            activeTab: safeTab,
+            category: safeCategory,
+            subcategory: safeSubcategory,
+            createdAt: { $gte: recentCutoff },
+        });
+
+        if (existingRecent) {
+            existingRecent.resultsCount = safeResults;
+            await existingRecent.save();
+            return res.status(200).json({ ok: true, id: existingRecent._id, deduplicated: true });
+        }
+
+        const log = await ExploreSearchLog.create({
+            userId: validUserId,
+            userName: typeof userName === 'string' && userName.trim() ? userName.trim() : 'Guest',
+            userEmail: typeof userEmail === 'string' ? userEmail.trim() : '',
+            query: trimmedQuery,
+            normalizedQuery,
+            activeTab: safeTab,
+            category: safeCategory,
+            subcategory: safeSubcategory,
+            level: typeof level === 'string' && level.trim() ? level.trim() : 'Any',
+            minRating: Number(minRating) || 0,
+            sortBy: typeof sortBy === 'string' && sortBy.trim() ? sortBy.trim() : 'Newest',
+            resultsCount: safeResults,
+            platform: typeof platform === 'string' && platform.trim() ? platform.trim() : 'unknown',
+        });
+
+        return res.status(201).json({ ok: true, id: log._id });
+    } catch (error) {
+        console.error('[POST /admin/search-logs Error]', error);
+        return res.status(500).json({ message: 'Failed to log search' });
+    }
+});
+
+/*
+  GET /api/admin/search-logs
+  Fetch Explore search logs with populated user details & summary stats
+*/
+router.get('/search-logs', async (req, res) => {
+    try {
+        const { q = '', tab = 'all', limit = '150' } = req.query;
+        const parsedLimit = Math.min(400, Math.max(10, parseInt(String(limit), 10) || 150));
+
+        const filter = {};
+        if (['teachers', 'learners', 'both'].includes(String(tab))) {
+            filter.activeTab = String(tab);
+        }
+
+        const qTrim = typeof q === 'string' ? q.trim() : '';
+        if (qTrim) {
+            const safeRegex = new RegExp(qTrim.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+            filter.$or = [
+                { query: safeRegex },
+                { userName: safeRegex },
+                { userEmail: safeRegex },
+                { category: safeRegex },
+                { subcategory: safeRegex },
+            ];
+        }
+
+        const [logs, totalSearches, zeroResultSearches, distinctUsers, topQueriesRaw] = await Promise.all([
+            ExploreSearchLog.find(filter)
+                .sort({ createdAt: -1 })
+                .limit(parsedLimit)
+                .populate('userId', 'name email username avatarUrl location role'),
+            ExploreSearchLog.countDocuments(),
+            ExploreSearchLog.countDocuments({ resultsCount: 0 }),
+            ExploreSearchLog.distinct('userId', { userId: { $ne: null } }),
+            ExploreSearchLog.aggregate([
+                {
+                    $group: {
+                        _id: '$normalizedQuery',
+                        query: { $first: '$query' },
+                        count: { $sum: 1 },
+                        avgResults: { $avg: '$resultsCount' },
+                        lastSearchedAt: { $max: '$createdAt' },
+                    },
+                },
+                { $sort: { count: -1, lastSearchedAt: -1 } },
+                { $limit: 10 },
+            ]),
+        ]);
+
+        const formattedLogs = logs.map((doc) => {
+            const populatedUser = doc.userId && typeof doc.userId === 'object' && doc.userId._id ? doc.userId : null;
+            return {
+                id: doc._id.toString(),
+                userId: populatedUser ? populatedUser._id.toString() : null,
+                userName: populatedUser?.name || doc.userName || 'Guest',
+                userEmail: populatedUser?.email || doc.userEmail || '',
+                userUsername: populatedUser?.username || '',
+                userAvatarUrl: populatedUser?.avatarUrl || '',
+                userLocation: populatedUser?.location || '',
+                query: doc.query,
+                activeTab: doc.activeTab,
+                category: doc.category,
+                subcategory: doc.subcategory,
+                level: doc.level,
+                minRating: doc.minRating,
+                sortBy: doc.sortBy,
+                resultsCount: doc.resultsCount,
+                platform: doc.platform,
+                createdAt: doc.createdAt,
+            };
+        });
+
+        return res.json({
+            logs: formattedLogs,
+            stats: {
+                totalSearches,
+                uniqueUsers: distinctUsers.length,
+                zeroResultSearches,
+                topQueries: topQueriesRaw.map((item) => ({
+                    query: item.query || item._id,
+                    count: item.count,
+                    avgResults: Math.round(item.avgResults || 0),
+                })),
+            },
+        });
+    } catch (error) {
+        console.error('[GET /admin/search-logs Error]', error);
+        return res.status(500).json({ message: 'Failed to fetch search logs' });
+    }
+});
 
 module.exports = router;

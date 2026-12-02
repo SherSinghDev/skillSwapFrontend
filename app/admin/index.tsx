@@ -30,6 +30,7 @@ import {
   Coins,
   BookOpen,
   Video,
+  Search,
 } from 'lucide-react-native';
 import { useAdmin } from '../../providers/admin';
 import { useEarnings } from '@/providers/earnings';
@@ -167,6 +168,14 @@ export default function AdminDashboard() {
       color: '#7C3AED',
       bg: '#F5F3FF',
       route: '/admin/recordings',
+    },
+    {
+      title: 'Explore Searches',
+      subtitle: 'See what users searched & filter insights',
+      icon: Search,
+      color: '#0284C7',
+      bg: '#E0F2FE',
+      route: '/admin/search-logs',
     },
     {
       title: 'Blog Management',
