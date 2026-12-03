@@ -28,20 +28,15 @@ jobs:
             fi
 
             if [ -n "$TARGET_DIR" ]; then
-              echo "🚀 Updating backend in $TARGET_DIR..."
+              echo "🚀 Updating backend container in $TARGET_DIR..."
               cd "$TARGET_DIR"
               git fetch origin main
               git checkout -- package-lock.json 2>/dev/null || true
               git reset --hard origin/main
-              if [ -d "server" ]; then
-                cd server
-                npm install --omit=dev --legacy-peer-deps
-                cd ..
-              fi
-              npm install --omit=dev --legacy-peer-deps
-              pm2 restart all || pm2 restart skillswap-backend || pm2 reload all
-              pm2 status
-              echo "✅ Backend updated & restarted successfully"
+              docker compose up -d --build
+              docker image prune -f
+              docker ps
+              echo "✅ Backend Docker container updated & restarted successfully"
             else
               echo "⚠️ Backend directory not found"
             fi
