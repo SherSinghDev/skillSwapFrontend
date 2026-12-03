@@ -223,15 +223,37 @@ export default function OnboardingScreen() {
   const currentStep = steps[stepIndex] ?? 'welcome';
   const totalSteps = steps.length;
 
-  const getFinalTeachSkills = () => selectedTeachSkills.map(s => s === 'Other' && customTeachCategory.trim() ? customTeachCategory.trim() : s);
-  const getFinalLearnSkills = () => selectedLearnSkills.map(s => s === 'Other' && customLearnCategory.trim() ? customLearnCategory.trim() : s);
+  const SKILL_KEY_SEP = '::';
+  const makeSkillKey = (category: string, subcategory: string) => `${category}${SKILL_KEY_SEP}${subcategory}`;
+  const parseSkillKey = (key: string): { category: string | null; subcategory: string } => {
+    const idx = key.indexOf(SKILL_KEY_SEP);
+    if (idx === -1) return { category: null, subcategory: key };
+    return { category: key.slice(0, idx), subcategory: key.slice(idx + SKILL_KEY_SEP.length) };
+  };
+  const getSkillDisplayName = (key: string) => parseSkillKey(key).subcategory;
+  const getSkillCategory = (key: string) => {
+    const parsed = parseSkillKey(key);
+    return parsed.category || findCategoryForSubcategory(parsed.subcategory) || 'Other / Miscellaneous';
+  };
+
+  const getFinalTeachSkills = () =>
+    selectedTeachSkills.map(s => {
+      const name = getSkillDisplayName(s);
+      return name === 'Other' && customTeachCategory.trim() ? customTeachCategory.trim() : name;
+    });
+  const getFinalLearnSkills = () =>
+    selectedLearnSkills.map(s => {
+      const name = getSkillDisplayName(s);
+      return name === 'Other' && customLearnCategory.trim() ? customLearnCategory.trim() : name;
+    });
   const getFinalExperienceLevels = () => {
     const finalExperienceLevels: Record<string, SkillLevel> = {};
     Object.entries(experienceLevels).forEach(([skill, level]) => {
-      if (skill === 'Other' && customTeachCategory.trim()) {
+      const name = getSkillDisplayName(skill);
+      if (name === 'Other' && customTeachCategory.trim()) {
         finalExperienceLevels[customTeachCategory.trim()] = level;
       } else {
-        finalExperienceLevels[skill] = level;
+        finalExperienceLevels[name] = level;
       }
     });
     return finalExperienceLevels;
@@ -240,9 +262,10 @@ export default function OnboardingScreen() {
   const getFinalTeachSkillDetails = () => {
     const map: Record<string, OnboardingSkillOfferDetail> = {};
     selectedTeachSkills.forEach(skill => {
-      const finalName = skill === 'Other' && customTeachCategory.trim() ? customTeachCategory.trim() : skill;
+      const rawName = getSkillDisplayName(skill);
+      const finalName = rawName === 'Other' && customTeachCategory.trim() ? customTeachCategory.trim() : rawName;
       const detail = teachSkillDetails[skill] || teachSkillDetails[finalName];
-      const category = findCategoryForSubcategory(finalName) || 'Other / Miscellaneous';
+      const category = getSkillCategory(skill);
       const lvl = detail?.level || experienceLevels[skill] || experienceLevels[finalName] || 'Intermediate';
       const pm = detail?.pricingModel || 'free';
       map[finalName] = {
@@ -292,10 +315,11 @@ export default function OnboardingScreen() {
   const handleAiGenerateSkillDesc = async (skill: string) => {
     setGeneratingDescSkill(skill);
     try {
-      const category = findCategoryForSubcategory(skill) || 'General';
+      const displayName = getSkillDisplayName(skill);
+      const category = getSkillCategory(skill) || 'General';
       const detail = teachSkillDetails[skill];
       const level = detail?.level || experienceLevels[skill] || 'Intermediate';
-      const desc = await generateSkillDescription(skill, category, level);
+      const desc = await generateSkillDescription(displayName, category, level);
       if (desc) {
         updateSkillDetail(skill, 'description', desc.slice(0, 300));
       }
@@ -805,7 +829,7 @@ export default function OnboardingScreen() {
                 onPress={() => toggleSkillSelection(sk, true)}
                 activeOpacity={0.7}
               >
-                <Text style={styles.selectedPillText}>{sk}</Text>
+                <Text style={styles.selectedPillText}>{getSkillDisplayName(sk)}</Text>
                 <X size={14} color="#FFFFFF" />
               </TouchableOpacity>
             ))}
@@ -820,12 +844,13 @@ export default function OnboardingScreen() {
             {teachSearchResults.length} skill{teachSearchResults.length === 1 ? '' : 's'} found
           </Text>
           {teachSearchResults.map((item, idx) => {
-            const isSelected = selectedTeachSkills.includes(item.subcategory);
+            const skillKey = makeSkillKey(item.category, item.subcategory);
+            const isSelected = selectedTeachSkills.includes(skillKey);
             return (
               <TouchableOpacity
                 key={`${item.category}-${item.subcategory}-${idx}`}
                 style={[styles.searchResultRow, isSelected && styles.searchResultRowSelected]}
-                onPress={() => toggleSkillSelection(item.subcategory, true)}
+                onPress={() => toggleSkillSelection(skillKey, true)}
                 activeOpacity={0.7}
               >
                 <View style={{ flex: 1 }}>
@@ -849,7 +874,7 @@ export default function OnboardingScreen() {
             const IconComp = ONBOARDING_CATEGORY_ICONS[cat] || Sparkles;
             const isExpanded = Boolean(expandedTeachCategories[cat]);
             const subcats = getSubcategoriesForCategory(cat);
-            const selectedInCat = subcats.filter(sc => selectedTeachSkills.includes(sc));
+            const selectedInCat = subcats.filter(sc => selectedTeachSkills.includes(makeSkillKey(cat, sc)));
 
             return (
               <View key={cat} style={[styles.catAccordionCard, selectedInCat.length > 0 && styles.catAccordionCardActive]}>
@@ -885,12 +910,13 @@ export default function OnboardingScreen() {
                   <View style={styles.subcatsBody}>
                     <View style={styles.subcatsGrid}>
                       {subcats.map((subcat) => {
-                        const isSubSelected = selectedTeachSkills.includes(subcat);
+                        const skillKey = makeSkillKey(cat, subcat);
+                        const isSubSelected = selectedTeachSkills.includes(skillKey);
                         return (
                           <TouchableOpacity
-                            key={subcat}
+                            key={skillKey}
                             style={[styles.subcatChip, isSubSelected && styles.subcatChipSelected]}
-                            onPress={() => toggleSkillSelection(subcat, true)}
+                            onPress={() => toggleSkillSelection(skillKey, true)}
                             activeOpacity={0.7}
                           >
                             <Text style={[styles.subcatChipText, isSubSelected && styles.subcatChipTextSelected]}>
@@ -933,7 +959,8 @@ export default function OnboardingScreen() {
             promoTagline: '',
           };
           const currentLevel = detail.level || experienceLevels[skill] || 'Intermediate';
-          const category = findCategoryForSubcategory(skill) || 'General';
+          const displayName = getSkillDisplayName(skill);
+          const category = getSkillCategory(skill) || 'General';
           const isAiGenerating = generatingDescSkill === skill;
 
           return (
@@ -941,7 +968,7 @@ export default function OnboardingScreen() {
               {/* Skill Card Header */}
               <View style={styles.skillConfigHeader}>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.skillConfigTitle}>{skill}</Text>
+                  <Text style={styles.skillConfigTitle}>{displayName}</Text>
                   <Text style={styles.skillConfigCategory}>in {category}</Text>
                 </View>
                 <View style={styles.skillConfigBadge}>
@@ -1149,7 +1176,7 @@ export default function OnboardingScreen() {
                 onPress={() => toggleSkillSelection(sk, false)}
                 activeOpacity={0.7}
               >
-                <Text style={styles.selectedPillText}>{sk}</Text>
+                <Text style={styles.selectedPillText}>{getSkillDisplayName(sk)}</Text>
                 <X size={14} color="#FFFFFF" />
               </TouchableOpacity>
             ))}
@@ -1164,12 +1191,13 @@ export default function OnboardingScreen() {
             {learnSearchResults.length} skill{learnSearchResults.length === 1 ? '' : 's'} found
           </Text>
           {learnSearchResults.map((item, idx) => {
-            const isSelected = selectedLearnSkills.includes(item.subcategory);
+            const skillKey = makeSkillKey(item.category, item.subcategory);
+            const isSelected = selectedLearnSkills.includes(skillKey);
             return (
               <TouchableOpacity
                 key={`${item.category}-${item.subcategory}-${idx}`}
                 style={[styles.searchResultRow, isSelected && styles.searchResultRowLearnSelected]}
-                onPress={() => toggleSkillSelection(item.subcategory, false)}
+                onPress={() => toggleSkillSelection(skillKey, false)}
                 activeOpacity={0.7}
               >
                 <View style={{ flex: 1 }}>
@@ -1193,7 +1221,7 @@ export default function OnboardingScreen() {
             const IconComp = ONBOARDING_CATEGORY_ICONS[cat] || Sparkles;
             const isExpanded = Boolean(expandedLearnCategories[cat]);
             const subcats = getSubcategoriesForCategory(cat);
-            const selectedInCat = subcats.filter(sc => selectedLearnSkills.includes(sc));
+            const selectedInCat = subcats.filter(sc => selectedLearnSkills.includes(makeSkillKey(cat, sc)));
 
             return (
               <View key={cat} style={[styles.catAccordionCard, selectedInCat.length > 0 && styles.catAccordionCardLearnActive]}>
@@ -1229,12 +1257,13 @@ export default function OnboardingScreen() {
                   <View style={styles.subcatsBody}>
                     <View style={styles.subcatsGrid}>
                       {subcats.map((subcat) => {
-                        const isSubSelected = selectedLearnSkills.includes(subcat);
+                        const skillKey = makeSkillKey(cat, subcat);
+                        const isSubSelected = selectedLearnSkills.includes(skillKey);
                         return (
                           <TouchableOpacity
-                            key={subcat}
+                            key={skillKey}
                             style={[styles.subcatChip, isSubSelected && styles.subcatChipLearnSelected]}
-                            onPress={() => toggleSkillSelection(subcat, false)}
+                            onPress={() => toggleSkillSelection(skillKey, false)}
                             activeOpacity={0.7}
                           >
                             <Text style={[styles.subcatChipText, isSubSelected && styles.subcatChipTextSelected]}>

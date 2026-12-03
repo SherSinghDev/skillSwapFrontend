@@ -64,7 +64,7 @@ export default function EarningsDashboard() {
       <ScrollView
         style={s.scroll}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }}
       >
         <View style={[s.heroCard, isSmallScreen && s.heroCardMobile]}>
           <View style={s.heroTop}>

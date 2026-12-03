@@ -594,7 +594,11 @@ export default function ClassDetailScreen() {
   }
 
   return (
-    <ScrollView style={s.container} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={s.container}
+      contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+      showsVerticalScrollIndicator={false}
+    >
       <View style={[s.coverWrap, { height: isSmallScreen ? 180 : 240 }]}>
         <Image
           source={{ uri: coverUrl }}

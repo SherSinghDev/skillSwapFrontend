@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
@@ -72,6 +73,7 @@ type StructuredVerifications = {
 WebBrowser.maybeCompleteAuthSession();
 
 export default function VerificationScreen() {
+  const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
@@ -1131,7 +1133,7 @@ export default function VerificationScreen() {
             ),
           }}
         />
-        <ScrollView style={styles.formContainer} contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+        <ScrollView style={styles.formContainer} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }} showsVerticalScrollIndicator={false}>
           {/* Info Card */}
           <View style={styles.idInfoCard}>
             <Info size={20} color="#2563EB" style={{ marginTop: 2 }} />
@@ -1496,7 +1498,7 @@ export default function VerificationScreen() {
           ),
         }}
       />
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.scrollView} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <TrustScoreBadge
             score={verifications?.trustScore ?? 0}

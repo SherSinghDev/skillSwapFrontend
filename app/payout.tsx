@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, useWindowDimensions } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useSafeTopInset } from '@/lib/safeArea';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, Coins, Wallet, Building2, Smartphone, Globe, Check } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import Colors from '@/constants/colors';
@@ -22,6 +23,7 @@ const METHODS: { id: Method; label: string; icon: typeof Wallet; rate: string; d
 
 export default function PayoutScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const safeTop = useSafeTopInset(isSmallScreen ? 8 : 14);
@@ -104,7 +106,7 @@ export default function PayoutScreen() {
         <View style={{ width: isSmallScreen ? 34 : 44 }} />
       </View>
 
-      <ScrollView style={s.scroll} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView style={s.scroll} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }}>
         <View style={[s.balanceCard, isSmallScreen && s.balanceCardMobile]}>
           <Coins size={isSmallScreen ? 20 : 24} color="#6366F1" />
           <View style={{ flex: 1 }}>

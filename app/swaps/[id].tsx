@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, Platfo
 import { useAlert } from '@/providers/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MapPin, Clock, Check, X, Send, Sparkles, CalendarClock, PlusCircle, ArrowLeft, ShieldCheck, Video, Phone, CalendarPlus, Download, GraduationCap, BookOpen, ArrowLeftRight, Coins, Zap, AlertTriangle, AlertCircle } from 'lucide-react-native';
 import Colors from '../../constants/colors';
 import { useSkillSwaps } from '../../providers/skill-swaps';
@@ -91,6 +92,7 @@ const classifySlotStatus = (slot: SwapTimeProposal) => {
 export default function SwapDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const { getSwapById, addMessage, addCounterProposal, acceptProposal, declineSlot, declineSwap, updateLocation, completeSwap, setCalendarEventId, loading } = useSkillSwaps();
@@ -710,7 +712,11 @@ export default function SwapDetailScreen() {
           title: 'Exchange details',
         }}
       />
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+        showsVerticalScrollIndicator={false}
+      >
         <LinearGradient colors={['#1F2937', '#111827']} style={[styles.heroBanner, isSmallScreen && styles.heroBannerMobile]}>
           <TouchableOpacity style={styles.backRow} onPress={() => router.back()} testID="swap-detail-back">
             <ArrowLeft size={isSmallScreen ? 16 : 20} color="#F8FAFC" />

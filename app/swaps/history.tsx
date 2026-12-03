@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
   CalendarDays,
@@ -68,6 +69,7 @@ const buildSkillsLookup = (skills: SkillWithUser[]) => {
 
 export default function SwapHistoryScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const { swaps, loading } = useSkillSwaps();
@@ -180,7 +182,7 @@ export default function SwapHistoryScreen() {
         {/* Swap Items List */}
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
           showsVerticalScrollIndicator={false}
         >
           {loading || isSkillsLoading ? (

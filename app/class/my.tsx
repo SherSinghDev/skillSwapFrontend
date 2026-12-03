@@ -185,7 +185,7 @@ export default function MyClassesScreen() {
         keyExtractor={item => item.id}
         renderItem={renderClassCard}
         ItemSeparatorComponent={() => <View style={{ height: isSmallScreen ? 10 : 16 }} />}
-        contentContainerStyle={[s.listContent, isSmallScreen && s.listContentMobile]}
+        contentContainerStyle={[s.listContent, isSmallScreen && s.listContentMobile, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={s.emptyWrap}>

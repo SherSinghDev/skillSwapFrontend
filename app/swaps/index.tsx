@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View, Image, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Sparkles, CalendarDays, MessageCircle, Timer, ArrowRight, GraduationCap, BookOpen, ArrowLeftRight } from 'lucide-react-native';
 import Colors from '../../constants/colors';
 import { useSkillSwaps } from '../../providers/skill-swaps';
@@ -48,6 +49,7 @@ const buildSkillsLookup = (skills: SkillWithUser[]) => {
 
 export default function SwapsIndexScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const { swaps, pendingSwaps, negotiatingSwaps, scheduledSwaps, completedSwaps, loading } = useSkillSwaps();
@@ -256,7 +258,11 @@ export default function SwapsIndexScreen() {
 
   return (
     <View style={styles.container}>
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+        showsVerticalScrollIndicator={false}
+      >
         <LinearGradient colors={['#312E81', '#1E1B4B']} style={[styles.heroPanel, isSmallScreen && styles.heroPanelMobile]}>
           <View style={[styles.heroHeader, isSmallScreen && styles.heroHeaderMobile]}>
             <Text style={[styles.heroTitle, isSmallScreen && styles.heroTitleMobile]}>Skill Swap Hub</Text>

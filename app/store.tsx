@@ -3,6 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import { Coins, Crown, Zap, Check, Sparkles, Circle, Star, Flame, Gem, ShieldCheck } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Colors from '@/constants/colors';
 import { formatPrice } from '@/constants/locale';
@@ -83,6 +84,7 @@ const premiumPlans: PremiumPlan[] = [
 
 export default function StoreScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const [selectedTab, setSelectedTab] = useState<'credits' | 'premium'>('credits');
@@ -430,7 +432,11 @@ export default function StoreScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.content}
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+        showsVerticalScrollIndicator={false}
+      >
         {selectedTab === 'credits' ? (
           <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
             <Text style={[styles.sectionTitle, isSmallScreen && styles.sectionTitleMobile]}>Credit Packages</Text>

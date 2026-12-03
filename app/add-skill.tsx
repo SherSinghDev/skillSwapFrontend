@@ -13,6 +13,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useRouter, useLocalSearchParams, Stack } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState, useEffect, useMemo } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -106,6 +107,7 @@ const STOCK_IMAGES: Record<string, string> = {
 
 export default function AddSkillScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { id, mode: initialModeParam } = useLocalSearchParams<{ id?: string, mode?: string }>();
   const { currentUser, loadUser } = useCurrentUser();
   const { showAlert } = useAlert();
@@ -798,7 +800,7 @@ export default function AddSkillScreen() {
           )}
         </ScrollView>
 
-        <View style={[styles.footer, isSmallScreen && styles.footerMobile]}>
+        <View style={[styles.footer, isSmallScreen && styles.footerMobile, { paddingBottom: Math.max(insets.bottom, isSmallScreen ? 10 : 16) }]}>
           <TouchableOpacity style={[styles.cancelButton, isSmallScreen && styles.cancelButtonMobile]} onPress={() => router.back()} disabled={isSaving}>
             <Text style={[styles.cancelButtonText, isSmallScreen && styles.cancelButtonTextMobile]}>Cancel</Text>
           </TouchableOpacity>

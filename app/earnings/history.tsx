@@ -1,6 +1,7 @@
 import { View, Text, StyleSheet, SectionList, TouchableOpacity, RefreshControl, ScrollView, useWindowDimensions } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useSafeTopInset } from '@/lib/safeArea';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, Coins, Plus, Minus, Wallet, CreditCard, Sparkles, Gift, ShieldAlert } from 'lucide-react-native';
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import Colors from '@/constants/colors';
@@ -44,6 +45,7 @@ const methodLabels: Record<string, string> = {
 
 export default function EarningsHistoryScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const safeTop = useSafeTopInset(isSmallScreen ? 8 : 14);
@@ -284,7 +286,7 @@ export default function EarningsHistoryScreen() {
             </View>
           </View>
         )}
-        contentContainerStyle={{ paddingHorizontal: isSmallScreen ? 12 : 20, paddingBottom: 40 }}
+        contentContainerStyle={{ paddingHorizontal: isSmallScreen ? 12 : 20, paddingBottom: Math.max(insets.bottom, 16) + 24 }}
         ItemSeparatorComponent={() => <View style={{ height: isSmallScreen ? 8 : 10 }} />}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={

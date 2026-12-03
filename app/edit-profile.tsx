@@ -14,6 +14,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useRouter, Stack } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState, useEffect, useRef } from 'react';
 import {
   X,
@@ -63,6 +64,7 @@ const genId = (prefix: string): string =>
 
 export default function EditProfileScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { currentUser, loadUser } = useCurrentUser();
   const { showAlert } = useAlert();
   const { width: windowWidth } = useWindowDimensions();
@@ -1177,7 +1179,7 @@ export default function EditProfileScreen() {
           </View>
         </ScrollView>
 
-        <View style={[styles.footer, isSmallScreen && styles.footerMobile]}>
+        <View style={[styles.footer, isSmallScreen && styles.footerMobile, { paddingBottom: Math.max(insets.bottom, isSmallScreen ? 10 : 16) }]}>
           <TouchableOpacity
             style={[styles.cancelButton, isSmallScreen && styles.cancelButtonMobile]}
             onPress={() => router.back()}
