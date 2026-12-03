@@ -83,6 +83,7 @@ async function sendPushToUser(userId, payload) {
     const user = await User.findById(uid).select('pushToken').lean();
     const token = user?.pushToken;
     if (!token || typeof token !== 'string' || !Expo.isExpoPushToken(token)) {
+      console.log(`[Push] Skipping push for user ${uid}: no valid Expo pushToken saved`);
       return;
     }
 
@@ -94,17 +95,23 @@ async function sendPushToUser(userId, payload) {
         body: String(payload.body || ''),
         data: payload.data || {},
         priority: 'high',
+        ttl: 3600,
         channelId: payload.channelId || 'default',
+        mutableContent: true,
+        _contentAvailable: true,
       },
     ];
 
+    const receiptIds = [];
     const chunks = expo.chunkPushNotifications(messages);
     for (const chunk of chunks) {
       try {
         const tickets = await expo.sendPushNotificationsAsync(chunk);
         for (const ticket of tickets) {
-          if (ticket && ticket.status === 'error') {
-            console.warn(`[Push] Expo push error for user ${uid}:`, ticket.message, ticket.details);
+          if (ticket && ticket.status === 'ok' && ticket.id) {
+            receiptIds.push(ticket.id);
+          } else if (ticket && ticket.status === 'error') {
+            console.warn(`[Push] Expo push ticket error for user ${uid}:`, ticket.message, ticket.details);
             if (ticket.details?.error === 'DeviceNotRegistered') {
               await User.updateOne(
                 { _id: uid, pushToken: token },
@@ -116,6 +123,31 @@ async function sendPushToUser(userId, payload) {
       } catch (chunkErr) {
         console.error(`[Push] Failed sending chunk to user ${uid}:`, chunkErr.message || chunkErr);
       }
+    }
+
+    if (receiptIds.length > 0) {
+      setTimeout(async () => {
+        try {
+          const receipts = await expo.getPushNotificationReceiptsAsync(receiptIds);
+          for (const [receiptId, receipt] of Object.entries(receipts || {})) {
+            if (receipt && receipt.status === 'error') {
+              console.error(
+                `[Push] Delivery receipt error for user ${uid} (${receiptId}):`,
+                receipt.message,
+                receipt.details
+              );
+              if (receipt.details?.error === 'DeviceNotRegistered') {
+                await User.updateOne(
+                  { _id: uid, pushToken: token },
+                  { $unset: { pushToken: 1 } }
+                ).catch(() => {});
+              }
+            }
+          }
+        } catch (receiptErr) {
+          console.warn(`[Push] Receipt check failed for user ${uid}:`, receiptErr.message || receiptErr);
+        }
+      }, 10000);
     }
   } catch (err) {
     console.error('[Push] sendPushToUser error:', err.message || err);
