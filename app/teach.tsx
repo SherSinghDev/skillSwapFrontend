@@ -136,24 +136,6 @@ export default function TeachScreen() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  useEffect(() => {
-    if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      let faqScript = document.getElementById('leteski-teach-faq-schema') as HTMLScriptElement | null;
-      if (!faqScript) {
-        faqScript = document.createElement('script');
-        faqScript.id = 'leteski-teach-faq-schema';
-        faqScript.type = 'application/ld+json';
-        document.head.appendChild(faqScript);
-      }
-      faqScript.textContent = JSON.stringify(TEACH_FAQ_SCHEMA);
-
-      return () => {
-        const el = document.getElementById('leteski-teach-faq-schema');
-        if (el) el.remove();
-      };
-    }
-  }, []);
-
   const toggleFaq = (index: number) => {
     setOpenFaq(openFaq === index ? null : index);
   };
@@ -231,7 +213,7 @@ export default function TeachScreen() {
                 onPress={() => router.push('/swap' as any)}
                 activeOpacity={0.85}
               >
-                <Text style={styles.heroSecondaryBtnText}>Explore Skill Barter</Text>
+                <Text style={styles.heroSecondaryBtnText}>Explore Skill Exchange</Text>
               </TouchableOpacity>
             </View>
 

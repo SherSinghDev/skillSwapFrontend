@@ -1035,32 +1035,62 @@ export default function ProfileScreen() {
               <View style={styles.certList}>
                 {certificates.map((cert: CertificateData) => {
                   const label = getCertificateLabel(cert.type);
+                  const isLocked = cert.type === 'swap_completion';
+                  const handleCertPress = () => {
+                    if (isLocked) {
+                      showAlert(
+                        'Certificate Locked 🔒',
+                        'Your certificate will be unlocked after an assessment, and the assessment will be provided soon.'
+                      );
+                      return;
+                    }
+                    router.push(`/certificate/${cert.id}` as any);
+                  };
+
                   return (
                     <TouchableOpacity
                       key={cert.id}
-                      style={[styles.certCard, isSmallScreen && styles.certCardMobile]}
-                      onPress={() => router.push(`/certificate/${cert.id}` as any)}
+                      style={[
+                        styles.certCard,
+                        isSmallScreen && styles.certCardMobile,
+                        isLocked && styles.certCardLocked,
+                      ]}
+                      onPress={handleCertPress}
                       activeOpacity={0.7}
                     >
                       <LinearGradient
-                        colors={['#6366F1', '#4F46E5']}
+                        colors={isLocked ? ['#94A3B8', '#64748B'] : ['#6366F1', '#4F46E5']}
                         start={{ x: 0, y: 0 }}
                         end={{ x: 1, y: 1 }}
                         style={[styles.certCardIcon, isSmallScreen && styles.certCardIconMobile]}
                       >
-                        <Award size={isSmallScreen ? 16 : 22} color="#FFFFFF" />
+                        {isLocked ? (
+                          <Lock size={isSmallScreen ? 16 : 22} color="#FFFFFF" />
+                        ) : (
+                          <Award size={isSmallScreen ? 16 : 22} color="#FFFFFF" />
+                        )}
                       </LinearGradient>
                       <View style={styles.certCardInfo}>
                         <Text style={[styles.certCardTitle, isSmallScreen && styles.certCardTitleMobile]}>{cert.skillTitle}</Text>
-                        <Text style={[styles.certCardSub, isSmallScreen && styles.certCardSubMobile]}>{label.subtitle}</Text>
+                        <Text style={[styles.certCardSub, isSmallScreen && styles.certCardSubMobile, isLocked && { color: '#D97706' }]}>
+                          {isLocked ? 'Locked · Assessment required' : label.subtitle}
+                        </Text>
                         <Text style={[styles.certCardDate, isSmallScreen && styles.certCardDateMobile]}>{formatDate(cert.completedAt)}</Text>
                       </View>
                       <View style={styles.certCardActions}>
                         <TouchableOpacity
-                          style={[styles.certDownloadBtn, isSmallScreen && styles.certDownloadBtnMobile]}
-                          onPress={() => router.push(`/certificate/${cert.id}` as any)}
+                          style={[
+                            styles.certDownloadBtn,
+                            isSmallScreen && styles.certDownloadBtnMobile,
+                            isLocked && styles.certLockBtn,
+                          ]}
+                          onPress={handleCertPress}
                         >
-                          <Download size={isSmallScreen ? 13 : 16} color={Colors.light.primary} />
+                          {isLocked ? (
+                            <Lock size={isSmallScreen ? 13 : 16} color="#D97706" />
+                          ) : (
+                            <Download size={isSmallScreen ? 13 : 16} color={Colors.light.primary} />
+                          )}
                         </TouchableOpacity>
                       </View>
                     </TouchableOpacity>
@@ -1955,6 +1985,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.light.primary + '15',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  certCardLocked: {
+    opacity: 0.85,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#F8FAFC',
+  },
+  certLockBtn: {
+    backgroundColor: '#FEF3C7',
   },
   companyFooter: {
     alignItems: 'center',

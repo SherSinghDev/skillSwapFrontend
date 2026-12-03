@@ -45,6 +45,7 @@ import { useSafeTopInset } from '@/lib/safeArea';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
 import url from '@/constants/backurl';
 import UserAvatar from '@/components/UserAvatar';
+import { formatUsername } from '@/lib/username';
 import { sortByNewestFirst, getItemTimestamp } from '@/lib/timestamps';
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
@@ -528,7 +529,7 @@ export default function ExploreScreen() {
               <UserAvatar uri={item.user.avatarUrl} style={[styles.userAvatar, isMultiCol && styles.userAvatarCompact]} />
               <View style={styles.userDetails}>
                 <Text style={[styles.userName, isMultiCol && styles.userNameCompact]}>
-                  {item.user.username ? (item.user.username.startsWith('@') ? item.user.username : `@${item.user.username}`) : `@${item.user.name.toLowerCase().replace(/\s+/g, '')}`}
+                  {formatUsername(item.user, allUsers)}
                 </Text>
               </View>
             </View>
@@ -571,7 +572,7 @@ export default function ExploreScreen() {
                 <UserAvatar uri={item.avatarUrl} style={[styles.personAvatarCompact, isSmallScreen && styles.personAvatarMobile]} />
                 <View style={[styles.personInfoCompact, isSmallScreen && styles.personInfoMobile]}>
                   <Text style={[styles.personNameCompact, isSmallScreen && styles.personNameMobile]}>
-                    {item.username ? (item.username.startsWith('@') ? item.username : `@${item.username}`) : `@${item.name.toLowerCase().replace(/\s+/g, '')}`}
+                    {formatUsername(item, allUsers)}
                   </Text>
                 </View>
               </View>
@@ -605,7 +606,7 @@ export default function ExploreScreen() {
               <View style={styles.personInfoRow}>
                 <View style={styles.personNameRatingRow}>
                   <Text style={styles.personName}>
-                    {item.username ? (item.username.startsWith('@') ? item.username : `@${item.username}`) : `@${item.name.toLowerCase().replace(/\s+/g, '')}`}
+                    {formatUsername(item, allUsers)}
                   </Text>
                   <View style={styles.ratingPill}>
                     <Star size={11} fill={Colors.light.accent} color={Colors.light.accent} />
@@ -663,7 +664,7 @@ export default function ExploreScreen() {
                 <UserAvatar uri={item.avatarUrl} style={[styles.personAvatarCompact, isSmallScreen && styles.personAvatarMobile]} />
                 <View style={[styles.personInfoCompact, isSmallScreen && styles.personInfoMobile]}>
                   <Text style={[styles.personNameCompact, isSmallScreen && styles.personNameMobile]}>
-                    {item.username ? (item.username.startsWith('@') ? item.username : `@${item.username}`) : `@${item.name.toLowerCase().replace(/\s+/g, '')}`}
+                    {formatUsername(item, allUsers)}
                   </Text>
                 </View>
               </View>
@@ -718,7 +719,7 @@ export default function ExploreScreen() {
               <UserAvatar uri={item.avatarUrl} style={styles.personAvatar} />
               <View style={styles.personInfoRow}>
                 <View style={styles.personNameRatingRow}>
-                  <Text style={styles.personName}>{item.username ? (item.username.startsWith('@') ? item.username : `@${item.username}`) : `@${item.name.toLowerCase().replace(/\s+/g, '')}`}</Text>
+                  <Text style={styles.personName}>{formatUsername(item, allUsers)}</Text>
                   <View style={styles.ratingPill}>
                     <Star size={11} fill={Colors.light.accent} color={Colors.light.accent} />
                     <Text style={styles.ratingPillText}>{ratingVal}</Text>

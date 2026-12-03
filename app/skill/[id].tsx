@@ -10,6 +10,7 @@ import ReviewsSection from '../../components/ReviewsSection';
 import SkillSwapRequestModal from '../../components/SkillSwapRequestModal';
 import { useSkillSwaps } from '../../providers/skill-swaps';
 import { useCurrentUser } from '../../providers/current-user';
+import { formatUsername } from '@/lib/username';
 import { useClasses } from '@/providers/classes';
 import { useAlert } from '../../providers/alert';
 import type { ClassWithTeacher, SkillSwapStatus, SkillWithUser } from '../../types';
@@ -522,7 +523,7 @@ export default function SkillDetailScreen() {
                 style={[styles.teacherAvatar, isSmallScreen && styles.teacherAvatarMobile]}
               />
               <View style={styles.teacherInfo}>
-                <Text style={[styles.teacherName, isSmallScreen && styles.teacherNameMobile]}>{skill.user?.username ? (skill.user.username.startsWith('@') ? skill.user.username : `@${skill.user.username}`) : skill.user?.name ? `@${skill.user.name.toLowerCase().replace(/\s+/g, '')}` : '@teacher'}</Text>
+                <Text style={[styles.teacherName, isSmallScreen && styles.teacherNameMobile]}>{formatUsername(skill.user, allUsers, '@teacher')}</Text>
                 <View style={styles.teacherStats}>
                   <View style={styles.statItem}>
                     <Star size={isSmallScreen ? 12 : 14} fill={Colors.light.accent} color={Colors.light.accent} />

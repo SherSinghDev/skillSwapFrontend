@@ -1,17 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Animated, Platform } from 'react-native';
+import { StyleSheet, Animated } from 'react-native';
 import { WebView } from 'react-native-webview';
 import * as SplashScreen from 'expo-splash-screen';
 import { SPLASH_HTML } from '@/constants/splashHtml';
 
 export default function AppSplashScreen() {
   const [isVisible, setIsVisible] = useState(true);
+  const [isDismissing, setIsDismissing] = useState(false);
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const isDismissedRef = useRef(false);
+  const postLoadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const safetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const dismissSplash = () => {
     if (isDismissedRef.current) return;
     isDismissedRef.current = true;
+    setIsDismissing(true);
+
+    if (postLoadTimerRef.current) clearTimeout(postLoadTimerRef.current);
+    if (safetyTimerRef.current) clearTimeout(safetyTimerRef.current);
 
     Animated.timing(fadeAnim, {
       toValue: 0,
@@ -23,12 +30,18 @@ export default function AppSplashScreen() {
   };
 
   useEffect(() => {
-    // Safety fallback: auto-dismiss after 4.5 seconds maximum if webview does not report
-    const fallbackTimer = setTimeout(() => {
+    // Hard safety fallback in case WebView never triggers onLoadEnd or splash_done
+    safetyTimerRef.current = setTimeout(() => {
+      try {
+        SplashScreen.hideAsync().catch(() => {});
+      } catch {}
       dismissSplash();
-    }, 4500);
+    }, 8000);
 
-    return () => clearTimeout(fallbackTimer);
+    return () => {
+      if (postLoadTimerRef.current) clearTimeout(postLoadTimerRef.current);
+      if (safetyTimerRef.current) clearTimeout(safetyTimerRef.current);
+    };
   }, []);
 
   const handleMessage = (event: any) => {
@@ -39,10 +52,19 @@ export default function AppSplashScreen() {
   };
 
   const handleLoadEnd = () => {
-    // Once webview is rendered, hide native static OS splash
-    try {
-      SplashScreen.hideAsync().catch(() => {});
-    } catch {}
+    // Wait one frame so WebView's #17136b background + SVG is painted before hiding native OS splash
+    requestAnimationFrame(() => {
+      try {
+        SplashScreen.hideAsync().catch(() => {});
+      } catch {}
+    });
+
+    // Start the post-load fallback timer only after WebView actually renders
+    if (!postLoadTimerRef.current && !isDismissedRef.current) {
+      postLoadTimerRef.current = setTimeout(() => {
+        dismissSplash();
+      }, 5400);
+    }
   };
 
   if (!isVisible) {
@@ -57,7 +79,7 @@ export default function AppSplashScreen() {
           opacity: fadeAnim,
         },
       ]}
-      pointerEvents={isDismissedRef.current ? 'none' : 'auto'}
+      pointerEvents={isDismissing ? 'none' : 'auto'}
     >
       <WebView
         originWhitelist={['*']}

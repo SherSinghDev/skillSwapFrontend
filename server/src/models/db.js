@@ -14,7 +14,9 @@ function mongoConnection() {
             console.log("MongoDB Connected..");
             try {
                 console.log('[Migration] Checking for users without a username...');
-                const usersLackingUsername = await User.find({ username: { $exists: false } });
+                const usersLackingUsername = await User.find({
+                    $or: [{ username: { $exists: false } }, { username: null }, { username: '' }],
+                });
                 if (usersLackingUsername.length > 0) {
                     console.log(`[Migration] Found ${usersLackingUsername.length} user(s) lacking a username. Migrating...`);
                     for (const u of usersLackingUsername) {

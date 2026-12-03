@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Facebook, Instagram, Linkedin, Youtube } from 'lucide-react-native';
+import { PlayStoreButton } from '@/components/web/PlayStoreButton';
 
 const APP_LOGO = 'https://play-lh.googleusercontent.com/35J-ORwusrzWcMKh393skhcvv_02vx6aaAN7Sx9ApGtSK0uC05J1ARQYM72i8PYrI8M__MHAxI81Xkzhq8-nzSg';
 
@@ -172,7 +173,7 @@ export function WebFooter() {
             accessibilityRole="link"
           >
             <Text style={styles.footerNavLinkTextHighlight}>
-              Swap (Skill Barter)
+              Swap (Skill Exchange)
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -224,6 +225,7 @@ export function WebFooter() {
           >
             <Text style={styles.footerNavLinkText}>Explore Community</Text>
           </TouchableOpacity>
+          <PlayStoreButton variant="footer" />
         </View>
       </View>
 

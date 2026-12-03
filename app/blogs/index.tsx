@@ -125,9 +125,9 @@ export default function BlogsPage() {
         <title>Leteski Blog &amp; Guides — Stories &amp; Insights for Skill Swappers</title>
         <meta
           name="description"
-          content="Learn how to barter skills, teach profitable live classes, and master peer-to-peer education on Leteski. Discover actionable guides and community success stories."
+          content="Learn how to exchange skills, teach profitable live classes, and master peer-to-peer education on Leteski. Discover actionable guides and community success stories."
         />
-        <meta name="keywords" content="skill swap blog, peer learning guides, live online teaching, credit economy, barter education tutorials" />
+        <meta name="keywords" content="skill swap blog, peer learning guides, live online teaching, credit economy, skill exchange education tutorials" />
         <link rel="canonical" href="https://leteski.com/blogs" />
         <meta property="og:title" content="Leteski Blog &amp; Guides — Master the Art of Skill Swapping" />
         <meta
@@ -170,7 +170,7 @@ export default function BlogsPage() {
             </View>
             <Text style={[styles.heroTitle, isMobile && styles.heroTitleMobile]}>Stories, Guides &amp; Insights for Skill Swappers</Text>
             <Text style={[styles.heroSubtitle, isMobile && styles.heroSubtitleMobile]}>
-              Learn how to barter your skills, teach live classes, maximize your credit balance, and grow your personal economy without spending a rupee.
+              Learn how to exchange your skills, teach live classes, maximize your credit balance, and grow your personal economy without spending a rupee.
             </Text>
 
             {/* SEARCH BAR */}

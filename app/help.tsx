@@ -197,15 +197,6 @@ export default function HelpScreen() {
       }
       canonical.setAttribute('href', 'https://leteski.com/help');
 
-      // 2. Ensure FAQ JSON-LD schema script is injected in document.head
-      let faqScript = document.getElementById('leteski-faq-schema') as HTMLScriptElement | null;
-      if (!faqScript) {
-        faqScript = document.createElement('script');
-        faqScript.id = 'leteski-faq-schema';
-        faqScript.type = 'application/ld+json';
-        document.head.appendChild(faqScript);
-      }
-      faqScript.textContent = JSON.stringify(FAQ_SCHEMA);
     }
   }, []);
 

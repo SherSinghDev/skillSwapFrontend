@@ -237,18 +237,20 @@ router.patch('/:userId/credits', async (req, res) => {
 router.get('/reviews', async (req, res) => {
     try {
         const reviews = await Review.find()
-            .populate('reviewerId', 'name avatarUrl')
-            .populate('revieweeId', 'name avatarUrl')
+            .populate('reviewerId', 'name username avatarUrl')
+            .populate('revieweeId', 'name username avatarUrl')
             .sort({ createdAt: -1 });
 
         const formatted = reviews.map(r => ({
             id: r._id,
             reviewerId: r.reviewerId?._id,
             reviewerName: r.reviewerId?.name,
+            reviewerUsername: r.reviewerId?.username || '',
             reviewerAvatar: r.reviewerId?.avatarUrl,
 
             revieweeId: r.revieweeId?._id,
             revieweeName: r.revieweeId?.name,
+            revieweeUsername: r.revieweeId?.username || '',
             revieweeAvatar: r.revieweeId?.avatarUrl,
 
             rating: r.rating,

@@ -28,6 +28,7 @@ import { useCurrentUser } from "../providers/current-user";
 import type { RatingBucket, ReviewWithAuthor } from "../types";
 import url from "@/constants/backurl";
 import { useAlert } from "../providers/alert";
+import { formatUsername } from "@/lib/username";
 import { useSocket } from "@/providers/socket";
 
 interface ReviewsSectionProps {
@@ -48,7 +49,7 @@ const reviewReasons = [
 const ReviewsSectionComponent = ({ revieweeId, skillId, headline }: ReviewsSectionProps) => {
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
-  const { currentUser } = useCurrentUser();
+  const { currentUser, allUsers } = useCurrentUser();
   const { showAlert } = useAlert();
   const { socket } = useSocket();
   // console.log("Hii", skillId, revieweeId);
@@ -541,7 +542,7 @@ const ReviewsSectionComponent = ({ revieweeId, skillId, headline }: ReviewsSecti
                         <Text style={[styles.avatarInitials, isSmallScreen && styles.avatarInitialsMobile]}>{(review.reviewer?.username || review.reviewer?.name || 'US').slice(0, 2).toUpperCase()}</Text>
                       </View>
                       <View style={[styles.reviewerInfo, isSmallScreen && styles.reviewerInfoMobile]}>
-                        <Text style={[styles.reviewerName, isSmallScreen && styles.reviewerNameMobile]}>{review.reviewer?.username ? (review.reviewer.username.startsWith('@') ? review.reviewer.username : `@${review.reviewer.username}`) : `@${(review.reviewer?.name || 'user').toLowerCase().replace(/\s+/g, '')}`}</Text>
+                        <Text style={[styles.reviewerName, isSmallScreen && styles.reviewerNameMobile]}>{formatUsername(review.reviewer, allUsers)}</Text>
                         <Text style={[styles.reviewDate, isSmallScreen && styles.reviewDateMobile]}>{new Date(review.createdAt).toLocaleDateString()}</Text>
                       </View>
                     </View>

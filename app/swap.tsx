@@ -114,7 +114,7 @@ const SWAP_SCHEMA = {
   url: 'https://leteski.com/swap',
   name: 'Exchange Skills, Not Money – Learn Together | Leteski',
   description:
-    'Exchange Skills, Not Money – Learn Together on Leteski. Trade technology, languages, sports, creative arts, physical education, and cooking skills through peer-to-peer barter.',
+    'Exchange Skills, Not Money – Learn Together on Leteski. Trade technology, languages, sports, creative arts, physical education, and cooking skills through peer-to-peer skill exchange.',
   publisher: {
     '@type': 'EducationalOrganization',
     name: 'LETESKI',
@@ -129,24 +129,6 @@ export default function SwapScreen() {
   const isMobile = windowWidth < 800;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-
-  useEffect(() => {
-    if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      let faqScript = document.getElementById('leteski-swap-faq-schema') as HTMLScriptElement | null;
-      if (!faqScript) {
-        faqScript = document.createElement('script');
-        faqScript.id = 'leteski-swap-faq-schema';
-        faqScript.type = 'application/ld+json';
-        document.head.appendChild(faqScript);
-      }
-      faqScript.textContent = JSON.stringify(SWAP_FAQ_SCHEMA);
-
-      return () => {
-        const el = document.getElementById('leteski-swap-faq-schema');
-        if (el) el.remove();
-      };
-    }
-  }, []);
 
   const toggleFaq = (index: number) => {
     setOpenFaq(openFaq === index ? null : index);
@@ -170,7 +152,7 @@ export default function SwapScreen() {
         />
         <meta
           name="keywords"
-          content="exchange skills, skill barter, learn together, peer to peer learning, cashless skill exchange, coding barter, language exchange, leteski"
+          content="exchange skills, skill exchange, learn together, peer to peer learning, cashless skill exchange, coding exchange, language exchange, leteski"
         />
         <link rel="canonical" href="https://leteski.com/swap" />
         <script
@@ -272,7 +254,7 @@ export default function SwapScreen() {
                   <WebH3 style={styles.categoryH3}>Programming &amp; Coding</WebH3>
                 </View>
                 <Text style={styles.subItemText}>
-                  Barter expertise in Python, JavaScript, TypeScript, C++, Java, Rust, algorithm optimization, and interview problem solving.
+                  Exchange expertise in Python, JavaScript, TypeScript, C++, Java, Rust, algorithm optimization, and interview problem solving.
                 </Text>
               </View>
 
@@ -463,7 +445,7 @@ export default function SwapScreen() {
                   <WebH3 style={styles.categoryH3}>Sports &amp; Athletic Training</WebH3>
                 </View>
                 <Text style={styles.subItemText}>
-                  Barter athletic drill techniques, sprint speed mechanics, and sport-specific tactical training for cricket, football, and badminton.
+                  Exchange athletic drill techniques, sprint speed mechanics, and sport-specific tactical training for cricket, football, and badminton.
                 </Text>
               </View>
 
@@ -510,7 +492,7 @@ export default function SwapScreen() {
                   <WebH3 style={styles.categoryH3}>Graphic &amp; Digital Designing</WebH3>
                 </View>
                 <Text style={styles.subItemText}>
-                  Barter Figma UI/UX prototyping, brand identity design, logo creation, vector art in Adobe Illustrator, and Photoshop edits.
+                  Exchange Figma UI/UX prototyping, brand identity design, logo creation, vector art in Adobe Illustrator, and Photoshop edits.
                 </Text>
               </View>
 
@@ -577,7 +559,7 @@ export default function SwapScreen() {
                   <WebH3 style={styles.categoryH3}>International Cuisines</WebH3>
                 </View>
                 <Text style={styles.subItemText}>
-                  Barter regional culinary secrets: authentic Italian pasta, Pan-Asian stir-fries, Mexican street food, and Mediterranean delicacies.
+                  Exchange regional culinary secrets: authentic Italian pasta, Pan-Asian stir-fries, Mexican street food, and Mediterranean delicacies.
                 </Text>
               </View>
 
@@ -602,7 +584,7 @@ export default function SwapScreen() {
               <View style={styles.categoryTitleGroup}>
                 <WebH2 style={styles.categoryH2}>How Does Skill Swapping Work on Leteski?</WebH2>
                 <Text style={styles.categoryDesc}>
-                  Our seamless 4-step barter framework makes knowledge exchange simple, transparent, and rewarding.
+                  Our seamless 4-step skill exchange framework makes knowledge exchange simple, transparent, and rewarding.
                 </Text>
               </View>
             </View>
@@ -659,7 +641,7 @@ export default function SwapScreen() {
               <View style={styles.categoryTitleGroup}>
                 <WebH2 style={styles.categoryH2}>Frequently Asked Questions (FAQs)</WebH2>
                 <Text style={styles.categoryDesc}>
-                  Got questions about skill barter? Here is everything you need to know about cashless peer learning on Leteski.
+                  Got questions about skill exchange? Here is everything you need to know about cashless peer learning on Leteski.
                 </Text>
               </View>
             </View>
@@ -704,7 +686,7 @@ export default function SwapScreen() {
             onPress={handleStartSwap}
             activeOpacity={0.9}
           >
-            <Text style={styles.ctaBannerBtnText}>Start Skill Barter Now</Text>
+            <Text style={styles.ctaBannerBtnText}>Start Skill Exchange Now</Text>
             <ArrowRight size={18} color="#6366F1" />
           </TouchableOpacity>
         </View>

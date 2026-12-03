@@ -872,13 +872,13 @@ export default function VerificationScreen() {
   }
 
   if (showAadhaarForm) {
-    const isVerified = verifications?.aadhaar?.status === 'verified';
+    const isVerified = verifications?.aadhaar?.status === 'verified' || verifications?.identity?.status === 'verified';
     return (
       <View style={styles.container}>
         <Stack.Screen
           options={{
             headerShown: true,
-            title: 'Aadhaar eKYC Verification',
+            title: 'Identity Verification',
             headerStyle: { backgroundColor: Colors.light.card },
             headerTintColor: Colors.light.text,
             headerLeft: () => (
@@ -1098,169 +1098,6 @@ export default function VerificationScreen() {
               <Text style={styles.guidelineText}>Boosts peer trust and increases class and swap proposals.</Text>
             </View>
           </View>
-        </ScrollView>
-      </View>
-    );
-  }
-
-  if (showIdentityForm) {
-    const docTypes = [
-      'Aadhaar / National ID',
-      'Passport',
-      "Driver's License",
-      'Voter ID',
-      'Government Photo ID',
-    ];
-
-    return (
-      <View style={styles.container}>
-        <Stack.Screen
-          options={{
-            headerShown: true,
-            title: 'Identity Verification',
-            headerStyle: { backgroundColor: Colors.light.card },
-            headerTintColor: Colors.light.text,
-            headerLeft: () => (
-              <TouchableOpacity
-                onPress={() => {
-                  setShowIdentityForm(false);
-                  setSelectedImageUri(null);
-                }}
-                style={styles.backButton}
-              >
-                <ArrowLeft size={24} color={Colors.light.text} />
-              </TouchableOpacity>
-            ),
-          }}
-        />
-        <ScrollView style={styles.formContainer} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }} showsVerticalScrollIndicator={false}>
-          {/* Info Card */}
-          <View style={styles.idInfoCard}>
-            <Info size={20} color="#2563EB" style={{ marginTop: 2 }} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.idInfoTitle}>Government ID Document</Text>
-              <Text style={styles.idInfoSubtitle}>
-                Upload an official ID document. We will verify your identity to issue your verified badge.
-              </Text>
-            </View>
-          </View>
-
-          {/* Document Type Selector */}
-          <Text style={styles.inputSectionLabel}>Select Document Type</Text>
-          <View style={styles.docTypeRow}>
-            {docTypes.map((type) => {
-              const isSelected = selectedDocType === type;
-              return (
-                <TouchableOpacity
-                  key={type}
-                  style={[styles.docTypeChip, isSelected && styles.docTypeChipActive]}
-                  onPress={() => setSelectedDocType(type)}
-                  activeOpacity={0.75}
-                >
-                  <Text style={[styles.docTypeChipText, isSelected && styles.docTypeChipTextActive]}>
-                    {type}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          {/* Document Upload Area */}
-          <Text style={styles.inputSectionLabel}>Document Photo</Text>
-          {selectedImageUri ? (
-            <View style={styles.previewBox}>
-              <Image source={{ uri: selectedImageUri }} style={styles.uploadedDocImage} resizeMode="contain" />
-              <View style={styles.previewBadge}>
-                <CheckCircle size={14} color="#10B981" />
-                <Text style={styles.previewBadgeText}>Ready to submit</Text>
-              </View>
-              <View style={styles.previewActions}>
-                <TouchableOpacity
-                  style={styles.previewChangeBtn}
-                  onPress={handlePickDocumentImage}
-                  disabled={isUploadingDocument}
-                >
-                  <ImageIcon size={16} color={Colors.light.primary} />
-                  <Text style={styles.previewChangeBtnText}>Change Photo</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.previewRemoveBtn}
-                  onPress={() => setSelectedImageUri(null)}
-                  disabled={isUploadingDocument}
-                >
-                  <Trash2 size={16} color="#EF4444" />
-                  <Text style={styles.previewRemoveBtnText}>Remove</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          ) : (
-            <View style={styles.uploadDashedBox}>
-              <View style={styles.uploadIconCircle}>
-                <Upload size={28} color={Colors.light.primary} />
-              </View>
-              <Text style={styles.uploadPromptTitle}>Upload Document Photo</Text>
-              <Text style={styles.uploadPromptSubtitle}>
-                Clear picture of the front of your document (Max 10MB)
-              </Text>
-
-              <View style={styles.uploadBtnRow}>
-                <TouchableOpacity
-                  style={styles.uploadChoiceBtn}
-                  onPress={handlePickDocumentImage}
-                  activeOpacity={0.8}
-                >
-                  <ImageIcon size={18} color="#FFFFFF" />
-                  <Text style={styles.uploadChoiceBtnText}>Choose from Gallery</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.uploadChoiceBtn, styles.uploadChoiceBtnSecondary]}
-                  onPress={handleTakeDocumentPhoto}
-                  activeOpacity={0.8}
-                >
-                  <Camera size={18} color={Colors.light.primary} />
-                  <Text style={styles.uploadChoiceBtnSecondaryText}>Take Photo</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          )}
-
-          {/* Guidelines */}
-          <View style={styles.guidelinesCard}>
-            <Text style={styles.guidelinesTitle}>Verification Guidelines:</Text>
-            <View style={styles.guidelineItem}>
-              <CheckCircle size={14} color="#10B981" />
-              <Text style={styles.guidelineText}>All four corners of the document must be visible.</Text>
-            </View>
-            <View style={styles.guidelineItem}>
-              <CheckCircle size={14} color="#10B981" />
-              <Text style={styles.guidelineText}>Name and photo must be clearly readable without glare.</Text>
-            </View>
-            <View style={styles.guidelineItem}>
-              <CheckCircle size={14} color="#10B981" />
-              <Text style={styles.guidelineText}>Document must be government-issued and currently valid.</Text>
-            </View>
-          </View>
-
-          {/* Submit Button */}
-          <TouchableOpacity
-            style={[
-              styles.submitButton,
-              (!selectedImageUri || isUploadingDocument) && styles.submitButtonDisabled,
-            ]}
-            onPress={handleSubmitDocument}
-            disabled={!selectedImageUri || isUploadingDocument}
-            activeOpacity={0.85}
-          >
-            {isUploadingDocument ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <ActivityIndicator size="small" color="#FFFFFF" />
-                <Text style={styles.submitButtonText}>Uploading & Submitting...</Text>
-              </View>
-            ) : (
-              <Text style={styles.submitButtonText}>Submit Document for Review</Text>
-            )}
-          </TouchableOpacity>
         </ScrollView>
       </View>
     );
@@ -1517,39 +1354,35 @@ export default function VerificationScreen() {
             <Text style={styles.sectionSubtitle}>
               {
                 [
-                  verifications?.aadhaar?.status,
-                  verifications?.identity?.status,
+                  verifications?.aadhaar?.status === 'verified' || verifications?.identity?.status === 'verified'
+                    ? 'verified'
+                    : 'none',
                   verifications?.email?.status,
                   verifications?.phone?.status,
                   verifications?.linkedIn?.status,
                 ].filter((v) => v === 'verified').length
               }
-              /5 Completed
+              /4 Completed
             </Text>
           </View>
 
           <View style={styles.cardList}>
             <VerificationCard
-              title="Aadhaar Verification (eKYC)"
+              title="Identity Verification"
               description={
-                verifications?.aadhaar?.status === 'verified'
-                  ? 'Aadhaar verified via official UIDAI OTP'
-                  : 'Instant paperless verification via UIDAI OTP'
+                verifications?.aadhaar?.status === 'verified' || verifications?.identity?.status === 'verified'
+                  ? 'Identity verified via official UIDAI Aadhaar OTP'
+                  : 'Instant paperless identity verification via Aadhaar OTP'
               }
-              status={verifications?.aadhaar?.status ?? 'none'}
-              icon={<Fingerprint size={24} color="#EA580C" />}
+              status={
+                verifications?.aadhaar?.status === 'verified' || verifications?.identity?.status === 'verified'
+                  ? 'verified'
+                  : (verifications?.aadhaar?.status || verifications?.identity?.status || 'none')
+              }
+              icon={<ShieldCheck size={24} color="#6366F1" />}
               onPress={() => checkGuestAndAction(() => setShowAadhaarForm(true))}
               trustPoints={30}
               hideActionWhenVerified
-            />
-
-            <VerificationCard
-              title="Identity Verification"
-              description="Verify your identity with a government-issued ID"
-              status={verifications?.identity?.status ?? 'none'}
-              icon={<ShieldCheck size={24} color="#6366F1" />}
-              onPress={() => checkGuestAndAction(() => setShowIdentityForm(true))}
-              trustPoints={30}
             />
 
             <VerificationCard

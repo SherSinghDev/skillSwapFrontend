@@ -34,7 +34,7 @@ const VALUES: ValueItem[] = [
     icon: <Globe size={24} color={Colors.light.secondary} />,
     title: 'Accessible to All',
     description:
-      'Learning shouldn\'t be limited by money. Leteski makes education accessible through the power of barter — trade your skills, not your wallet.',
+      "Learning shouldn't be limited by money. Leteski makes education accessible through skill exchange — share your skills, not your wallet.",
   },
   {
     icon: <Shield size={24} color={Colors.light.primary} />,
@@ -103,7 +103,7 @@ export default function AboutScreen() {
         <title>About Leteski – Learn, Teach &amp; Exchange Skills</title>
         <meta
           name="description"
-          content="Discover Leteski, a peer-to-peer skill exchange platform where you can share your knowledge, learn new skills, and connect with people through learning and skill barter."
+          content="Discover Leteski, a peer-to-peer skill exchange platform where you can share your knowledge, learn new skills, and connect with people through learning and skill exchange."
         />
         <link rel="canonical" href="https://leteski.com/about" />
         <script

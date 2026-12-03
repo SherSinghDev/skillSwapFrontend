@@ -20,6 +20,12 @@ import { AdminProvider } from "@/providers/admin";
 import url from '@/constants/backurl';
 import { logScreenView, setUserId, setUserProperty } from "@/lib/analytics";
 
+if (Platform.OS !== 'web') {
+  try {
+    SplashScreen.preventAutoHideAsync().catch(() => {});
+  } catch (e) {}
+}
+
 
 
 const queryClient = new QueryClient();
@@ -489,14 +495,10 @@ export default function RootLayout() {
   useEffect(() => {
     let fallbackHide: any;
     if (Platform.OS !== 'web') {
-      try {
-        SplashScreen.preventAutoHideAsync().catch(() => {});
-      } catch (e) {}
-
-      // Fallback timer to ensure native splash is hidden even if webview is delayed
+      // Safety fallback only in case AppSplashScreen WebView fails to fire onLoadEnd
       fallbackHide = setTimeout(() => {
         SplashScreen.hideAsync().catch(() => {});
-      }, 3000);
+      }, 6000);
     } else {
       try {
         SplashScreen.hideAsync().catch(() => {});

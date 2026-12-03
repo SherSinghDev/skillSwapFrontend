@@ -73,7 +73,7 @@ router.get('/', async (req, res) => {
   if (skillId) filter.skillId = skillId;
 
   const reviews = await Review.find(filter)
-    .populate('reviewerId', 'name avatarUrl')
+    .populate('reviewerId', 'name username avatarUrl')
     .sort({ createdAt: -1 });
 
   // console.log(reviews);
@@ -81,9 +81,10 @@ router.get('/', async (req, res) => {
   let data = reviews.map((review) => ({
     id: review._id,
     reviewer: {
-      id: review.reviewerId._id,
-      name: review.reviewerId.name,
-      avatarUrl: review.reviewerId.avatarUrl
+      id: review.reviewerId?._id,
+      name: review.reviewerId?.name,
+      username: review.reviewerId?.username || '',
+      avatarUrl: review.reviewerId?.avatarUrl
     },
     reviewerId: review.reviewerId,
     revieweeId: review.revieweeId,

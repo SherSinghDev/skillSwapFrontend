@@ -20,6 +20,7 @@ import { formatPrice } from '../../constants/locale';
 import MatchCard from '../../components/MatchCard';
 import UserAvatar from '@/components/UserAvatar';
 import { useCurrentUser } from '../../providers/current-user';
+import { formatUsername } from '@/lib/username';
 import { useNotifications } from '../../providers/notifications';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeTopInset } from '@/lib/safeArea';
@@ -139,7 +140,7 @@ export default function HomeScreen() {
   }, [isSmallScreen, windowWidth, horizontalScrollPadding, horizontalCardGap]);
 
   const { unreadCount } = useNotifications();
-  const { currentUser, topRecommendations, teachMatches, learnMatches, swapMatches, userRole, refreshRecommendations, isLoading: isUserLoading } = useCurrentUser();
+  const { currentUser, allUsers, topRecommendations, teachMatches, learnMatches, swapMatches, userRole, refreshRecommendations, isLoading: isUserLoading } = useCurrentUser();
   const { isBlocked } = useSafety();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSkillsLoading, setIsSkillsLoading] = useState(true);
@@ -616,7 +617,7 @@ export default function HomeScreen() {
               >
                 <UserAvatar uri={match.user.avatarUrl} style={[styles.teachAvatar, isSmallScreen && styles.teachAvatarSmall]} />
                 <View style={[styles.teachInfo, isSmallScreen && styles.teachInfoSmall]}>
-                  <Text style={[styles.teachName, isSmallScreen && styles.teachNameSmall]}>{match.user.username ? (match.user.username.startsWith('@') ? match.user.username : `@${match.user.username}`) : `@${match.user.name.toLowerCase().replace(/\s+/g, '')}`}</Text>
+                  <Text style={[styles.teachName, isSmallScreen && styles.teachNameSmall]}>{formatUsername(match.user, allUsers)}</Text>
                   <View style={[styles.teachSkillsRow, isSmallScreen && styles.teachSkillsRowSmall]}>
                     {secondarySection.chips(match).map((skill, index) => {
                       const skillText = typeof skill === 'string' ? skill : (skill as any)?.title || String(skill);
@@ -728,7 +729,7 @@ export default function HomeScreen() {
                         />
                         <View style={styles.featuredUserInfo}>
                           <Text style={[styles.featuredUserName, isSmallScreen && styles.featuredUserNameSmall]}>
-                            {skill.user.username ? (skill.user.username.startsWith('@') ? skill.user.username : `@${skill.user.username}`) : `@${skill.user.name.toLowerCase().replace(/\s+/g, '')}`}
+                            {formatUsername(skill.user, allUsers)}
                           </Text>
                           <View style={styles.featuredRating}>
                             <Star size={isSmallScreen ? 9 : 10} fill={Colors.light.accent} color={Colors.light.accent} />
@@ -936,7 +937,7 @@ export default function HomeScreen() {
                           style={[styles.userAvatar, isSmallScreen && styles.userAvatarMobile]}
                         />
                         <Text style={[styles.userName, isSmallScreen && styles.userNameMobile]}>
-                          {skill.user?.username ? (skill.user.username.startsWith('@') ? skill.user.username : `@${skill.user.username}`) : `@${(skill.user?.name || 'user').toLowerCase().replace(/\s+/g, '')}`}
+                          {formatUsername(skill.user, allUsers)}
                         </Text>
                       </View>
                       <View style={[styles.ratingContainer, isSmallScreen && styles.ratingContainerMobile]}>

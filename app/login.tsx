@@ -865,7 +865,7 @@ export default function LoginScreen() {
                       <Text style={styles.forgotSubtitle}>
                         {verifiedPhone
                           ? 'Complete your profile to finish creating your account'
-                          : 'Join Leteski to barter skills and learn with others'}
+                          : 'Join Leteski to exchange skills and learn with others'}
                       </Text>
 
                       {!!verifiedPhone && (

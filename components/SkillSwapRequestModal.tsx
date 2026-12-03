@@ -13,6 +13,7 @@ import { useSafety } from '../providers/safety';
 import { useSkillSwaps } from '../providers/skill-swaps';
 import { getSwapRequestCost, getSessionCreditCost, getPlatformFee, formatCredits } from '../lib/payments';
 import { logSkillSwapRequest } from '../lib/analytics';
+import { formatUsername } from '../lib/username';
 
 interface SkillSwapRequestModalProps {
   visible: boolean;
@@ -417,8 +418,8 @@ export default function SkillSwapRequestModal({ visible, skill, onClose }: Skill
   const partnerName = useMemo(() => {
     const target = latestPartner || skill.user;
     if (!target) return 'Partner';
-    return target.username ? (target.username.startsWith('@') ? target.username : `@${target.username}`) : `@${target.name.toLowerCase().replace(/\s+/g, '')}`;
-  }, [latestPartner, skill.user]);
+    return formatUsername(target, allUsers, 'Partner');
+  }, [latestPartner, skill.user, allUsers]);
 
   const roleDescription = useMemo(() => {
     if (!swapType) return '';

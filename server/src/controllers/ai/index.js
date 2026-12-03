@@ -6,24 +6,47 @@ const {
   converseNova,
   converseStreamNova,
 } = require('../../utils/bedrock');
+const {
+  PRIMARY_GEMINI_MODEL_ID,
+  converseGemini,
+  converseStreamGemini,
+} = require('../../utils/gemini');
+
+function getActiveProvider() {
+  const configured = (process.env.AI_PROVIDER || '').trim().toLowerCase();
+  if (configured === 'bedrock') return 'bedrock';
+  if (configured === 'gemini') return 'gemini';
+  // Default to Gemini while Bedrock is under review
+  return 'gemini';
+}
 
 /**
  * GET /ai/health
  * Health/config diagnostic endpoint (no secrets exposed)
  */
 router.get('/health', (req, res) => {
-  res.json({
+  const active = getActiveProvider();
+  if (active === 'bedrock') {
+    return res.json({
+      ok: true,
+      provider: 'aws-bedrock',
+      modelId: PRIMARY_MODEL_ID,
+      region: BEDROCK_REGION,
+      authMode: 'ec2-iam-role',
+    });
+  }
+
+  return res.json({
     ok: true,
-    provider: 'aws-bedrock',
-    modelId: PRIMARY_MODEL_ID,
-    region: BEDROCK_REGION,
-    authMode: 'ec2-iam-role',
+    provider: 'google-gemini',
+    modelId: PRIMARY_GEMINI_MODEL_ID,
+    configured: Boolean(process.env.GEMINI_API_KEY),
   });
 });
 
 /**
  * POST /ai/chat
- * Standard non-streaming chat completion via Amazon Bedrock Converse API (amazon.nova-2-lite-v1:0)
+ * Standard non-streaming chat completion (Gemini active by default; Bedrock ready via AI_PROVIDER=bedrock)
  */
 router.post('/chat', async (req, res) => {
   try {
@@ -38,7 +61,12 @@ router.post('/chat', async (req, res) => {
       return res.status(400).json({ success: false, message: 'messages array or prompt is required' });
     }
 
-    const result = await converseNova(normalizedMessages, { temperature, maxTokens });
+    const active = getActiveProvider();
+    const result =
+      active === 'bedrock'
+        ? await converseNova(normalizedMessages, { temperature, maxTokens })
+        : await converseGemini(normalizedMessages, { temperature, maxTokens });
+
     return res.json({
       success: true,
       text: result.text,
@@ -48,18 +76,18 @@ router.post('/chat', async (req, res) => {
       stopReason: result.stopReason,
     });
   } catch (err) {
-    console.error('[AI /chat Bedrock Error]', err?.name, err?.message || err);
-    return res.status(err?.$metadata?.httpStatusCode || 500).json({
+    console.error('[AI /chat Error]', err?.name, err?.message || err);
+    return res.status(err?.statusCode || err?.$metadata?.httpStatusCode || 500).json({
       success: false,
-      message: err?.message || 'Amazon Bedrock AI request failed',
-      code: err?.name || 'BedrockError',
+      message: err?.message || 'AI request failed',
+      code: err?.name || 'AIError',
     });
   }
 });
 
 /**
  * POST /ai/chat/stream
- * Server-Sent Events (SSE) streaming chat completion via Amazon Bedrock ConverseStream API
+ * Server-Sent Events (SSE) streaming chat completion
  */
 router.post('/chat/stream', async (req, res) => {
   try {
@@ -87,7 +115,10 @@ router.post('/chat/stream', async (req, res) => {
       clientClosed = true;
     });
 
-    await converseStreamNova(
+    const active = getActiveProvider();
+    const runStream = active === 'bedrock' ? converseStreamNova : converseStreamGemini;
+
+    await runStream(
       normalizedMessages,
       { temperature, maxTokens },
       (delta) => {
@@ -102,12 +133,12 @@ router.post('/chat/stream', async (req, res) => {
       res.end();
     }
   } catch (err) {
-    console.error('[AI /chat/stream Bedrock Error]', err?.name, err?.message || err);
+    console.error('[AI /chat/stream Error]', err?.name, err?.message || err);
     if (!res.headersSent) {
-      return res.status(err?.$metadata?.httpStatusCode || 500).json({
+      return res.status(err?.statusCode || err?.$metadata?.httpStatusCode || 500).json({
         success: false,
-        message: err?.message || 'Amazon Bedrock AI streaming failed',
-        code: err?.name || 'BedrockStreamError',
+        message: err?.message || 'AI streaming failed',
+        code: err?.name || 'AIStreamError',
       });
     }
     try {

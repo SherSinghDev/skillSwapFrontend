@@ -41,6 +41,7 @@ import { mockUsers } from '../../mocks/data';
 
 import ReviewsSection from '../../components/ReviewsSection';
 import { useCurrentUser } from '@/providers/current-user';
+import { formatUsername } from '@/lib/username';
 import { useAlert } from '@/providers/alert';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
 import UserAvatar from '@/components/UserAvatar';
@@ -295,7 +296,7 @@ export default function UserProfileScreen() {
     } else {
       showAlert(
         'No Skills Available',
-        `${user.username ? (user.username.startsWith('@') ? user.username : `@${user.username}`) : `@${user.name.toLowerCase().replace(/\s+/g, '')}`} hasn't listed any skills yet. Check back later!`,
+        `${formatUsername(user, allUsers)} hasn't listed any skills yet. Check back later!`,
         [{ text: 'OK' }]
       );
     }
@@ -423,7 +424,7 @@ export default function UserProfileScreen() {
       <Stack.Screen
         options={{
           headerShown: true,
-          title: user.username ? (user.username.startsWith('@') ? user.username : `@${user.username}`) : `@${user.name.toLowerCase().replace(/\s+/g, '')}`,
+          title: formatUsername(user, allUsers),
           headerStyle: {
             backgroundColor: Colors.light.background,
           },
@@ -440,7 +441,7 @@ export default function UserProfileScreen() {
             uri={user?.avatarUrl}
             style={[styles.avatar, isSmallScreen && styles.avatarMobile]}
           />
-          <Text style={[styles.name, isSmallScreen && styles.nameMobile]}>{user.username ? (user.username.startsWith('@') ? user.username : `@${user.username}`) : `@${user.name.toLowerCase().replace(/\s+/g, '')}`}</Text>
+          <Text style={[styles.name, isSmallScreen && styles.nameMobile]}>{formatUsername(user, allUsers)}</Text>
           <View style={[styles.locationRow, isSmallScreen && styles.locationRowMobile]}>
             <MapPin size={isSmallScreen ? 13 : 16} color={Colors.light.textSecondary} />
             <Text style={[styles.location, isSmallScreen && styles.locationMobile]}>{user.location}</Text>

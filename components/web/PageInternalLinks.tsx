@@ -48,7 +48,7 @@ const ALL_INTERNAL_LINKS: InternalLinkItem[] = [
     key: 'swap',
     path: '/swap',
     title: 'Skill Swap Marketplace',
-    description: 'Exchange skills, not money. Learn together with 1-on-1 peer barter.',
+    description: 'Exchange skills, not money. Learn together with 1-on-1 skill exchange.',
     icon: (color, size) => <ArrowLeftRight size={size} color={color} />,
     badge: 'Popular',
   },

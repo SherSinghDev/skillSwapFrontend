@@ -76,7 +76,7 @@ const LEARN_FAQS = [
   },
   {
     q: 'Can I learn skills for free on Leteski?',
-    a: 'Absolutely! Through our Skill Swap barter feature, you can offer to teach something you know in exchange for learning from another member without spending any money.',
+    a: 'Absolutely! Through our Skill Exchange feature, you can offer to teach something you know in exchange for learning from another member without spending any money.',
   },
   {
     q: 'How do live 1-on-1 and group classes work?',
@@ -127,24 +127,6 @@ export default function LearnScreen() {
   const isMobile = windowWidth < 800;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-
-  useEffect(() => {
-    if (Platform.OS === 'web' && typeof document !== 'undefined') {
-      let faqScript = document.getElementById('leteski-learn-faq-schema') as HTMLScriptElement | null;
-      if (!faqScript) {
-        faqScript = document.createElement('script');
-        faqScript.id = 'leteski-learn-faq-schema';
-        faqScript.type = 'application/ld+json';
-        document.head.appendChild(faqScript);
-      }
-      faqScript.textContent = JSON.stringify(LEARN_FAQ_SCHEMA);
-
-      return () => {
-        const el = document.getElementById('leteski-learn-faq-schema');
-        if (el) el.remove();
-      };
-    }
-  }, []);
 
   const toggleFaq = (index: number) => {
     setOpenFaq(openFaq === index ? null : index);
@@ -223,7 +205,7 @@ export default function LearnScreen() {
                 onPress={() => router.push('/swap' as any)}
                 activeOpacity={0.85}
               >
-                <Text style={styles.heroSecondaryBtnText}>Trade Skills Free (Barter)</Text>
+                <Text style={styles.heroSecondaryBtnText}>Trade Skills Free (Skill Exchange)</Text>
               </TouchableOpacity>
             </View>
 

@@ -13,6 +13,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { PlayStoreButton } from '@/components/web/PlayStoreButton';
 import {
   Search,
   Sparkles,
@@ -513,17 +514,6 @@ export default function WebHomePage() {
           document.head.appendChild(canonical);
         }
         canonical.setAttribute('href', 'https://leteski.com/');
-
-        // FAQPage JSON-LD Schema (isolated to homepage)
-        let faqSchemaScript = document.querySelector('script[data-id="homepage-faq-schema"]');
-        if (!faqSchemaScript) {
-          faqSchemaScript = document.createElement('script');
-          faqSchemaScript.setAttribute('type', 'application/ld+json');
-          faqSchemaScript.setAttribute('data-id', 'homepage-faq-schema');
-          faqSchemaScript.id = 'homepage-faq-schema';
-          faqSchemaScript.textContent = JSON.stringify(HOMEPAGE_FAQ_SCHEMA);
-          document.head.appendChild(faqSchemaScript);
-        }
       };
 
       let timer: any = null;
@@ -540,9 +530,6 @@ export default function WebHomePage() {
           (window as any).cancelIdleCallback(idleHandle);
         }
         if (timer) clearTimeout(timer);
-        // Clean up schema on unmount to prevent conflicts on /swap, /learn, /teach
-        const el = document.querySelector('script[data-id="homepage-faq-schema"]');
-        if (el) el.remove();
       };
     }
   }, []);
@@ -801,6 +788,7 @@ export default function WebHomePage() {
 
           {/* Login / Auth Action Buttons (Requested by user) */}
           <View style={[styles.headerAuth, isMobile && styles.headerAuthMobile]}>
+            <PlayStoreButton variant="header" compact={isMobile} />
             {isAuthenticated ? (
               <TouchableOpacity
                 style={[styles.dashboardBtn, isMobile && styles.dashboardBtnMobile]}
@@ -873,7 +861,7 @@ export default function WebHomePage() {
                 router.push('/swap' as any);
               }}
             >
-              <Text style={styles.mobileNavText}>Swap (Skill Barter)</Text>
+              <Text style={styles.mobileNavText}>Swap (Skill Exchange)</Text>
             </TouchableOpacity>
 
             <Text style={[styles.mobileNavHeader, { marginTop: 12 }]}>Platform Pages</Text>
@@ -954,6 +942,7 @@ export default function WebHomePage() {
                   <Text style={styles.mobileLoginBtnText}>Log In to Account</Text>
                 </TouchableOpacity>
               )}
+              <PlayStoreButton variant="mobileMenu" onPressAfter={() => setMobileMenuOpen(false)} />
             </View>
           </View>
         )}
@@ -1132,7 +1121,7 @@ export default function WebHomePage() {
               </View>
               <WebH2 style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>Latest Posts & Skill Exchanges</WebH2>
               <Text style={[styles.sectionSubtitle, isMobile && styles.sectionSubtitleMobile]}>
-                Discover real-time barter offers posted by members today. Find your ideal learning match.
+                Discover real-time skill exchange offers posted by members today. Find your ideal learning match.
               </Text>
             </View>
 
@@ -1327,7 +1316,7 @@ export default function WebHomePage() {
         {/* ------------------------------------------------------------- */}
         <View style={styles.howItWorksSection}>
           <Text style={styles.howItWorksPre}>Simple. Seamless. Collaborative.</Text>
-          <WebH2 style={[styles.howItWorksTitle, isMobile && styles.howItWorksTitleMobile]}>How Leteski Barter Works in 3 Steps</WebH2>
+          <WebH2 style={[styles.howItWorksTitle, isMobile && styles.howItWorksTitleMobile]}>How Leteski Skill Exchange Works in 3 Steps</WebH2>
           <View style={[styles.howStepsRow, isMobile && styles.howStepsRowMobile]}>
             <View style={[styles.howStepCard, isMobile && styles.howStepCardMobile]}>
               <View style={styles.howStepNumberBadge}>
@@ -1493,7 +1482,7 @@ export default function WebHomePage() {
                 Frequently Asked Questions
               </WebH2>
               <Text style={styles.sectionSubtitleCenter}>
-                Learn how skill swapping works, barter without money, and explore all possibilities on Leteski.
+                Learn how skill exchange works without spending money, and explore all possibilities on Leteski.
               </Text>
             </View>
 
@@ -1635,7 +1624,7 @@ export default function WebHomePage() {
                 <Text style={styles.footerNavLinkTextHighlight}>Learn (Explore Skills)</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => router.push('/swap' as any)} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkTextHighlight}>Swap (Skill Barter)</Text>
+                <Text style={styles.footerNavLinkTextHighlight}>Swap (Skill Exchange)</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={scrollToCategories} style={styles.footerNavLink}>
                 <Text style={styles.footerNavLinkText}>Technology & Web Dev</Text>
@@ -1660,6 +1649,7 @@ export default function WebHomePage() {
               <TouchableOpacity onPress={handleExploreSkillsPress} style={styles.footerNavLink}>
                 <Text style={styles.footerNavLinkText}>Explore Community</Text>
               </TouchableOpacity>
+              <PlayStoreButton variant="footer" />
             </View>
           </View>
 

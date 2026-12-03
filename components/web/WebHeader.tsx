@@ -11,6 +11,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Compass, LogIn, ArrowRight, Menu, X } from 'lucide-react-native';
 import { useAuth } from '@/providers/auth';
+import { PlayStoreButton } from '@/components/web/PlayStoreButton';
 
 const APP_LOGO = 'https://play-lh.googleusercontent.com/35J-ORwusrzWcMKh393skhcvv_02vx6aaAN7Sx9ApGtSK0uC05J1ARQYM72i8PYrI8M__MHAxI81Xkzhq8-nzSg';
 
@@ -106,6 +107,7 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
 
       {/* Login / Auth Action Buttons */}
       <View style={[styles.headerAuth, isMobile && styles.headerAuthMobile]}>
+        <PlayStoreButton variant="header" compact={isMobile} />
         {isAuthenticated ? (
           <TouchableOpacity
             style={[styles.dashboardBtn, isMobile && styles.dashboardBtnMobile]}
@@ -211,7 +213,7 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
             activeRoute === '/swap' && styles.mobileNavTextActive,
           ]}
         >
-          Swap (Skill Barter)
+          Swap (Skill Exchange)
         </Text>
       </TouchableOpacity>
 
@@ -317,6 +319,7 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
             <Text style={styles.mobileLoginBtnText}>Log In to Account</Text>
           </TouchableOpacity>
         )}
+        <PlayStoreButton variant="mobileMenu" onPressAfter={() => setMobileMenuOpen(false)} />
       </View>
     </View>
   );

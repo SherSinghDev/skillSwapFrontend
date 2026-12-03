@@ -7,15 +7,9 @@ export interface FAQItem {
 export const HOMEPAGE_FAQS: FAQItem[] = [
   {
     id: 'faq-1',
-    question: 'What is skill swap (barter) and how does it work?',
+    question: 'What is skill exchange and how does it work?',
     answer:
-      "The barter system existed in ancient times, when people used to exchange one thing for another. Inspired by the same concept, we have come up with an idea where you can learn a new skill in exchange for sharing a skill you already know, all without spending any money.\n\nLet's take an example: I am really good at music, and I want to learn running. On the other hand, there's another person who wants to learn music and is really good at running—in fact, they're almost a champion at it.\n\nSo, both of us can exchange our skills through a Skill Swap, where we teach what we know and learn something new in return, without spending any money.",
-  },
-  {
-    id: 'faq-2',
-    question: 'Is Leteski a good alternative to Fiverr?',
-    answer:
-      "Fiverr is a platform where you pay to buy services. But Leteski gives you more possibilities. You can learn almost anything by paying money OR by teaching a skill you already know.\n\nOn Fiverr, you need money to get a service. But on Leteski, having money is fine, and if you don't have money, that's fine too!\n\nIf you know something valuable, you can teach someone, and in return, someone can teach you what you want to learn.\n\nOn Leteski, you don't always need money to learn something new. Sometimes, your skills are all you need!",
+      "Skill exchange on Leteski lets you learn a new skill in exchange for sharing a skill you already know, all without spending any money.\n\nLet's take an example: I am really good at music, and I want to learn running. On the other hand, there's another person who wants to learn music and is really good at running—in fact, they're almost a champion at it.\n\nSo, both of us can exchange our skills through Skill Exchange, where we teach what we know and learn something new in return, without spending any money.",
   },
   {
     id: 'faq-3',
@@ -43,7 +37,7 @@ export const HOMEPAGE_FAQS: FAQItem[] = [
   },
   {
     id: 'faq-7',
-    question: 'What skills can I Swap (barter) on Leteski?',
+    question: 'What skills can I exchange on Leteski?',
     answer:
       'Every skill that you have but first, it will be verified that in actual you have skills or you are pretending to have. Because some people do over smartness they upload fake documents but we want to tell you that we go through every profile and check by our own side that person is having original degree or not.',
   },
