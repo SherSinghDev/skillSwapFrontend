@@ -1,0 +1,10 @@
+services:
+  skillswap-backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    env_file:
+      - ./server/.env
+    ports:
+      - "3201:3201"
+    restart: unless-stopped
