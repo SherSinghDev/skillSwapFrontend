@@ -685,6 +685,21 @@ export default function LoginScreen() {
 
   const isLoading = isPending;
 
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const loginDesc =
+      'Log in to LETESKI to connect with learners and teachers, explore new skills, share your knowledge, and exchange skills with a community that believes in learning together.';
+    document.title = 'Leteski: Login Page / Sign-Up Page';
+    document.querySelectorAll('meta[name="description"]').forEach((el, idx) => {
+      if (idx === 0) el.setAttribute('content', loginDesc);
+      else el.remove();
+    });
+    document.querySelectorAll('link[rel="canonical"]').forEach((el, idx) => {
+      if (idx === 0) el.setAttribute('href', 'https://leteski.com/login');
+      else el.remove();
+    });
+  }, []);
+
   return (
     <SafeAreaView style={styles.root} testID="login-screen">
       <Head>
