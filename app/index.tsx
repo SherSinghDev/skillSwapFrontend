@@ -6,53 +6,28 @@ import { View, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import WebHomePage from '@/components/web/WebHomePage';
 import { HOMEPAGE_FAQ_SCHEMA } from '@/constants/faqs';
 
-const HOMEPAGE_ORGANIZATION_SCHEMA = {
+const HOMEPAGE_GRAPH_SCHEMA = {
   "@context": "https://schema.org",
-  "@type": "EducationalOrganization",
-  "@id": "https://leteski.com/#organization",
-  "name": "LETESKI",
-  "legalName": "Gizmoverse Private Limited",
-  "url": "https://leteski.com/",
-  "description": "LETESKI is a hybrid skill-exchange and learning platform where people teach what they know and learn what they don't. Members can exchange skills through peer-to-peer learning without money and access paid classes and learning opportunities. Teachers can earn through eligible paid offerings.",
-  "slogan": "Learn. Teach. Exchange.",
-  "foundingDate": "2026-04-06",
-  "logo": {
-    "@type": "ImageObject",
-    "url": "https://play-lh.googleusercontent.com/35J-ORwusrzWcMKh393skhcvv_02vx6aaAN7Sx9ApGtSK0uC05J1ARQYM72i8PYrI8M__MHAxI81Xkzhq8-nzSg"
-  },
-  "image": "https://play-lh.googleusercontent.com/35J-ORwusrzWcMKh393skhcvv_02vx6aaAN7Sx9ApGtSK0uC05J1ARQYM72i8PYrI8M__MHAxI81Xkzhq8-nzSg",
-  "email": "support@leteski.com",
-  "telephone": "+91-9818598508",
-  "address": {
-    "@type": "PostalAddress",
-    "streetAddress": "C-111, F/F KH. No. 133/1, Gali No. 12, Garhi Mandu",
-    "addressLocality": "East Delhi",
-    "addressRegion": "Delhi",
-    "postalCode": "110053",
-    "addressCountry": "IN"
-  },
-  "contactPoint": {
-    "@type": "ContactPoint",
-    "contactType": "Customer Support",
-    "email": "support@leteski.com",
-    "telephone": "+91-9818598508"
-  },
-  "areaServed": {
-    "@type": "Country",
-    "name": "India"
-  },
-  "sameAs": [
-    "https://www.instagram.com/leteski/",
-    "https://www.linkedin.com/company/leteski/?viewAsMember=true",
-    "https://www.youtube.com/@Leteski"
-  ],
-  "knowsAbout": [
-    "Skill Exchange",
-    "Peer-to-Peer Learning",
-    "Online Education",
-    "Knowledge Sharing",
-    "Skill Development",
-    "Teaching and Learning"
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://leteski.com/#website",
+      "url": "https://leteski.com/",
+      "name": "Leteski",
+      "alternateName": "LETESKI",
+      "description": "Leteski is an online platform where people can teach, learn, and exchange skills.",
+      "publisher": {
+        "@id": "https://leteski.com/#organization"
+      },
+      "inLanguage": "en"
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://leteski.com/#organization",
+      "name": "Leteski",
+      "url": "https://leteski.com/",
+      "description": "Leteski is a platform for learning, teaching, and exchanging skills. Users can connect with teachers and learners, join classes, and exchange skills through a skill-barter system."
+    }
   ]
 };
 
@@ -134,7 +109,7 @@ export default function Index() {
         <link rel="canonical" href="https://leteski.com/" />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(HOMEPAGE_ORGANIZATION_SCHEMA) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(HOMEPAGE_GRAPH_SCHEMA) }}
         />
         <script
           type="application/ld+json"
