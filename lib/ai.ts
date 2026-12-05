@@ -75,7 +75,7 @@ export async function chatCompletion(
 export async function chatCompletionStream(
   messages: ChatMessage[],
   onChunk: (delta: string) => void,
-  options?: { temperature?: number; maxTokens?: number }
+  options?: { temperature?: number; maxTokens?: number; useAppContext?: boolean }
 ): Promise<void> {
   let lastError: Error | null = null;
 
@@ -88,6 +88,7 @@ export async function chatCompletionStream(
           messages,
           temperature: options?.temperature ?? 0.7,
           maxTokens: options?.maxTokens ?? 800,
+          ...(options?.useAppContext ? { useAppContext: true } : {}),
         }),
       });
 
@@ -220,6 +221,56 @@ export async function generateClassDescription(
     return trimmed.slice(0, 497).trim() + '...';
   }
   return trimmed;
+}
+
+export interface SmartSearchIntent {
+  keywords: string[];
+  category: string | null;
+  level: string | null;
+  maxPrice: number | null;
+  isFreeOnly: boolean;
+  intentTab: string | null;
+  summary: string;
+}
+
+export interface SmartSearchClassResult {
+  id: string;
+  title: string;
+  category: string;
+  subCategory?: string;
+  level: string;
+  seatPriceCredits: number;
+  sessionType?: string;
+  startISO?: string;
+  coverImageUrl?: string;
+  teacherName: string;
+  teacherUsername?: string;
+}
+
+export interface SmartSearchResponse {
+  success: boolean;
+  intent: SmartSearchIntent;
+  skills: any[];
+  classes: SmartSearchClassResult[];
+  summary: string;
+}
+
+/**
+ * Understand natural-language search (budget, skill, category, level) via backend AI + MongoDB.
+ */
+export async function smartSearchAI(query: string, activeTab?: string): Promise<SmartSearchResponse> {
+  const res = await fetch(`${url}/ai/smart-search`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: query.trim(), activeTab }),
+  });
+
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.success) {
+    throw new Error(data?.message || `Smart search failed (${res.status})`);
+  }
+
+  return data as SmartSearchResponse;
 }
 
 /**

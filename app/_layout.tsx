@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useRouter, useSegments, useRootNavigationState, usePathname } from "expo-router";
+import Head from "expo-router/head";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect, useMemo } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -538,6 +539,25 @@ export default function RootLayout() {
                             <ClassesProvider>
                               <ResourcesProvider>
                                 <ErrorBoundary>
+                                  <Head>
+                                    <title>Leteski — Peer-to-Peer Skill Exchange &amp; Learning Marketplace</title>
+                                    <meta
+                                      name="description"
+                                      content="Leteski is a peer-to-peer skill exchange platform where people teach what they know, join live classes, and learn what they love."
+                                    />
+                                    <link rel="canonical" href="https://leteski.com" />
+                                    <meta property="og:title" content="Leteski — Peer-to-Peer Skill Exchange &amp; Learning Marketplace" />
+                                    <meta
+                                      property="og:description"
+                                      content="Leteski is a skill-exchange platform where people teach what they know and learn what they don't — trading skills with each other, joining live group classes, and earning real money while they teach."
+                                    />
+                                    <meta property="og:url" content="https://leteski.com" />
+                                    <meta name="twitter:title" content="Leteski — Peer-to-Peer Skill Exchange &amp; Learning Marketplace" />
+                                    <meta
+                                      name="twitter:description"
+                                      content="Trade skills, join live classes, and learn what you love on Leteski."
+                                    />
+                                  </Head>
                                   <RootContainer style={styles.container}>
                                     <RootLayoutNav />
                                     <InAppNotificationBanner />

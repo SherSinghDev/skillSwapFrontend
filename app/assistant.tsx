@@ -38,16 +38,16 @@ interface DisplayMessage {
 }
 
 const SUGGESTIONS = [
-  { icon: Compass, label: 'Find a skill to learn', prompt: 'I want to learn something new. What skills are popular on leteski?' },
-  { icon: GraduationCap, label: 'Tips for teaching', prompt: 'How can I be a better teacher on leteski?' },
-  { icon: Lightbulb, label: 'Skill swap ideas', prompt: 'What are some creative skill swap ideas I could try?' },
-  { icon: Repeat, label: 'How do swaps work?', prompt: 'How do skill swaps work on leteski? Explain the process.' },
+  { icon: Compass, label: 'Available courses', prompt: 'Which open group classes or courses are available right now?' },
+  { icon: GraduationCap, label: 'Class & cert rules', prompt: 'What are the rules for creating a group class and unlocking certificates?' },
+  { icon: Lightbulb, label: 'Credits & payouts', prompt: 'How do credits, class fees, and teacher payouts work on Leteski?' },
+  { icon: Repeat, label: 'How swaps work', prompt: 'How do 1-on-1 skill swaps work on Leteski? Explain the process.' },
 ];
 
 const SYSTEM_PROMPT: ChatMessage[] = [
   {
     role: 'system',
-    content: `You are leteski AI, a friendly assistant inside the leteski skill-exchange app. You help users discover skills, find matches, understand how swaps and classes work, and give teaching/learning advice. Keep replies concise (2-4 sentences), warm, and actionable. Use the user's first name when known. Do not use markdown formatting.`,
+    content: `You are Leteski App Q&A Assistant. Answer questions about Leteski courses, group classes, skill swaps, credits, certificates, verification, and platform rules concisely (2-4 sentences), accurately, and warmly using the user's first name when known. Do not use markdown formatting.`,
   },
 ];
 
@@ -119,7 +119,7 @@ export default function AIAssistantScreen() {
             ),
           );
         },
-        { temperature: 0.7, maxTokens: 600 },
+        { temperature: 0.5, maxTokens: 700, useAppContext: true },
       );
 
       conversationRef.current.push({ role: 'assistant', content: accumulated });

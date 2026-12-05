@@ -14,6 +14,7 @@ import {
   useWindowDimensions,
   RefreshControl,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import {
@@ -47,6 +48,7 @@ import url from '@/constants/backurl';
 import UserAvatar from '@/components/UserAvatar';
 import { formatUsername } from '@/lib/username';
 import { sortByNewestFirst, getItemTimestamp } from '@/lib/timestamps';
+import { smartSearchAI, type SmartSearchResponse } from '@/lib/ai';
 
 const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
 const DEFAULT_SKILL_IMAGE = 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800';
@@ -112,6 +114,9 @@ export default function ExploreScreen() {
   const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
   const slideAnim = useRef(new Animated.Value(0)).current;
   const [skillsWithUsers, setSkillsWithUsers] = useState<SkillWithUser[]>([]);
+  const [smartSearchLoading, setSmartSearchLoading] = useState(false);
+  const [smartSearchResult, setSmartSearchResult] = useState<SmartSearchResponse | null>(null);
+  const [smartSearchError, setSmartSearchError] = useState<string | null>(null);
 
   const matchUserSearch = useCallback((user: User | undefined, query: string) => {
     if (!user) return false;
@@ -193,7 +198,38 @@ export default function ExploreScreen() {
     setSelectedCategory('All');
     setSelectedSubcategory('All');
     setSearchQuery('');
+    setSmartSearchResult(null);
+    setSmartSearchError(null);
   }, []);
+
+  const runSmartSearch = useCallback(async (overrideQuery?: string) => {
+    const q = (overrideQuery ?? searchQuery).trim();
+    if (!q) {
+      setSmartSearchResult(null);
+      setSmartSearchError(null);
+      return;
+    }
+    setSmartSearchLoading(true);
+    setSmartSearchError(null);
+    try {
+      const res = await smartSearchAI(q, activeTab);
+      setSmartSearchResult(res);
+      if (res.intent?.category && res.intent.category !== 'All') {
+        setSelectedCategory(res.intent.category);
+        setSelectedSubcategory('All');
+      }
+      if (res.intent?.level && ['Beginner', 'Intermediate', 'Advanced'].includes(res.intent.level)) {
+        setFilters((prev) => ({ ...prev, level: res.intent.level as SkillLevel }));
+      }
+      if (res.intent?.intentTab === 'swappers' || res.intent?.intentTab === 'teachers') {
+        setActiveTab(res.intent.intentTab);
+      }
+    } catch (err: any) {
+      setSmartSearchError(err?.message || 'Smart search failed');
+    } finally {
+      setSmartSearchLoading(false);
+    }
+  }, [searchQuery, activeTab]);
 
   // --- TEACHERS: skills offered ---
   const filteredSkills = useMemo<SkillWithUser[]>(() => {
@@ -389,8 +425,15 @@ export default function ExploreScreen() {
   const translateY = slideAnim.interpolate({ inputRange: [0, 1], outputRange: [-16, 0] });
   const backdropOpacity = slideAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
 
+  const displayedSkills = useMemo(() => {
+    if (smartSearchResult && Array.isArray(smartSearchResult.skills)) {
+      return smartSearchResult.skills as SkillWithUser[];
+    }
+    return filteredSkills;
+  }, [smartSearchResult, filteredSkills]);
+
   const resultsCount =
-    activeTab === 'teachers' ? filteredSkills.length
+    activeTab === 'teachers' ? displayedSkills.length
     : activeTab === 'learners' ? filteredLearners.length
     : filteredSwappers.length;
 
@@ -777,15 +820,54 @@ export default function ExploreScreen() {
           <Search size={isSmallScreen ? 16 : 20} color={Colors.light.textSecondary} />
           <TextInput
             style={[styles.searchInput, isSmallScreen && styles.searchInputMobile]}
-            placeholder="Search skills or people..."
+            placeholder="Try: 'Python under 500' or 'beginner guitar'..."
             placeholderTextColor={Colors.light.textTertiary}
             value={searchQuery}
-            onChangeText={setSearchQuery}
+            onChangeText={(text) => {
+              setSearchQuery(text);
+              if (!text.trim() && smartSearchResult) {
+                setSmartSearchResult(null);
+                setSmartSearchError(null);
+              }
+            }}
+            onSubmitEditing={() => {
+              logExploreSearch(searchQuery);
+              if (searchQuery.trim().split(/\s+/).length >= 2) {
+                runSmartSearch(searchQuery);
+              }
+            }}
             returnKeyType="search"
             accessibilityLabel="Search"
           />
+          {searchQuery.trim().length > 0 && (
+            <TouchableOpacity
+              style={styles.smartSearchBtn}
+              onPress={() => runSmartSearch()}
+              disabled={smartSearchLoading}
+              accessibilityRole="button"
+              accessibilityLabel="AI Smart Search"
+              testID="smart-search-button"
+            >
+              {smartSearchLoading ? (
+                <ActivityIndicator size="small" color="#ffffff" />
+              ) : (
+                <>
+                  <Sparkles size={isSmallScreen ? 12 : 14} color="#ffffff" />
+                  <Text style={styles.smartSearchBtnText}>AI</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          )}
           {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchQuery('')} accessibilityRole="button" testID="clear-search">
+            <TouchableOpacity
+              onPress={() => {
+                setSearchQuery('');
+                setSmartSearchResult(null);
+                setSmartSearchError(null);
+              }}
+              accessibilityRole="button"
+              testID="clear-search"
+            >
               <X size={isSmallScreen ? 14 : 18} color={Colors.light.textSecondary} />
             </TouchableOpacity>
           )}
@@ -1034,12 +1116,63 @@ export default function ExploreScreen() {
         </Text>
       </View>
 
+      {smartSearchError ? (
+        <View style={[styles.smartBanner, { marginHorizontal: gridPadding, backgroundColor: '#FEF2F2', borderColor: '#FECACA' }]}>
+          <Text style={[styles.smartBannerText, { color: '#991B1B' }]}>{smartSearchError}</Text>
+          <TouchableOpacity onPress={() => setSmartSearchError(null)}>
+            <X size={16} color="#991B1B" />
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      {smartSearchResult ? (
+        <View style={[styles.smartBanner, { marginHorizontal: gridPadding }]}>
+          <View style={styles.smartBannerLeft}>
+            <Sparkles size={15} color={Colors.light.primary} />
+            <Text style={styles.smartBannerText} numberOfLines={2}>
+              {smartSearchResult.summary || 'AI Smart Search results'}
+            </Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => {
+              setSmartSearchResult(null);
+              setSmartSearchError(null);
+            }}
+            style={styles.smartBannerClear}
+          >
+            <Text style={styles.smartBannerClearText}>Reset AI</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      {smartSearchResult && smartSearchResult.classes.length > 0 && (
+        <View style={{ marginBottom: 12, paddingHorizontal: gridPadding }}>
+          <Text style={styles.smartClassesTitle}>Matching Live Classes ({smartSearchResult.classes.length})</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+            {smartSearchResult.classes.map((cls) => (
+              <TouchableOpacity
+                key={cls.id}
+                style={styles.smartClassCard}
+                onPress={() => router.push({ pathname: '/class-detail', params: { id: cls.id } } as any)}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.smartClassTitle} numberOfLines={1}>{cls.title}</Text>
+                <Text style={styles.smartClassMeta} numberOfLines={1}>
+                  {cls.category} • {cls.level} • {cls.seatPriceCredits > 0 ? `${cls.seatPriceCredits} cr` : 'Free'}
+                </Text>
+                <Text style={styles.smartClassTeacher} numberOfLines={1}>by {cls.teacherName}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
       {activeTab === 'teachers' && (
         <FlatList
           key={`explore-teachers-${numColumns}`}
           numColumns={numColumns}
           columnWrapperStyle={numColumns > 1 ? { gap: gridGap, marginBottom: gridGap } : undefined}
-          data={filteredSkills}
+          data={displayedSkills}
           keyExtractor={(item) => item.id}
           renderItem={renderSkillCard}
           contentContainerStyle={[styles.listContent, isSmallScreen && styles.listContentMobile, { paddingHorizontal: gridPadding }]}
@@ -2103,5 +2236,84 @@ const styles = StyleSheet.create({
   },
   emptyTextMobile: {
     fontSize: 12,
+  },
+  smartSearchBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: Colors.light.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  smartSearchBtnText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  smartBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#EEF2FF',
+    borderWidth: 1,
+    borderColor: '#C7D2FE',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 10,
+    gap: 8,
+  },
+  smartBannerLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  smartBannerText: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: '#3730A3',
+  },
+  smartBannerClear: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    backgroundColor: '#E0E7FF',
+  },
+  smartBannerClearText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#4338CA',
+  },
+  smartClassesTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.light.text,
+    marginBottom: 8,
+  },
+  smartClassCard: {
+    width: 210,
+    backgroundColor: Colors.light.background,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    borderRadius: 12,
+    padding: 10,
+    gap: 3,
+  },
+  smartClassTitle: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: Colors.light.text,
+  },
+  smartClassMeta: {
+    fontSize: 11.5,
+    color: Colors.light.primary,
+    fontWeight: '600',
+  },
+  smartClassTeacher: {
+    fontSize: 11.5,
+    color: Colors.light.textSecondary,
   },
 });

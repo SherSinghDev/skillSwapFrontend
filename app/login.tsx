@@ -691,9 +691,20 @@ export default function LoginScreen() {
         <title>Leteski: Login Page / Sign-Up Page</title>
         <meta
           name="description"
-          content="Access Leteski easily with our secure login and sign-up page. Log in to your account or create a new one to get started with Leteski today."
+          content="Log in to LETESKI to connect with learners and teachers, explore new skills, share your knowledge, and exchange skills with a community that believes in learning together."
         />
         <link rel="canonical" href="https://leteski.com/login" />
+        <meta property="og:title" content="Leteski: Login Page / Sign-Up Page" />
+        <meta
+          property="og:description"
+          content="Log in to LETESKI to connect with learners and teachers, explore new skills, share your knowledge, and exchange skills with a community that believes in learning together."
+        />
+        <meta property="og:url" content="https://leteski.com/login" />
+        <meta name="twitter:title" content="Leteski: Login Page / Sign-Up Page" />
+        <meta
+          name="twitter:description"
+          content="Log in to LETESKI to connect with learners and teachers, explore new skills, share your knowledge, and exchange skills with a community that believes in learning together."
+        />
       </Head>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
