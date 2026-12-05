@@ -34,6 +34,13 @@ import {
   Image as ImageIcon,
   LogOut,
   Shield,
+  ChevronUp,
+  ChevronDown,
+  Eye,
+  Bold,
+  Type,
+  Quote,
+  ListChecks,
 } from 'lucide-react-native';
 import Colors from '@/constants/colors';
 import UserAvatar from '@/components/UserAvatar';
@@ -41,11 +48,46 @@ import { useAlert } from '@/providers/alert';
 import { useAdmin } from '@/providers/admin';
 import {
   BlogPost,
+  BlogContentSection,
   BLOG_CATEGORIES,
   BLOG_POSTS,
   getPersistedBlogs,
   savePersistedBlogs,
 } from '@/constants/blogs';
+
+const createEmptySection = (): BlogContentSection => ({
+  heading: '',
+  subheading: '',
+  paragraphs: [''],
+  quote: '',
+  keyPointsTitle: 'Key Takeaways',
+  keyTakeaways: [],
+});
+
+const renderPreviewFormattedText = (raw: string, baseStyle: any) => {
+  const tokens = raw.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return (
+    <Text style={baseStyle}>
+      {tokens.map((token, i) => {
+        if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
+          return (
+            <Text key={i} style={{ fontWeight: '700', color: '#0F172A' }}>
+              {token.slice(2, -2)}
+            </Text>
+          );
+        }
+        if (token.startsWith('*') && token.endsWith('*') && token.length > 2) {
+          return (
+            <Text key={i} style={{ fontWeight: '300', color: '#64748B', fontStyle: 'italic' }}>
+              {token.slice(1, -1)}
+            </Text>
+          );
+        }
+        return <React.Fragment key={i}>{token}</React.Fragment>;
+      })}
+    </Text>
+  );
+};
 
 const CATEGORY_COLORS: Record<string, string> = {
   'Skill Exchange': '#6366F1',
@@ -117,11 +159,8 @@ export default function AdminBlogsPage() {
   const [formReadTime, setFormReadTime] = useState('5 min read');
   const [formTags, setFormTags] = useState('Skill Swap, Education, Guides');
   const [formFeatured, setFormFeatured] = useState(false);
-  const [formHeading, setFormHeading] = useState('');
-  const [formParagraph1, setFormParagraph1] = useState('');
-  const [formParagraph2, setFormParagraph2] = useState('');
-  const [formQuote, setFormQuote] = useState('');
-  const [formTakeaway, setFormTakeaway] = useState('');
+  const [editorMode, setEditorMode] = useState<'edit' | 'preview'>('edit');
+  const [formSections, setFormSections] = useState<BlogContentSection[]>([createEmptySection()]);
 
   // Load persisted blogs
   const loadBlogs = useCallback(async () => {
@@ -166,11 +205,8 @@ export default function AdminBlogsPage() {
     setFormReadTime('5 min read');
     setFormTags('Skill Swap, Education, Guides');
     setFormFeatured(false);
-    setFormHeading('');
-    setFormParagraph1('');
-    setFormParagraph2('');
-    setFormQuote('');
-    setFormTakeaway('');
+    setEditorMode('edit');
+    setFormSections([createEmptySection()]);
     setModalVisible(true);
   };
 
@@ -188,15 +224,132 @@ export default function AdminBlogsPage() {
     setFormReadTime(post.readTime);
     setFormTags(post.tags.join(', '));
     setFormFeatured(Boolean(post.featured));
+    setEditorMode('edit');
 
-    const firstSec = post.content?.[0];
-    setFormHeading(firstSec?.heading || '');
-    setFormParagraph1(firstSec?.paragraphs?.[0] || '');
-    setFormParagraph2(firstSec?.paragraphs?.[1] || '');
-    setFormQuote(firstSec?.quote || '');
-    setFormTakeaway(firstSec?.keyTakeaways?.[0] || '');
+    const mappedSections: BlogContentSection[] =
+      post.content && post.content.length > 0
+        ? post.content.map((sec) => ({
+            heading: sec.heading || '',
+            subheading: sec.subheading || '',
+            paragraphs: sec.paragraphs && sec.paragraphs.length > 0 ? [...sec.paragraphs] : [''],
+            quote: sec.quote || '',
+            keyPointsTitle: sec.keyPointsTitle || 'Key Takeaways',
+            keyTakeaways: sec.keyTakeaways ? [...sec.keyTakeaways] : [],
+          }))
+        : [createEmptySection()];
+    setFormSections(mappedSections);
 
     setModalVisible(true);
+  };
+
+  // CMS Section helpers
+  const addSection = () => {
+    setFormSections((prev) => [...prev, createEmptySection()]);
+  };
+
+  const removeSection = (secIdx: number) => {
+    setFormSections((prev) => (prev.length <= 1 ? prev : prev.filter((_, i) => i !== secIdx)));
+  };
+
+  const moveSection = (secIdx: number, dir: -1 | 1) => {
+    setFormSections((prev) => {
+      const targetIdx = secIdx + dir;
+      if (targetIdx < 0 || targetIdx >= prev.length) return prev;
+      const copy = [...prev];
+      const temp = copy[secIdx];
+      copy[secIdx] = copy[targetIdx];
+      copy[targetIdx] = temp;
+      return copy;
+    });
+  };
+
+  const updateSectionField = (
+    secIdx: number,
+    field: 'heading' | 'subheading' | 'quote' | 'keyPointsTitle',
+    value: string
+  ) => {
+    setFormSections((prev) =>
+      prev.map((sec, i) => (i === secIdx ? { ...sec, [field]: value } : sec))
+    );
+  };
+
+  const addParagraph = (secIdx: number) => {
+    setFormSections((prev) =>
+      prev.map((sec, i) =>
+        i === secIdx ? { ...sec, paragraphs: [...sec.paragraphs, ''] } : sec
+      )
+    );
+  };
+
+  const updateParagraph = (secIdx: number, pIdx: number, value: string) => {
+    setFormSections((prev) =>
+      prev.map((sec, i) =>
+        i === secIdx
+          ? { ...sec, paragraphs: sec.paragraphs.map((p, j) => (j === pIdx ? value : p)) }
+          : sec
+      )
+    );
+  };
+
+  const removeParagraph = (secIdx: number, pIdx: number) => {
+    setFormSections((prev) =>
+      prev.map((sec, i) =>
+        i === secIdx && sec.paragraphs.length > 1
+          ? { ...sec, paragraphs: sec.paragraphs.filter((_, j) => j !== pIdx) }
+          : sec
+      )
+    );
+  };
+
+  const insertFormatSnippet = (secIdx: number, pIdx: number, type: 'bold' | 'light') => {
+    const snippet = type === 'bold' ? '**bold text**' : '*light text*';
+    setFormSections((prev) =>
+      prev.map((sec, i) => {
+        if (i !== secIdx) return sec;
+        const nextParas = sec.paragraphs.map((p, j) => {
+          if (j !== pIdx) return p;
+          const sep = p.length > 0 && !p.endsWith(' ') ? ' ' : '';
+          return `${p}${sep}${snippet}`;
+        });
+        return { ...sec, paragraphs: nextParas };
+      })
+    );
+  };
+
+  const addKeyPoint = (secIdx: number) => {
+    setFormSections((prev) =>
+      prev.map((sec, i) =>
+        i === secIdx
+          ? { ...sec, keyTakeaways: [...(sec.keyTakeaways || []), ''] }
+          : sec
+      )
+    );
+  };
+
+  const updateKeyPoint = (secIdx: number, kIdx: number, value: string) => {
+    setFormSections((prev) =>
+      prev.map((sec, i) =>
+        i === secIdx
+          ? {
+              ...sec,
+              keyTakeaways: (sec.keyTakeaways || []).map((k, j) => (j === kIdx ? value : k)),
+            }
+          : sec
+      )
+    );
+  };
+
+  const removeKeyPoint = (secIdx: number, kIdx: number) => {
+    setFormSections((prev) =>
+      prev.map((sec, i) =>
+        i === secIdx
+          ? {
+              ...sec,
+              keyTakeaways: (sec.keyTakeaways || []).filter((_, j) => j !== kIdx),
+            }
+          : sec
+      )
+    );
   };
 
   // Save (Create or Update)
@@ -216,15 +369,34 @@ export default function AdminBlogsPage() {
       .map((t) => t.trim())
       .filter(Boolean);
 
-    const paragraphs: string[] = [];
-    if (formParagraph1.trim()) paragraphs.push(formParagraph1.trim());
-    if (formParagraph2.trim()) paragraphs.push(formParagraph2.trim());
-    if (paragraphs.length === 0) {
-      paragraphs.push(formExcerpt.trim());
-    }
+    const sanitizedContent: BlogContentSection[] = formSections
+      .map((sec) => {
+        const paragraphs = sec.paragraphs.map((p) => p.trim()).filter(Boolean);
+        const keyTakeaways = (sec.keyTakeaways || []).map((k) => k.trim()).filter(Boolean);
+        return {
+          heading: sec.heading?.trim() || undefined,
+          subheading: sec.subheading?.trim() || undefined,
+          paragraphs,
+          quote: sec.quote?.trim() || undefined,
+          keyPointsTitle:
+            keyTakeaways.length > 0 && sec.keyPointsTitle?.trim()
+              ? sec.keyPointsTitle.trim()
+              : undefined,
+          keyTakeaways: keyTakeaways.length > 0 ? keyTakeaways : undefined,
+        };
+      })
+      .filter(
+        (sec) =>
+          sec.heading ||
+          sec.subheading ||
+          sec.paragraphs.length > 0 ||
+          sec.quote ||
+          (sec.keyTakeaways && sec.keyTakeaways.length > 0)
+      );
 
-    const keyTakeaways: string[] = [];
-    if (formTakeaway.trim()) keyTakeaways.push(formTakeaway.trim());
+    if (sanitizedContent.length === 0) {
+      sanitizedContent.push({ paragraphs: [formExcerpt.trim()] });
+    }
 
     const postPayload: BlogPost = {
       id: editingId || `blog-${Date.now()}`,
@@ -243,14 +415,7 @@ export default function AdminBlogsPage() {
       readTime: formReadTime.trim() || '5 min read',
       tags: tagsArray.length > 0 ? tagsArray : ['Skill Swap', 'Guides'],
       featured: formFeatured,
-      content: [
-        {
-          heading: formHeading.trim() || undefined,
-          paragraphs,
-          quote: formQuote.trim() || undefined,
-          keyTakeaways: keyTakeaways.length > 0 ? keyTakeaways : undefined,
-        },
-      ],
+      content: sanitizedContent,
     };
 
     let updated: BlogPost[];
@@ -543,12 +708,90 @@ export default function AdminBlogsPage() {
               <BookOpen size={20} color="#818CF8" />
               <Text style={styles.modalTitle}>{editingId ? 'Edit Blog Article' : 'Upload New Blog Article'}</Text>
             </View>
-            <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setModalVisible(false)}>
-              <X size={20} color="#94A3B8" />
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={styles.modeToggleWrap}>
+                <TouchableOpacity
+                  style={[styles.modeToggleBtn, editorMode === 'edit' && styles.modeToggleBtnActive]}
+                  onPress={() => setEditorMode('edit')}
+                >
+                  <Edit3 size={13} color={editorMode === 'edit' ? '#FFFFFF' : '#94A3B8'} />
+                  <Text style={[styles.modeToggleText, editorMode === 'edit' && styles.modeToggleTextActive]}>
+                    CMS Editor
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.modeToggleBtn, editorMode === 'preview' && styles.modeToggleBtnActive]}
+                  onPress={() => setEditorMode('preview')}
+                >
+                  <Eye size={13} color={editorMode === 'preview' ? '#FFFFFF' : '#94A3B8'} />
+                  <Text style={[styles.modeToggleText, editorMode === 'preview' && styles.modeToggleTextActive]}>
+                    Preview
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setModalVisible(false)}>
+                <X size={20} color="#94A3B8" />
+              </TouchableOpacity>
+            </View>
           </View>
 
-          {/* Form ScrollView */}
+          {editorMode === 'preview' ? (
+            <ScrollView style={styles.formScroll} contentContainerStyle={styles.previewContainer}>
+              <View style={styles.previewPaper}>
+                <Text style={styles.previewCategory}>{formCategory}</Text>
+                <Text style={styles.previewTitle}>{formTitle.trim() || 'Untitled Blog Article'}</Text>
+                <Text style={styles.previewMeta}>
+                  {formAuthorName || 'Leteski Team'} • {formReadTime || '5 min read'}
+                </Text>
+                {formCoverImage ? (
+                  <Image source={{ uri: formCoverImage }} style={styles.previewCover} resizeMode="cover" />
+                ) : null}
+                <Text style={styles.previewLead}>
+                  {formExcerpt.trim() || 'Article summary / lead paragraph will appear here.'}
+                </Text>
+                {formSections.map((sec, idx) => (
+                  <View key={idx} style={styles.previewSection}>
+                    {sec.heading?.trim() ? (
+                      <Text style={styles.previewHeading}>{sec.heading.trim()}</Text>
+                    ) : null}
+                    {sec.subheading?.trim() ? (
+                      <Text style={styles.previewSubheading}>{sec.subheading.trim()}</Text>
+                    ) : null}
+                    {sec.paragraphs
+                      .filter((p) => p.trim())
+                      .map((p, pIdx) => (
+                        <View key={pIdx} style={{ marginBottom: 14 }}>
+                          {renderPreviewFormattedText(p, styles.previewParagraph)}
+                        </View>
+                      ))}
+                    {sec.quote?.trim() ? (
+                      <View style={styles.previewQuoteBox}>
+                        {renderPreviewFormattedText(`“${sec.quote.trim()}”`, styles.previewQuoteText)}
+                      </View>
+                    ) : null}
+                    {sec.keyTakeaways && sec.keyTakeaways.some((k) => k.trim()) ? (
+                      <View style={styles.previewTakeawaysCard}>
+                        <Text style={styles.previewTakeawaysTitle}>
+                          {sec.keyPointsTitle?.trim() || 'Key Takeaways'}
+                        </Text>
+                        {sec.keyTakeaways
+                          .filter((k) => k.trim())
+                          .map((item, kIdx) => (
+                            <View key={kIdx} style={styles.previewTakeawayRow}>
+                              <CheckCircle2 size={15} color="#10B981" style={{ marginTop: 3 }} />
+                              <View style={{ flex: 1 }}>
+                                {renderPreviewFormattedText(item, styles.previewTakeawayText)}
+                              </View>
+                            </View>
+                          ))}
+                      </View>
+                    ) : null}
+                  </View>
+                ))}
+              </View>
+            </ScrollView>
+          ) : (
+          /* Form ScrollView */
           <ScrollView style={styles.formScroll} contentContainerStyle={styles.formContent}>
             {/* Title */}
             <View style={styles.fieldGroup}>
@@ -693,67 +936,184 @@ export default function AdminBlogsPage() {
               </View>
             </View>
 
-            {/* Content Section: Heading & Paragraphs */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Section Heading (Optional)</Text>
-              <TextInput
-                style={styles.textInput}
-                placeholder="e.g. Why Peer Learning Beats Recorded Courses"
-                placeholderTextColor="#64748B"
-                value={formHeading}
-                onChangeText={setFormHeading}
-              />
+            {/* Rich Multi-Section CMS Content */}
+            <View style={styles.cmsHeaderRow}>
+              <View>
+                <Text style={styles.cmsHeaderTitle}>Article Content Builder (CMS)</Text>
+                <Text style={styles.cmsHeaderSub}>
+                  Add multiple sections with headings, subheadings, paragraphs (**bold**, *light*), quotes &amp; key points.
+                </Text>
+              </View>
+              <TouchableOpacity style={styles.addSectionBtn} onPress={addSection} activeOpacity={0.85}>
+                <Plus size={14} color="#FFFFFF" />
+                <Text style={styles.addSectionBtnText}>Add Section</Text>
+              </TouchableOpacity>
             </View>
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Article Body - Paragraph 1 *</Text>
-              <TextInput
-                style={[styles.textInput, styles.textAreaLarge]}
-                placeholder="Write the first main section of the article here..."
-                placeholderTextColor="#64748B"
-                value={formParagraph1}
-                onChangeText={setFormParagraph1}
-                multiline
-                numberOfLines={6}
-              />
-            </View>
+            {formSections.map((sec, secIdx) => (
+              <View key={secIdx} style={styles.sectionCard}>
+                <View style={styles.sectionCardHeader}>
+                  <Text style={styles.sectionCardBadge}>Section {secIdx + 1}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <TouchableOpacity
+                      style={[styles.iconSmallBtn, secIdx === 0 && { opacity: 0.4 }]}
+                      disabled={secIdx === 0}
+                      onPress={() => moveSection(secIdx, -1)}
+                    >
+                      <ChevronUp size={15} color="#CBD5E1" />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.iconSmallBtn, secIdx === formSections.length - 1 && { opacity: 0.4 }]}
+                      disabled={secIdx === formSections.length - 1}
+                      onPress={() => moveSection(secIdx, 1)}
+                    >
+                      <ChevronDown size={15} color="#CBD5E1" />
+                    </TouchableOpacity>
+                    {formSections.length > 1 && (
+                      <TouchableOpacity
+                        style={[styles.iconSmallBtn, { borderColor: '#7F1D1D', backgroundColor: '#450A0A' }]}
+                        onPress={() => removeSection(secIdx)}
+                      >
+                        <Trash2 size={14} color="#FCA5A5" />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Article Body - Paragraph 2 (Optional)</Text>
-              <TextInput
-                style={[styles.textInput, styles.textAreaLarge]}
-                placeholder="Write the second section or elaboration here..."
-                placeholderTextColor="#64748B"
-                value={formParagraph2}
-                onChangeText={setFormParagraph2}
-                multiline
-                numberOfLines={6}
-              />
-            </View>
+                {/* Heading (H2) */}
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>Heading (H2)</Text>
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder="e.g. Why Skill Swapping Beats Traditional Online Courses"
+                    placeholderTextColor="#64748B"
+                    value={sec.heading || ''}
+                    onChangeText={(val) => updateSectionField(secIdx, 'heading', val)}
+                  />
+                </View>
 
-            {/* Highlight Quote */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Highlight Quote (Optional)</Text>
-              <TextInput
-                style={styles.textInput}
-                placeholder="e.g. In a barter economy, your expertise is the highest-value currency."
-                placeholderTextColor="#64748B"
-                value={formQuote}
-                onChangeText={setFormQuote}
-              />
-            </View>
+                {/* Subheading (H3) */}
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>Subheading (H3 - Optional)</Text>
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder="e.g. How 1-on-1 accountability multiplies completion rates"
+                    placeholderTextColor="#64748B"
+                    value={sec.subheading || ''}
+                    onChangeText={(val) => updateSectionField(secIdx, 'subheading', val)}
+                  />
+                </View>
 
-            {/* Key Takeaway */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Key Takeaway (Optional)</Text>
-              <TextInput
-                style={styles.textInput}
-                placeholder="e.g. Agree on session duration and specific learning targets before every call."
-                placeholderTextColor="#64748B"
-                value={formTakeaway}
-                onChangeText={setFormTakeaway}
-              />
-            </View>
+                {/* Paragraphs with Bold / Light formatting toolbar */}
+                <View style={styles.fieldGroup}>
+                  <View style={styles.subHeaderRow}>
+                    <Text style={styles.fieldLabel}>Paragraphs</Text>
+                    <TouchableOpacity style={styles.smallAddBtn} onPress={() => addParagraph(secIdx)}>
+                      <Plus size={12} color="#818CF8" />
+                      <Text style={styles.smallAddBtnText}>Add Paragraph</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {sec.paragraphs.map((para, pIdx) => (
+                    <View key={pIdx} style={styles.paragraphBlock}>
+                      <View style={styles.formatToolbar}>
+                        <Text style={styles.paraIndexText}>Paragraph {pIdx + 1}</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                          <TouchableOpacity
+                            style={styles.formatBtn}
+                            onPress={() => insertFormatSnippet(secIdx, pIdx, 'bold')}
+                          >
+                            <Bold size={12} color="#E2E8F0" />
+                            <Text style={styles.formatBtnText}>Bold (**text**)</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={styles.formatBtn}
+                            onPress={() => insertFormatSnippet(secIdx, pIdx, 'light')}
+                          >
+                            <Type size={12} color="#94A3B8" />
+                            <Text style={styles.formatBtnText}>Light (*text*)</Text>
+                          </TouchableOpacity>
+                          {sec.paragraphs.length > 1 && (
+                            <TouchableOpacity
+                              style={styles.removeTinyBtn}
+                              onPress={() => removeParagraph(secIdx, pIdx)}
+                            >
+                              <X size={13} color="#F87171" />
+                            </TouchableOpacity>
+                          )}
+                        </View>
+                      </View>
+                      <TextInput
+                        style={[styles.textInput, styles.textAreaLarge]}
+                        placeholder="Write paragraph text... Use **bold text** for bold or *light text* for light/subtle emphasis."
+                        placeholderTextColor="#64748B"
+                        value={para}
+                        onChangeText={(val) => updateParagraph(secIdx, pIdx, val)}
+                        multiline
+                        numberOfLines={4}
+                      />
+                    </View>
+                  ))}
+                </View>
+
+                {/* Highlight Quote */}
+                <View style={styles.fieldGroup}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                    <Quote size={13} color="#818CF8" />
+                    <Text style={[styles.fieldLabel, { marginBottom: 0 }]}>Highlight Quote (Optional)</Text>
+                  </View>
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder="e.g. Knowledge is the only currency that multiplies when you spend it."
+                    placeholderTextColor="#64748B"
+                    value={sec.quote || ''}
+                    onChangeText={(val) => updateSectionField(secIdx, 'quote', val)}
+                  />
+                </View>
+
+                {/* Key Points / Takeaways */}
+                <View style={styles.fieldGroup}>
+                  <View style={styles.subHeaderRow}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <ListChecks size={14} color="#10B981" />
+                      <Text style={[styles.fieldLabel, { marginBottom: 0 }]}>Key Points / Takeaways</Text>
+                    </View>
+                    <TouchableOpacity style={styles.smallAddBtn} onPress={() => addKeyPoint(secIdx)}>
+                      <Plus size={12} color="#10B981" />
+                      <Text style={[styles.smallAddBtnText, { color: '#10B981' }]}>Add Key Point</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {(sec.keyTakeaways || []).length > 0 && (
+                    <TextInput
+                      style={[styles.textInput, { marginBottom: 8 }]}
+                      placeholder="Box Title (default: Key Takeaways)"
+                      placeholderTextColor="#64748B"
+                      value={sec.keyPointsTitle || ''}
+                      onChangeText={(val) => updateSectionField(secIdx, 'keyPointsTitle', val)}
+                    />
+                  )}
+
+                  {(sec.keyTakeaways || []).map((kp, kIdx) => (
+                    <View key={kIdx} style={styles.keyPointRow}>
+                      <TextInput
+                        style={[styles.textInput, { flex: 1 }]}
+                        placeholder={`Key point ${kIdx + 1} (supports **bold** and *light*)`}
+                        placeholderTextColor="#64748B"
+                        value={kp}
+                        onChangeText={(val) => updateKeyPoint(secIdx, kIdx, val)}
+                      />
+                      <TouchableOpacity
+                        style={styles.removeTinyBtn}
+                        onPress={() => removeKeyPoint(secIdx, kIdx)}
+                      >
+                        <X size={15} color="#F87171" />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ))}
 
             {/* Tags */}
             <View style={styles.fieldGroup}>
@@ -780,6 +1140,7 @@ export default function AdminBlogsPage() {
               </TouchableOpacity>
             </View>
           </ScrollView>
+          )}
         </View>
       </Modal>
     </View>
@@ -1357,5 +1718,269 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  modeToggleWrap: {
+    flexDirection: 'row',
+    backgroundColor: '#1E293B',
+    borderRadius: 8,
+    padding: 3,
+    gap: 4,
+  },
+  modeToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 6,
+  },
+  modeToggleBtnActive: {
+    backgroundColor: '#4F46E5',
+  },
+  modeToggleText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#94A3B8',
+  },
+  modeToggleTextActive: {
+    color: '#FFFFFF',
+  },
+  cmsHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginTop: 8,
+    marginBottom: 14,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: '#1E293B',
+    flexWrap: 'wrap',
+  },
+  cmsHeaderTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#F8FAFC',
+  },
+  cmsHeaderSub: {
+    fontSize: 12,
+    color: '#94A3B8',
+    marginTop: 2,
+  },
+  addSectionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#4F46E5',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  addSectionBtnText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  sectionCard: {
+    backgroundColor: '#0F172A',
+    borderWidth: 1,
+    borderColor: '#334155',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 16,
+  },
+  sectionCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  sectionCardBadge: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#818CF8',
+    backgroundColor: '#1E1B4B',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  iconSmallBtn: {
+    padding: 6,
+    borderRadius: 6,
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  subHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  smallAddBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  smallAddBtnText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#818CF8',
+  },
+  paragraphBlock: {
+    marginBottom: 10,
+  },
+  formatToolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  paraIndexText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#94A3B8',
+  },
+  formatBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#334155',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+  },
+  formatBtnText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#CBD5E1',
+  },
+  removeTinyBtn: {
+    padding: 6,
+    borderRadius: 6,
+    backgroundColor: '#450A0A',
+    borderWidth: 1,
+    borderColor: '#7F1D1D',
+  },
+  keyPointRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  previewContainer: {
+    padding: 20,
+    alignItems: 'center',
+  },
+  previewPaper: {
+    width: '100%',
+    maxWidth: 780,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 24,
+  },
+  previewCategory: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#4F46E5',
+    textTransform: 'uppercase',
+    marginBottom: 8,
+  },
+  previewTitle: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: '#0F172A',
+    lineHeight: 34,
+    marginBottom: 8,
+  },
+  previewMeta: {
+    fontSize: 13,
+    color: '#64748B',
+    marginBottom: 18,
+  },
+  previewCover: {
+    width: '100%',
+    height: 240,
+    borderRadius: 12,
+    marginBottom: 20,
+  },
+  previewLead: {
+    fontSize: 17,
+    fontWeight: '500',
+    color: '#334155',
+    lineHeight: 26,
+    marginBottom: 22,
+  },
+  previewSection: {
+    marginBottom: 22,
+  },
+  previewHeading: {
+    fontSize: 21,
+    fontWeight: '800',
+    color: '#0F172A',
+    marginBottom: 8,
+    lineHeight: 28,
+  },
+  previewSubheading: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#1E293B',
+    marginBottom: 10,
+    lineHeight: 24,
+  },
+  previewParagraph: {
+    fontSize: 15.5,
+    color: '#334155',
+    lineHeight: 25,
+  },
+  previewQuoteBox: {
+    borderLeftWidth: 4,
+    borderLeftColor: '#4F46E5',
+    paddingLeft: 16,
+    paddingVertical: 10,
+    marginVertical: 12,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 4,
+  },
+  previewQuoteText: {
+    fontSize: 16,
+    fontStyle: 'italic',
+    color: '#1E293B',
+    lineHeight: 24,
+  },
+  previewTakeawaysCard: {
+    backgroundColor: '#F0FDF4',
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 10,
+  },
+  previewTakeawaysTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#166534',
+    marginBottom: 10,
+  },
+  previewTakeawayRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    marginBottom: 8,
+  },
+  previewTakeawayText: {
+    fontSize: 14,
+    color: '#166534',
+    lineHeight: 21,
   },
 });

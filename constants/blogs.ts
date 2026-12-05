@@ -2,6 +2,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const ADMIN_BLOGS_STORAGE_KEY = '@skillswap/admin_blogs';
 
+export interface BlogContentSection {
+  heading?: string;
+  subheading?: string;
+  paragraphs: string[];
+  quote?: string;
+  keyTakeaways?: string[];
+  keyPointsTitle?: string;
+}
+
 export interface BlogPost {
   id: string;
   slug: string;
@@ -19,12 +28,7 @@ export interface BlogPost {
   readTime: string;
   tags: string[];
   featured?: boolean;
-  content: {
-    heading?: string;
-    paragraphs: string[];
-    quote?: string;
-    keyTakeaways?: string[];
-  }[];
+  content: BlogContentSection[];
 }
 
 export const BLOG_CATEGORIES = [

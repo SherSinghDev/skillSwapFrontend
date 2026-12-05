@@ -98,6 +98,32 @@ export default function BlogPostDetailScreen() {
       .slice(0, 3);
   }, [allBlogs, post]);
 
+  // Inline rich-text renderer supporting **bold** and *light* spans
+  const renderFormattedText = (raw: string, baseStyle: any) => {
+    const tokens = raw.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+    return (
+      <Text style={baseStyle}>
+        {tokens.map((token, i) => {
+          if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
+            return (
+              <Text key={i} style={{ fontWeight: '700', color: '#0F172A' }}>
+                {token.slice(2, -2)}
+              </Text>
+            );
+          }
+          if (token.startsWith('*') && token.endsWith('*') && token.length > 2) {
+            return (
+              <Text key={i} style={{ fontWeight: '300', color: '#64748B', fontStyle: 'italic' }}>
+                {token.slice(1, -1)}
+              </Text>
+            );
+          }
+          return <React.Fragment key={i}>{token}</React.Fragment>;
+        })}
+      </Text>
+    );
+  };
+
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -300,28 +326,33 @@ export default function BlogPostDetailScreen() {
                     </Text>
                   )}
 
-                  {sec.paragraphs.map((p, pIdx) => (
-                    <Text
-                      key={pIdx}
-                      style={[styles.articleParagraph, isMobile && styles.articleParagraphMobile]}
-                    >
-                      {p}
+                  {sec.subheading && (
+                    <Text style={[styles.articleSubheading, isMobile && styles.articleSubheadingMobile]}>
+                      {sec.subheading}
                     </Text>
+                  )}
+
+                  {sec.paragraphs.map((p, pIdx) => (
+                    <View key={pIdx} style={{ marginBottom: 18 }}>
+                      {renderFormattedText(p, [styles.articleParagraph, { marginBottom: 0 }, isMobile && styles.articleParagraphMobile])}
+                    </View>
                   ))}
 
                   {sec.quote && (
                     <View style={styles.articleQuoteBox}>
-                      <Text style={styles.articleQuoteText}>“{sec.quote}”</Text>
+                      {renderFormattedText(`“${sec.quote}”`, styles.articleQuoteText)}
                     </View>
                   )}
 
                   {sec.keyTakeaways && sec.keyTakeaways.length > 0 && (
                     <View style={styles.takeawaysCard}>
-                      <Text style={styles.takeawaysTitle}>Key Takeaways</Text>
+                      <Text style={styles.takeawaysTitle}>{sec.keyPointsTitle || 'Key Takeaways'}</Text>
                       {sec.keyTakeaways.map((item, tIdx) => (
                         <View key={tIdx} style={styles.takeawayItem}>
                           <CheckCircle2 size={16} color="#10B981" style={{ marginTop: 2 }} />
-                          <Text style={styles.takeawayText}>{item}</Text>
+                          <View style={{ flex: 1 }}>
+                            {renderFormattedText(item, styles.takeawayText)}
+                          </View>
                         </View>
                       ))}
                     </View>
@@ -714,6 +745,18 @@ const styles = StyleSheet.create({
     marginVertical: 22,
     backgroundColor: '#F8FAFC',
     borderRadius: 4,
+  },
+  articleSubheading: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1E293B',
+    marginTop: 4,
+    marginBottom: 12,
+    lineHeight: 26,
+  },
+  articleSubheadingMobile: {
+    fontSize: 16.5,
+    lineHeight: 24,
   },
   articleQuoteText: {
     fontSize: 17,
