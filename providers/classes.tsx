@@ -167,8 +167,16 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
       return;
     }
     try {
+      let authToken: string | null = null;
+      try {
+        authToken = await AsyncStorage.getItem('@skillswap/auth_token');
+      } catch {
+        authToken = null;
+      }
       const [resClasses, resEnrollments] = await Promise.all([
-        fetch(`${url}/classes`),
+        fetch(`${url}/classes`, {
+          headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+        }),
         fetch(`${url}/classes/enrollments`),
       ]);
       if (resClasses.ok) {

@@ -1,5 +1,6 @@
 const express = require('express');
 const mongoose = require('mongoose');
+const jwt = require('jsonwebtoken');
 const router = express.Router();
 const path = require('path');
 const fs = require('fs');
@@ -28,8 +29,38 @@ const { createMemoryUpload, uploadMulterFileToS3 } = require('../../utils/s3Stor
 const uploadCover = createMemoryUpload({ maxSizeBytes: 10 * 1024 * 1024 }); // 10MB limit
 const uploadAttachment = createMemoryUpload({ maxSizeBytes: 20 * 1024 * 1024 }); // 20MB limit
 
+/** Helper to extract verified user/admin identity from JWT */
+function resolveRequesterAuth(req) {
+  const authHeader = req.headers.authorization || '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const queryToken = typeof req.query?.token === 'string' ? req.query.token.trim() : '';
+  const adminHeader = typeof req.headers['x-admin-token'] === 'string' ? req.headers['x-admin-token'].trim() : '';
+  const token = bearerToken || adminHeader || queryToken;
+  if (!token) return { isAdmin: false, userId: null };
+
+  const secrets = Array.from(
+    new Set([process.env.JWT_SECRET, process.env.ADMIN_JWT_SECRET, 'leteski-secret-key'].filter(Boolean))
+  );
+
+  for (const secret of secrets) {
+    try {
+      const decoded = jwt.verify(token, secret);
+      if (decoded && decoded.isAdmin === true) {
+        return { isAdmin: true, userId: null };
+      }
+      const uid = decoded?.userId || decoded?.id || decoded?._id;
+      if (uid) {
+        return { isAdmin: false, userId: String(uid) };
+      }
+    } catch {
+      // try next secret
+    }
+  }
+  return { isAdmin: false, userId: null };
+}
+
 /** Helper to format class object */
-function formatClass(c) {
+function formatClass(c, { includeRecordings = false } = {}) {
   const populatedTeacher = c.teacherId && typeof c.teacherId === 'object' && c.teacherId._id
     ? {
         id: c.teacherId._id.toString(),
@@ -72,7 +103,8 @@ function formatClass(c) {
     createdAt: c.createdAt ? c.createdAt.toISOString() : new Date().toISOString(),
     announcements: c.announcements || [],
     assignments: c.assignments || [],
-    recordings: c.recordings || [],
+    recordingsCount: Array.isArray(c.recordings) ? c.recordings.length : 0,
+    recordings: includeRecordings ? (c.recordings || []) : [],
   };
 }
 
@@ -136,11 +168,35 @@ router.post('/upload-attachment', uploadAttachment.single('file'), async (req, r
  */
 router.get('/', async (req, res) => {
   try {
+    const auth = resolveRequesterAuth(req);
     const classes = await GroupClass.find()
       .populate('teacherId', 'name username avatarUrl bio location rating totalSwaps isVerified isIdentityVerified isAadhaarVerified')
       .sort({ createdAt: -1 });
-    await refreshExpiredRecordingsOnDocs(classes, GroupClass);
-    res.json(classes.map(formatClass));
+
+    let enrolledClassIds = new Set();
+    if (!auth.isAdmin && auth.userId && mongoose.Types.ObjectId.isValid(auth.userId)) {
+      const enrollments = await ClassEnrollment.find({
+        studentId: auth.userId,
+        status: 'enrolled',
+      }).select('classId').lean();
+      enrolledClassIds = new Set(enrollments.map((e) => String(e.classId)));
+    }
+
+    const isClassAuthorized = (cls) => {
+      if (auth.isAdmin) return true;
+      if (!auth.userId) return false;
+      const teacherIdStr = cls.teacherId
+        ? (cls.teacherId._id ? cls.teacherId._id.toString() : cls.teacherId.toString())
+        : '';
+      return teacherIdStr === auth.userId || enrolledClassIds.has(cls._id.toString());
+    };
+
+    const authorizedClasses = classes.filter(isClassAuthorized);
+    if (authorizedClasses.length > 0) {
+      await refreshExpiredRecordingsOnDocs(authorizedClasses, GroupClass);
+    }
+
+    res.json(classes.map((cls) => formatClass(cls, { includeRecordings: isClassAuthorized(cls) })));
   } catch (err) {
     console.error('[GET /classes error]', err);
     res.status(500).json({ error: err.message });
@@ -547,8 +603,8 @@ async function getOrCreateClassRoomCode(cls, isTeacher = false) {
       const HMS = require('@100mslive/server-sdk');
       const hms = new HMS.SDK(process.env.HMS_ACCESS_KEY, process.env.HMS_SECRET);
 
+      const recordingInfo = buildRoomRecordingInfo();
       if (!roomId) {
-        const recordingInfo = buildRoomRecordingInfo();
         const room = await hms.rooms.create({
           name: `class-${cls._id.toString()}-${Date.now()}`,
           template_id: classTemplateId,
@@ -557,6 +613,8 @@ async function getOrCreateClassRoomCode(cls, isTeacher = false) {
         roomId = room.id;
         cls.hmsRoomId = roomId;
         await cls.save();
+      } else if (recordingInfo && hms.rooms && typeof hms.rooms.update === 'function') {
+        await hms.rooms.update(roomId, { recording_info: recordingInfo }).catch(() => {});
       }
 
       let roomCodes = [];
@@ -1047,9 +1105,31 @@ router.get('/:id/recordings/:index/watch', async (req, res) => {
       return res.status(400).json({ message: 'Invalid class or recording index' });
     }
 
+    const auth = resolveRequesterAuth(req);
+    if (!auth.isAdmin && !auth.userId) {
+      return res.status(401).json({ message: 'Authentication required to watch class recordings' });
+    }
+
     const cls = await GroupClass.findById(id);
     if (!cls || !Array.isArray(cls.recordings) || !cls.recordings[recIndex]) {
       return res.status(404).json({ message: 'Recording not found' });
+    }
+
+    if (!auth.isAdmin) {
+      const teacherIdStr = cls.teacherId ? cls.teacherId.toString() : '';
+      const isTeacher = teacherIdStr === auth.userId;
+      const isEnrolled = isTeacher
+        ? true
+        : Boolean(
+            await ClassEnrollment.exists({
+              classId: cls._id,
+              studentId: auth.userId,
+              status: 'enrolled',
+            })
+          );
+      if (!isTeacher && !isEnrolled) {
+        return res.status(403).json({ message: 'Only the class teacher or enrolled students can access this recording' });
+      }
     }
 
     const rec = cls.recordings[recIndex];

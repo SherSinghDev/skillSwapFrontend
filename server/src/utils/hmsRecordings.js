@@ -62,15 +62,35 @@ function needsPresignedRefresh(rawUrl) {
  * Returns undefined when env vars are not set so 100ms Dashboard template settings apply.
  */
 function buildRoomRecordingInfo() {
-  const bucket = (process.env.HMS_RECORDING_S3_BUCKET || '').trim();
-  const accessKey = (process.env.HMS_RECORDING_S3_ACCESS_KEY || '').trim();
-  const secretKey = (process.env.HMS_RECORDING_S3_SECRET_KEY || '').trim();
+  const bucket = (
+    process.env.HMS_RECORDING_S3_BUCKET ||
+    process.env.AWS_S3_BUCKET ||
+    process.env.S3_BUCKET ||
+    'leteski-storage-prod'
+  ).trim();
+  const accessKey = (
+    process.env.HMS_RECORDING_S3_ACCESS_KEY ||
+    process.env.AWS_S3_ACCESS_KEY_ID ||
+    process.env.AWS_ACCESS_KEY_ID ||
+    ''
+  ).trim();
+  const secretKey = (
+    process.env.HMS_RECORDING_S3_SECRET_KEY ||
+    process.env.AWS_S3_SECRET_ACCESS_KEY ||
+    process.env.AWS_SECRET_ACCESS_KEY ||
+    ''
+  ).trim();
 
   if (!bucket || !accessKey || !secretKey) {
     return undefined;
   }
 
-  const region = (process.env.HMS_RECORDING_S3_REGION || 'us-east-1').trim();
+  const region = (
+    process.env.HMS_RECORDING_S3_REGION ||
+    process.env.AWS_S3_REGION ||
+    process.env.AWS_REGION ||
+    'us-east-1'
+  ).trim();
   const prefix = (process.env.HMS_RECORDING_S3_PREFIX || 'recordings').trim();
 
   return {

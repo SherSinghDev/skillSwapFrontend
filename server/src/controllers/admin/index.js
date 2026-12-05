@@ -1,5 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 const router = express.Router();
 
 const User = require('../../models/User');
@@ -21,6 +23,106 @@ const {
     renderRecordingUnavailableHtml,
 } = require('../../utils/hmsRecordings');
 const { emitToUser, broadcastEvent } = require('../../socket');
+
+function getAdminJwtSecret() {
+    return process.env.ADMIN_JWT_SECRET || process.env.JWT_SECRET || 'leteski-secret-key';
+}
+
+function parseEnvList(val) {
+    return String(val || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+}
+
+function verifyAdminTokenFromReq(req) {
+    const authHeader = req.headers.authorization || '';
+    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const queryToken = typeof req.query?.token === 'string' ? req.query.token.trim() : '';
+    const headerToken = typeof req.headers['x-admin-token'] === 'string' ? req.headers['x-admin-token'].trim() : '';
+    const token = bearerToken || headerToken || queryToken;
+    if (!token) return null;
+    try {
+        const decoded = jwt.verify(token, getAdminJwtSecret());
+        if (decoded && decoded.isAdmin === true && (decoded.role === 'superadmin' || decoded.role === 'blog_manager')) {
+            return decoded;
+        }
+    } catch {
+        return null;
+    }
+    return null;
+}
+
+function requireAdminAuth(req, res, next) {
+    const admin = verifyAdminTokenFromReq(req);
+    if (!admin) {
+        return res.status(401).json({ message: 'Admin authentication required' });
+    }
+    req.admin = admin;
+    return next();
+}
+
+/*
+  POST /api/admin/login
+  Server-side admin authentication (replaces hardcoded frontend credentials)
+*/
+router.post('/login', async (req, res) => {
+    try {
+        const normalizedEmail = String(req.body?.email || '').trim().toLowerCase();
+        const cleanPassword = String(req.body?.password || '').trim();
+
+        if (!normalizedEmail || !cleanPassword) {
+            return res.status(400).json({ message: 'Email and password are required' });
+        }
+
+        const superEmails = parseEnvList(process.env.ADMIN_EMAILS).map((e) => e.toLowerCase());
+        const superPassword = (process.env.ADMIN_PASSWORD || '').trim();
+        const blogEmails = parseEnvList(process.env.BLOG_MANAGER_EMAILS).map((e) => e.toLowerCase());
+        const blogPasswords = parseEnvList(process.env.BLOG_MANAGER_PASSWORDS);
+
+        let matchedRole = null;
+
+        if (superPassword && superEmails.includes(normalizedEmail) && cleanPassword === superPassword) {
+            matchedRole = 'superadmin';
+        } else if (blogPasswords.length > 0 && blogEmails.includes(normalizedEmail) && blogPasswords.includes(cleanPassword)) {
+            matchedRole = 'blog_manager';
+        } else {
+            // Also allow MongoDB User accounts with role: 'admin'
+            const adminUser = await User.findOne({ email: normalizedEmail, role: 'admin' }).select('passwordHash role');
+            if (adminUser && adminUser.passwordHash) {
+                const ok = await bcrypt.compare(cleanPassword, adminUser.passwordHash);
+                if (ok) matchedRole = 'superadmin';
+            }
+        }
+
+        if (!matchedRole) {
+            return res.status(401).json({ message: 'Invalid admin credentials' });
+        }
+
+        const token = jwt.sign(
+            { isAdmin: true, role: matchedRole, email: normalizedEmail },
+            getAdminJwtSecret(),
+            { expiresIn: '7d' }
+        );
+
+        return res.json({ token, role: matchedRole, email: normalizedEmail });
+    } catch (error) {
+        console.error('[POST /admin/login Error]', error);
+        return res.status(500).json({ message: 'Admin login failed' });
+    }
+});
+
+/*
+  GET /api/admin/verify
+  Verify active admin JWT token
+*/
+router.get('/verify', (req, res) => {
+    const admin = verifyAdminTokenFromReq(req);
+    if (!admin) {
+        return res.status(401).json({ valid: false, message: 'Invalid or expired admin token' });
+    }
+    return res.json({ valid: true, role: admin.role, email: admin.email });
+});
 
 /*
   PATCH /api/admin/users/:userId/ban
@@ -772,8 +874,8 @@ const getAdminRecordings = async (req, res) => {
     }
 };
 
-router.get('/recordings', getAdminRecordings);
-router.get('/users/recordings', getAdminRecordings);
+router.get('/recordings', requireAdminAuth, getAdminRecordings);
+router.get('/users/recordings', requireAdminAuth, getAdminRecordings);
 
 /**
  * POST /api/admin/recordings/sync
@@ -874,8 +976,8 @@ const syncAdminRecordings = async (req, res) => {
     }
 };
 
-router.post('/recordings/sync', syncAdminRecordings);
-router.post('/users/recordings/sync', syncAdminRecordings);
+router.post('/recordings/sync', requireAdminAuth, syncAdminRecordings);
+router.post('/users/recordings/sync', requireAdminAuth, syncAdminRecordings);
 
 /**
  * GET /api/admin/recordings/watch/:sourceType/:parentId/:index
@@ -933,8 +1035,8 @@ const watchAdminRecording = async (req, res) => {
     }
 };
 
-router.get('/recordings/watch/:sourceType/:parentId/:index', watchAdminRecording);
-router.get('/users/recordings/watch/:sourceType/:parentId/:index', watchAdminRecording);
+router.get('/recordings/watch/:sourceType/:parentId/:index', requireAdminAuth, watchAdminRecording);
+router.get('/users/recordings/watch/:sourceType/:parentId/:index', requireAdminAuth, watchAdminRecording);
 
 /*
   POST /api/admin/search-logs

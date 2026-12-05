@@ -6,6 +6,7 @@ import * as WebBrowser from 'expo-web-browser';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import Colors from '@/constants/colors';
 import { useRouter } from 'expo-router';
+import Head from 'expo-router/head';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Mail, Phone, Apple, Chrome, Sparkles, Lock, User, ArrowLeft, Eye, EyeOff, KeyRound, CheckCircle2, Home } from 'lucide-react-native';
 import { useAuth } from '@/providers/auth';
@@ -686,6 +687,14 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.root} testID="login-screen">
+      <Head>
+        <title>Leteski: Login Page / Sign-Up Page</title>
+        <meta
+          name="description"
+          content="Access Leteski easily with our secure login and sign-up page. Log in to your account or create a new one to get started with Leteski today."
+        />
+        <link rel="canonical" href="https://leteski.com/login" />
+      </Head>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}

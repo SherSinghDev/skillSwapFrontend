@@ -944,8 +944,8 @@ router.get('/:id/100ms-room', async (req, res) => {
         const hms = new HMS.SDK(process.env.HMS_ACCESS_KEY, process.env.HMS_SECRET);
 
         // Create room if it doesn't exist (using 1:1 swap template)
+        const recordingInfo = buildRoomRecordingInfo();
         if (!swap.hmsRoomId) {
-            const recordingInfo = buildRoomRecordingInfo();
             const room = await hms.rooms.create({
                 name: `swap-${id}-${Date.now()}`,
                 template_id: process.env.HMS_SWAP_TEMPLATE_ID || process.env.HMS_TEMPLATE_ID,
@@ -953,6 +953,8 @@ router.get('/:id/100ms-room', async (req, res) => {
             });
             swap.hmsRoomId = room.id;
             await swap.save();
+        } else if (recordingInfo && hms.rooms && typeof hms.rooms.update === 'function') {
+            await hms.rooms.update(swap.hmsRoomId, { recording_info: recordingInfo }).catch(() => {});
         }
 
         // Send push notification to the partner if userId is provided and they are NOT just joining

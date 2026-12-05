@@ -151,7 +151,7 @@ export default function AdminRecordingsScreen() {
   const safeTop = useSafeTopInset(isSmallScreen ? 8 : 14);
   const s = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
 
-  const { isAdminAuthenticated } = useRequireAdmin();
+  const { isAdminAuthenticated, adminToken } = useRequireAdmin();
   const { showAlert } = useAlert();
 
   const [recordings, setRecordings] = useState<AdminRecordingItem[]>([]);
@@ -173,7 +173,9 @@ export default function AdminRecordingsScreen() {
 
   const fetchRecordings = useCallback(async () => {
     try {
-      const response = await fetch(`${url}/api/admin/recordings`);
+      const response = await fetch(`${url}/api/admin/recordings`, {
+        headers: adminToken ? { Authorization: `Bearer ${adminToken}` } : undefined,
+      });
       if (!response.ok) {
         throw new Error(`Failed to fetch recordings (${response.status})`);
       }
@@ -189,7 +191,7 @@ export default function AdminRecordingsScreen() {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, [showAlert]);
+  }, [adminToken, showAlert]);
 
   useEffect(() => {
     if (isAdminAuthenticated) {
@@ -207,7 +209,10 @@ export default function AdminRecordingsScreen() {
     try {
       const response = await fetch(`${url}/api/admin/recordings/sync`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+        },
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -221,7 +226,7 @@ export default function AdminRecordingsScreen() {
     } finally {
       setIsSyncing(false);
     }
-  }, [fetchRecordings, showAlert]);
+  }, [adminToken, fetchRecordings, showAlert]);
 
   const handleBack = useCallback(() => {
     if (router.canGoBack()) {
@@ -233,7 +238,8 @@ export default function AdminRecordingsScreen() {
 
   const handleOpenRecording = useCallback((item: AdminRecordingItem) => {
     const idx = typeof item.rawIndex === 'number' ? item.rawIndex : Math.max(0, item.recordingIndex - 1);
-    const watchUrl = `${url}/api/admin/recordings/watch/${item.sourceType}/${item.parentId}/${idx}`;
+    const tokenQuery = adminToken ? `?token=${encodeURIComponent(adminToken)}` : '';
+    const watchUrl = `${url}/api/admin/recordings/watch/${item.sourceType}/${item.parentId}/${idx}${tokenQuery}`;
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       window.open(watchUrl, '_blank', 'noopener,noreferrer');
     } else {
@@ -241,7 +247,7 @@ export default function AdminRecordingsScreen() {
         showAlert('Error', 'Could not open recording URL.');
       });
     }
-  }, [showAlert]);
+  }, [adminToken, showAlert]);
 
   const handleCopyLink = useCallback(async (id: string, recordingUrl: string) => {
     try {
@@ -255,7 +261,7 @@ export default function AdminRecordingsScreen() {
     } catch {
       showAlert('Recording Link', recordingUrl);
     }
-  }, [showAlert]);
+  }, [adminToken, showAlert]);
 
   const toggleStudentsExpanded = useCallback((id: string) => {
     setExpandedStudentsMap((prev) => ({ ...prev, [id]: !prev[id] }));

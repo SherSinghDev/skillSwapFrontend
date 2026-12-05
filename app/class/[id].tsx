@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View, ScrollView, Image, TouchableOpacity, Linking, Platform, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Calendar, Clock, Users, Coins, Star, Sparkles, CheckCircle2, XCircle, ArrowLeft, Video, Repeat, CreditCard, Crown, Megaphone, FileText, UploadCloud } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -837,7 +838,11 @@ export default function ClassDetailScreen() {
               <TouchableOpacity
                 key={idx}
                 style={[s.assignmentItem, isSmallScreen && s.assignmentItemMobile]}
-                onPress={() => Linking.openURL(`${url}/classes/${cls.id}/recordings/${idx}/watch`)}
+                onPress={async () => {
+                  const authToken = await AsyncStorage.getItem('@skillswap/auth_token').catch(() => null);
+                  const tokenQuery = authToken ? `?token=${encodeURIComponent(authToken)}` : '';
+                  Linking.openURL(`${url}/classes/${cls.id}/recordings/${idx}/watch${tokenQuery}`);
+                }}
               >
                 <Text style={[s.assignmentTitle, isSmallScreen && s.assignmentTitleMobile]}>Recording {idx + 1}</Text>
                 <Text style={[s.assignmentDesc, isSmallScreen && s.assignmentDescMobile]}>{new Date(rec.recordedAt).toLocaleString()}</Text>

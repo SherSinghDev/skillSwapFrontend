@@ -117,75 +117,20 @@ export function PageInternalLinks({ currentPage }: PageInternalLinksProps) {
 
   return (
     <View style={styles.container}>
-      <View style={styles.headerGroup}>
-        <Text style={[styles.heading, isSmallScreen && styles.headingSmall]}>
-          Explore Leteski &amp; Related Pages
-        </Text>
-        <Text style={styles.subheading}>
-          Navigate to other sections of the Leteski platform to learn, teach, swap skills, or get support.
-        </Text>
-      </View>
-
-      {/* Prominent Home Link Banner if not on Home */}
-      {currentPage !== 'home' && (
-        <TouchableOpacity
-          style={styles.homeBanner}
-          onPress={() => router.push('/' as any)}
-          activeOpacity={0.8}
-          accessibilityRole="link"
-          accessibilityLabel="Go to Leteski Home Page"
-        >
-          <View style={styles.homeBannerLeft}>
-            <View style={styles.homeIconWrap}>
-              <Home size={20} color="#FFFFFF" />
-            </View>
-            <View style={styles.homeBannerText}>
-              <Text style={styles.homeBannerTitle}>Return to Leteski Homepage</Text>
-              <Text style={styles.homeBannerDesc}>
-                Browse featured skills, popular swaps, and meet verified teachers.
-              </Text>
-            </View>
-          </View>
-          <View style={styles.homeBannerAction}>
-            <Text style={styles.homeBannerBtnText}>Go to Home</Text>
-            <ArrowRight size={16} color="#FFFFFF" />
-          </View>
-        </TouchableOpacity>
-      )}
-
-      {/* Grid of related internal links */}
-      <View style={styles.grid}>
-        {links
-          .filter((item) => item.key !== 'home')
-          .map((item) => (
-            <TouchableOpacity
-              key={item.key}
-              style={[styles.card, isSmallScreen && styles.cardSmall]}
-              onPress={() => router.push(item.path as any)}
-              activeOpacity={0.7}
-              accessibilityRole="link"
-              accessibilityLabel={`Navigate to ${item.title}`}
-            >
-              <View style={styles.cardHeader}>
-                <View style={styles.cardIconWrap}>
-                  {item.icon(Colors.light.primary, 18)}
-                </View>
-                {item.badge && (
-                  <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{item.badge}</Text>
-                  </View>
-                )}
-              </View>
-              <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.cardDesc} numberOfLines={2}>
-                {item.description}
-              </Text>
-              <View style={styles.cardFooter}>
-                <Text style={styles.cardFooterLink}>View Page</Text>
-                <ArrowRight size={13} color={Colors.light.primary} />
-              </View>
-            </TouchableOpacity>
-          ))}
+      <View style={styles.compactRow}>
+        {links.map((item) => (
+          <TouchableOpacity
+            key={item.key}
+            style={styles.compactLinkPill}
+            onPress={() => router.push(item.path as any)}
+            activeOpacity={0.75}
+            accessibilityRole="link"
+            accessibilityLabel={`Navigate to ${item.title}`}
+          >
+            {item.icon(Colors.light.primary, 14)}
+            <Text style={styles.compactLinkText}>{item.title}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
     </View>
   );
@@ -195,6 +140,27 @@ const styles = StyleSheet.create({
   container: {
     marginTop: 28,
     marginBottom: 8,
+  },
+  compactRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  compactLinkPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+  },
+  compactLinkText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: Colors.light.text,
   },
   headerGroup: {
     marginBottom: 16,

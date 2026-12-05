@@ -92,10 +92,10 @@ export default function BlogsPage() {
   const jsonLdSchema = {
     '@context': 'https://schema.org',
     '@type': 'Blog',
-    name: 'Leteski Blog & Guides',
+    name: 'Leteski Blogs – Learn, Teach & Exchange Skills',
     url: 'https://leteski.com/blogs',
     description:
-      'Explore tutorials, guides, and stories on peer-to-peer skill swapping, live group classes, and credit economics.',
+      'Explore the Leteski blog for insights, tips, and guides on technology, creative arts, languages, and personal growth. Learn new skills and share your knowledge.',
     publisher: {
       '@type': 'Organization',
       name: 'Leteski',
@@ -122,17 +122,17 @@ export default function BlogsPage() {
   return (
     <>
       <Head>
-        <title>Leteski Blog &amp; Guides — Stories &amp; Insights for Skill Swappers</title>
+        <title>Leteski Blogs – Learn, Teach &amp; Exchange Skills</title>
         <meta
           name="description"
-          content="Learn how to exchange skills, teach profitable live classes, and master peer-to-peer education on Leteski. Discover actionable guides and community success stories."
+          content="Explore the Leteski blog for insights, tips, and guides on technology, creative arts, languages, and personal growth. Learn new skills and share your knowledge."
         />
         <meta name="keywords" content="skill swap blog, peer learning guides, live online teaching, credit economy, skill exchange education tutorials" />
         <link rel="canonical" href="https://leteski.com/blogs" />
-        <meta property="og:title" content="Leteski Blog &amp; Guides — Master the Art of Skill Swapping" />
+        <meta property="og:title" content="Leteski Blogs – Learn, Teach &amp; Exchange Skills" />
         <meta
           property="og:description"
-          content="Actionable guides, community success stories, and insider tips for trading skills and earning on Leteski."
+          content="Explore the Leteski blog for insights, tips, and guides on technology, creative arts, languages, and personal growth. Learn new skills and share your knowledge."
         />
         <meta property="og:image" content="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?fit=crop&w=1200&h=630&q=85&auto=format" />
         <meta property="og:url" content="https://leteski.com/blogs" />
