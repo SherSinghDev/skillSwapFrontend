@@ -28,11 +28,13 @@ function isRetryable(status: number): boolean {
  */
 export async function chatCompletion(
   messages: ChatMessage[],
-  options?: { temperature?: number; maxTokens?: number }
+  options?: { temperature?: number; maxTokens?: number; useAppContext?: boolean }
 ): Promise<string> {
   let lastError: Error | null = null;
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 25000) : null;
     try {
       const res = await fetch(`${url}/ai/chat`, {
         method: 'POST',
@@ -41,8 +43,11 @@ export async function chatCompletion(
           messages,
           temperature: options?.temperature ?? 0.7,
           maxTokens: options?.maxTokens ?? 800,
+          ...(options?.useAppContext ? { useAppContext: true } : {}),
         }),
+        signal: controller?.signal,
       });
+      if (timeoutId) clearTimeout(timeoutId);
 
       if (isRetryable(res.status) && attempt < MAX_RETRIES) {
         await sleep(BASE_DELAY_MS * Math.pow(2, attempt));
@@ -56,6 +61,7 @@ export async function chatCompletion(
 
       return data?.text || data?.content || '';
     } catch (err: any) {
+      if (timeoutId) clearTimeout(timeoutId);
       lastError = err;
       if (attempt < MAX_RETRIES && !err?.message?.includes('AI service error')) {
         await sleep(BASE_DELAY_MS * Math.pow(2, attempt));
@@ -69,95 +75,86 @@ export async function chatCompletion(
 }
 
 /**
- * Stream a chat completion through the backend Bedrock ConverseStream API (SSE).
- * Falls back smoothly to non-streaming /ai/chat if ReadableStream is unavailable on device.
+ * Stream a chat completion through the backend AI SSE API.
+ * Falls back smoothly to non-streaming /ai/chat if streaming times out, fails, or is unavailable.
  */
 export async function chatCompletionStream(
   messages: ChatMessage[],
   onChunk: (delta: string) => void,
   options?: { temperature?: number; maxTokens?: number; useAppContext?: boolean }
 ): Promise<void> {
-  let lastError: Error | null = null;
+  let emittedAny = false;
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const streamTimeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
 
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-    try {
-      const res = await fetch(`${url}/ai/chat/stream`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages,
-          temperature: options?.temperature ?? 0.7,
-          maxTokens: options?.maxTokens ?? 800,
-          ...(options?.useAppContext ? { useAppContext: true } : {}),
-        }),
-      });
+  try {
+    const res = await fetch(`${url}/ai/chat/stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages,
+        temperature: options?.temperature ?? 0.7,
+        maxTokens: options?.maxTokens ?? 800,
+        ...(options?.useAppContext ? { useAppContext: true } : {}),
+      }),
+      signal: controller?.signal,
+    });
 
-      if (isRetryable(res.status) && attempt < MAX_RETRIES) {
-        await sleep(BASE_DELAY_MS * Math.pow(2, attempt));
-        continue;
-      }
+    if (res.ok && res.body && typeof (res.body as any).getReader === 'function') {
+      const reader = (res.body as any).getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
 
-      if (!res.ok) {
-        const errData = await res.json().catch(() => null);
-        throw new Error(errData?.message || `AI streaming error (${res.status})`);
-      }
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (streamTimeoutId) clearTimeout(streamTimeoutId);
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
 
-      if (res.body && typeof (res.body as any).getReader === 'function') {
-        const reader = (res.body as any).getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() ?? '';
-
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (!trimmed || !trimmed.startsWith('data: ')) continue;
-            const payload = trimmed.slice(6);
-            if (payload === '[DONE]') return;
-            try {
-              const parsed = JSON.parse(payload);
-              if (parsed?.error) {
-                throw new Error(parsed.error);
-              }
-              if (typeof parsed?.delta === 'string' && parsed.delta.length > 0) {
-                onChunk(parsed.delta);
-              }
-            } catch (parseErr: any) {
-              if (parseErr?.message && !parseErr.message.includes('JSON')) {
-                throw parseErr;
-              }
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed || !trimmed.startsWith('data: ')) continue;
+          const payload = trimmed.slice(6);
+          if (payload === '[DONE]') {
+            if (emittedAny) return;
+            break;
+          }
+          try {
+            const parsed = JSON.parse(payload);
+            if (parsed?.error) {
+              throw new Error(parsed.error);
+            }
+            if (typeof parsed?.delta === 'string' && parsed.delta.length > 0) {
+              emittedAny = true;
+              onChunk(parsed.delta);
+            }
+          } catch (parseErr: any) {
+            if (parseErr?.message && !parseErr.message.includes('JSON')) {
+              throw parseErr;
             }
           }
         }
-        return;
       }
-
-      // React Native fallback when ReadableStream reader is unavailable
-      const fullText = await chatCompletion(messages, options);
-      if (fullText) {
-        const words = fullText.split(' ');
-        for (let i = 0; i < words.length; i++) {
-          onChunk(words[i] + (i < words.length - 1 ? ' ' : ''));
-          await sleep(20);
-        }
-      }
-      return;
-    } catch (err: any) {
-      lastError = err;
-      if (attempt < MAX_RETRIES && !err?.message?.includes('AI streaming error')) {
-        await sleep(BASE_DELAY_MS * Math.pow(2, attempt));
-        continue;
-      }
-      throw err;
+      if (emittedAny) return;
     }
+  } catch (streamErr) {
+    // Fall through to reliable non-streaming /ai/chat fallback if nothing was streamed yet
+    if (emittedAny) return;
+  } finally {
+    if (streamTimeoutId) clearTimeout(streamTimeoutId);
   }
 
-  throw lastError || new Error('AI streaming service unavailable.');
+  // Reliable non-streaming fallback when ReadableStream is unavailable or SSE stream timed out
+  const fullText = await chatCompletion(messages, options);
+  if (fullText) {
+    const words = fullText.split(' ');
+    for (let i = 0; i < words.length; i++) {
+      onChunk(words[i] + (i < words.length - 1 ? ' ' : ''));
+      await sleep(15);
+    }
+  }
 }
 
 /**

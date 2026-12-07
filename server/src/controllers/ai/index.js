@@ -174,11 +174,26 @@ router.post('/chat', async (req, res) => {
       return res.status(400).json({ success: false, message: 'messages array or prompt is required' });
     }
 
+    let finalMessages = normalizedMessages;
+    if (req.body?.useAppContext) {
+      const lastUserMsg = [...normalizedMessages].reverse().find((m) => m.role === 'user')?.content || '';
+      const appContext = await buildAppKnowledgeContext(lastUserMsg);
+      if (appContext) {
+        finalMessages = [
+          {
+            role: 'system',
+            content: `You are Leteski App Q&A Assistant. Answer strictly using the live platform data and rules below whenever the user asks about courses, classes, skills, skill-swaps, credits, certificates, or platform rules. Be concise, accurate, and friendly without markdown.\n\n${appContext}`,
+          },
+          ...normalizedMessages.filter((m) => m.role !== 'system'),
+        ];
+      }
+    }
+
     const active = getActiveProvider();
     const result =
       active === 'bedrock'
-        ? await converseNova(normalizedMessages, { temperature, maxTokens })
-        : await converseGemini(normalizedMessages, { temperature, maxTokens });
+        ? await converseNova(finalMessages, { temperature, maxTokens })
+        : await converseGemini(finalMessages, { temperature, maxTokens });
 
     return res.json({
       success: true,
@@ -222,6 +237,8 @@ router.post('/chat/stream', async (req, res) => {
     if (typeof res.flushHeaders === 'function') {
       res.flushHeaders();
     }
+    res.write(': connected\n\n');
+    if (typeof res.flush === 'function') res.flush();
 
     let clientClosed = false;
     req.on('close', () => {
@@ -253,6 +270,7 @@ router.post('/chat/stream', async (req, res) => {
       (delta) => {
         if (!clientClosed) {
           res.write(`data: ${JSON.stringify({ delta })}\n\n`);
+          if (typeof res.flush === 'function') res.flush();
         }
       }
     );

@@ -57,6 +57,7 @@ function buildGeminiRequestBody(rawMessages, options = {}) {
   base.generationConfig = {
     temperature: typeof options.temperature === 'number' ? options.temperature : 0.7,
     maxOutputTokens: typeof options.maxTokens === 'number' ? options.maxTokens : 800,
+    thinkingConfig: { thinkingBudget: 0 },
   };
   return base;
 }
@@ -89,6 +90,7 @@ async function converseGemini(rawMessages, options = {}) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
+        signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined,
       });
 
       if (!res.ok) {
@@ -151,6 +153,7 @@ async function converseStreamGemini(rawMessages, options = {}, onDelta) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
+        signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(25000) : undefined,
       });
 
       if (!res.ok) {
