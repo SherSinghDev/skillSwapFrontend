@@ -965,7 +965,7 @@ export default function WebHomePage() {
           </View>
 
           <WebH1 style={[styles.heroTitle, isMobile && styles.heroTitleMobile]}>
-            Teach What You Know.{'\n'}
+            Leteski: Teach What You Know |{' '}
             <Text style={styles.heroTitleGradient}>Learn What You Love.</Text>
           </WebH1>
 
@@ -1250,7 +1250,7 @@ export default function WebHomePage() {
               <Layers size={14} color="#818CF8" />
               <Text style={styles.sectionBadgePurpleText}>Structured Learning Paths</Text>
             </View>
-            <WebH2 style={[styles.sectionTitleWhite, isMobile && styles.sectionTitleWhiteMobile]}>Explore Our 3 Core Categories</WebH2>
+            <WebH2 style={[styles.sectionTitleWhite, isMobile && styles.sectionTitleWhiteMobile]}>Explore 3 Core Categories of Leteski</WebH2>
             <Text style={styles.sectionSubtitleMuted}>
               Every category features dedicated sub-specialties with verified peer tutors ready to exchange knowledge.
             </Text>
