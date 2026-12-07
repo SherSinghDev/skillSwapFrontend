@@ -965,7 +965,7 @@ export default function WebHomePage() {
           </View>
 
           <WebH1 style={[styles.heroTitle, isMobile && styles.heroTitleMobile]}>
-            Leteski: Teach What You Know |{' '}
+            Leteski: Teach What You Know |{'\n'}
             <Text style={styles.heroTitleGradient}>Learn What You Love.</Text>
           </WebH1>
 
