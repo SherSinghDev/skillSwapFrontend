@@ -75,78 +75,13 @@ export async function chatCompletion(
 }
 
 /**
- * Stream a chat completion through the backend AI SSE API.
- * Falls back smoothly to non-streaming /ai/chat if streaming times out, fails, or is unavailable.
+ * Fetch a chat completion via the reliable /ai/chat endpoint and stream words smoothly to the UI.
  */
 export async function chatCompletionStream(
   messages: ChatMessage[],
   onChunk: (delta: string) => void,
   options?: { temperature?: number; maxTokens?: number; useAppContext?: boolean }
 ): Promise<void> {
-  let emittedAny = false;
-  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const streamTimeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
-
-  try {
-    const res = await fetch(`${url}/ai/chat/stream`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        messages,
-        temperature: options?.temperature ?? 0.7,
-        maxTokens: options?.maxTokens ?? 800,
-        ...(options?.useAppContext ? { useAppContext: true } : {}),
-      }),
-      signal: controller?.signal,
-    });
-
-    if (res.ok && res.body && typeof (res.body as any).getReader === 'function') {
-      const reader = (res.body as any).getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (streamTimeoutId) clearTimeout(streamTimeoutId);
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() ?? '';
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed || !trimmed.startsWith('data: ')) continue;
-          const payload = trimmed.slice(6);
-          if (payload === '[DONE]') {
-            if (emittedAny) return;
-            break;
-          }
-          try {
-            const parsed = JSON.parse(payload);
-            if (parsed?.error) {
-              throw new Error(parsed.error);
-            }
-            if (typeof parsed?.delta === 'string' && parsed.delta.length > 0) {
-              emittedAny = true;
-              onChunk(parsed.delta);
-            }
-          } catch (parseErr: any) {
-            if (parseErr?.message && !parseErr.message.includes('JSON')) {
-              throw parseErr;
-            }
-          }
-        }
-      }
-      if (emittedAny) return;
-    }
-  } catch (streamErr) {
-    // Fall through to reliable non-streaming /ai/chat fallback if nothing was streamed yet
-    if (emittedAny) return;
-  } finally {
-    if (streamTimeoutId) clearTimeout(streamTimeoutId);
-  }
-
-  // Reliable non-streaming fallback when ReadableStream is unavailable or SSE stream timed out
   const fullText = await chatCompletion(messages, options);
   if (fullText) {
     const words = fullText.split(' ');
