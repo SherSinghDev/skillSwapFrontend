@@ -332,6 +332,19 @@ export default function BlogPostDetailScreen() {
                     </Text>
                   )}
 
+                  {sec.image ? (
+                    <View style={styles.articleSectionImageWrap}>
+                      <Image
+                        source={{ uri: sec.image }}
+                        style={[styles.articleSectionImage, isMobile && styles.articleSectionImageMobile]}
+                        resizeMode="cover"
+                      />
+                      {sec.imageCaption ? (
+                        <Text style={styles.articleSectionImageCaption}>{sec.imageCaption}</Text>
+                      ) : null}
+                    </View>
+                  ) : null}
+
                   {sec.paragraphs.map((p, pIdx) => (
                     <View key={pIdx} style={{ marginBottom: 18 }}>
                       {renderFormattedText(p, [styles.articleParagraph, { marginBottom: 0 }, isMobile && styles.articleParagraphMobile])}
@@ -757,6 +770,27 @@ const styles = StyleSheet.create({
   articleSubheadingMobile: {
     fontSize: 16.5,
     lineHeight: 24,
+  },
+  articleSectionImageWrap: {
+    marginTop: 4,
+    marginBottom: 20,
+  },
+  articleSectionImage: {
+    width: '100%',
+    height: 320,
+    borderRadius: 14,
+    backgroundColor: '#F1F5F9',
+  },
+  articleSectionImageMobile: {
+    height: 200,
+    borderRadius: 10,
+  },
+  articleSectionImageCaption: {
+    fontSize: 12.5,
+    color: '#64748B',
+    fontStyle: 'italic',
+    textAlign: 'center',
+    marginTop: 8,
   },
   articleQuoteText: {
     fontSize: 17,

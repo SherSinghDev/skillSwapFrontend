@@ -58,6 +58,8 @@ import {
 const createEmptySection = (): BlogContentSection => ({
   heading: '',
   subheading: '',
+  image: '',
+  imageCaption: '',
   paragraphs: [''],
   quote: '',
   keyPointsTitle: 'Key Takeaways',
@@ -231,6 +233,8 @@ export default function AdminBlogsPage() {
         ? post.content.map((sec) => ({
             heading: sec.heading || '',
             subheading: sec.subheading || '',
+            image: sec.image || '',
+            imageCaption: sec.imageCaption || '',
             paragraphs: sec.paragraphs && sec.paragraphs.length > 0 ? [...sec.paragraphs] : [''],
             quote: sec.quote || '',
             keyPointsTitle: sec.keyPointsTitle || 'Key Takeaways',
@@ -265,7 +269,7 @@ export default function AdminBlogsPage() {
 
   const updateSectionField = (
     secIdx: number,
-    field: 'heading' | 'subheading' | 'quote' | 'keyPointsTitle',
+    field: 'heading' | 'subheading' | 'image' | 'imageCaption' | 'quote' | 'keyPointsTitle',
     value: string
   ) => {
     setFormSections((prev) =>
@@ -373,9 +377,12 @@ export default function AdminBlogsPage() {
       .map((sec) => {
         const paragraphs = sec.paragraphs.map((p) => p.trim()).filter(Boolean);
         const keyTakeaways = (sec.keyTakeaways || []).map((k) => k.trim()).filter(Boolean);
+        const image = sec.image?.trim() || undefined;
         return {
           heading: sec.heading?.trim() || undefined,
           subheading: sec.subheading?.trim() || undefined,
+          image,
+          imageCaption: image && sec.imageCaption?.trim() ? sec.imageCaption.trim() : undefined,
           paragraphs,
           quote: sec.quote?.trim() || undefined,
           keyPointsTitle:
@@ -389,6 +396,7 @@ export default function AdminBlogsPage() {
         (sec) =>
           sec.heading ||
           sec.subheading ||
+          sec.image ||
           sec.paragraphs.length > 0 ||
           sec.quote ||
           (sec.keyTakeaways && sec.keyTakeaways.length > 0)
@@ -757,6 +765,18 @@ export default function AdminBlogsPage() {
                     {sec.subheading?.trim() ? (
                       <Text style={styles.previewSubheading}>{sec.subheading.trim()}</Text>
                     ) : null}
+                    {sec.image?.trim() ? (
+                      <View style={{ marginBottom: 14 }}>
+                        <Image
+                          source={{ uri: sec.image.trim() }}
+                          style={styles.previewSectionImage}
+                          resizeMode="cover"
+                        />
+                        {sec.imageCaption?.trim() ? (
+                          <Text style={styles.previewImageCaption}>{sec.imageCaption.trim()}</Text>
+                        ) : null}
+                      </View>
+                    ) : null}
                     {sec.paragraphs
                       .filter((p) => p.trim())
                       .map((p, pIdx) => (
@@ -1002,6 +1022,70 @@ export default function AdminBlogsPage() {
                     value={sec.subheading || ''}
                     onChangeText={(val) => updateSectionField(secIdx, 'subheading', val)}
                   />
+                </View>
+
+                {/* Section Image (Optional) */}
+                <View style={styles.fieldGroup}>
+                  <View style={styles.subHeaderRow}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <ImageIcon size={14} color="#818CF8" />
+                      <Text style={[styles.fieldLabel, { marginBottom: 0 }]}>Section Image URL (Optional)</Text>
+                    </View>
+                    {sec.image?.trim() ? (
+                      <TouchableOpacity
+                        style={styles.smallAddBtn}
+                        onPress={() => {
+                          updateSectionField(secIdx, 'image', '');
+                          updateSectionField(secIdx, 'imageCaption', '');
+                        }}
+                      >
+                        <X size={12} color="#F87171" />
+                        <Text style={[styles.smallAddBtnText, { color: '#F87171' }]}>Clear Image</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                  <TextInput
+                    style={styles.textInput}
+                    placeholder="https://... (leave empty if no image needed)"
+                    placeholderTextColor="#64748B"
+                    value={sec.image || ''}
+                    onChangeText={(val) => updateSectionField(secIdx, 'image', val)}
+                    autoCapitalize="none"
+                  />
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>
+                    <View style={{ flexDirection: 'row', gap: 6 }}>
+                      {COVER_PRESETS.map((preset) => (
+                        <TouchableOpacity
+                          key={preset.label}
+                          style={[
+                            styles.formatBtn,
+                            sec.image === preset.url && { borderColor: '#6366F1', backgroundColor: '#1E1B4B' },
+                          ]}
+                          onPress={() => updateSectionField(secIdx, 'image', preset.url)}
+                        >
+                          <Text style={styles.formatBtnText}>{preset.label}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </ScrollView>
+                  {sec.image?.trim() ? (
+                    <View style={{ marginTop: 8, gap: 8 }}>
+                      <View style={styles.sectionImagePreviewWrap}>
+                        <Image
+                          source={{ uri: sec.image.trim() }}
+                          style={styles.sectionImagePreview}
+                          resizeMode="cover"
+                        />
+                      </View>
+                      <TextInput
+                        style={styles.textInput}
+                        placeholder="Image Caption (Optional)"
+                        placeholderTextColor="#64748B"
+                        value={sec.imageCaption || ''}
+                        onChangeText={(val) => updateSectionField(secIdx, 'imageCaption', val)}
+                      />
+                    </View>
+                  ) : null}
                 </View>
 
                 {/* Paragraphs with Bold / Light formatting toolbar */}
@@ -1982,5 +2066,30 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#166534',
     lineHeight: 21,
+  },
+  sectionImagePreviewWrap: {
+    height: 150,
+    borderRadius: 8,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#334155',
+    backgroundColor: '#020617',
+  },
+  sectionImagePreview: {
+    width: '100%',
+    height: '100%',
+  },
+  previewSectionImage: {
+    width: '100%',
+    height: 220,
+    borderRadius: 10,
+    backgroundColor: '#F1F5F9',
+  },
+  previewImageCaption: {
+    fontSize: 12,
+    color: '#64748B',
+    fontStyle: 'italic',
+    textAlign: 'center',
+    marginTop: 6,
   },
 });

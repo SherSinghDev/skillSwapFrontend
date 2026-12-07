@@ -5,6 +5,8 @@ export const ADMIN_BLOGS_STORAGE_KEY = '@skillswap/admin_blogs';
 export interface BlogContentSection {
   heading?: string;
   subheading?: string;
+  image?: string;
+  imageCaption?: string;
   paragraphs: string[];
   quote?: string;
   keyTakeaways?: string[];
