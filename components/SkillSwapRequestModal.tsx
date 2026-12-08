@@ -525,13 +525,15 @@ export default function SkillSwapRequestModal({ visible, skill, onClose }: Skill
                   </View>
                   {swapType && (
                     <View style={styles.typeCostHint}>
-                      <Coins size={16} color={swapType === 'teach' ? '#10B981' : '#F59E0B'} />
+                      <Coins size={16} color={swapType === 'teach' || swapType === 'swap' ? '#10B981' : '#F59E0B'} />
                       <Text style={styles.typeCostText}>
                         {swapType === 'teach'
                           ? 'Free — you earn 50 points on completion'
-                          : payNowCost === 0
-                            ? 'Free with Premium'
-                            : `Platform fee: ${payNowCost} credits`}
+                          : swapType === 'swap'
+                            ? 'Free — No credits charged for Skill Exchange'
+                            : payNowCost === 0
+                              ? 'Free with Premium'
+                              : `Platform fee: ${payNowCost} credits`}
                       </Text>
                     </View>
                   )}
