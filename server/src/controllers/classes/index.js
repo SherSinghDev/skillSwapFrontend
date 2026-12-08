@@ -479,6 +479,15 @@ router.post('/:id/complete', async (req, res) => {
       return res.json({ success: true, message: 'Class already completed', cls: formatClass(cls) });
     }
 
+    if (cls.startISO) {
+      const startMs = new Date(cls.startISO).getTime();
+      if (!Number.isNaN(startMs) && Date.now() < startMs) {
+        return res.status(400).json({
+          error: 'Cannot mark class as completed before its scheduled start date and time.',
+        });
+      }
+    }
+
     const activeEnrollments = await ClassEnrollment.find({ classId, status: { $in: ['enrolled', 'attended'] } });
     const enrolledCount = activeEnrollments.length;
 

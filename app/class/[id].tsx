@@ -211,6 +211,14 @@ export default function ClassDetailScreen() {
 
   const handleCompleteClass = useCallback(() => {
     if (!cls) return;
+    const startMs = cls.startISO ? new Date(cls.startISO).getTime() : 0;
+    if (startMs && !Number.isNaN(startMs) && Date.now() < startMs) {
+      showAlert(
+        'Class Not Started Yet',
+        'You cannot mark this class as completed before its scheduled start date and time.'
+      );
+      return;
+    }
     showAlert(
       'Mark class complete?',
       `${cls.enrolledCount} student${cls.enrolledCount === 1 ? '' : 's'} will be marked as attended. You'll earn credits for each seat.`,
@@ -903,7 +911,16 @@ export default function ClassDetailScreen() {
                       <Text style={[s.startClassBtnText, isSmallScreen && s.startClassBtnTextMobile]}>{cls.isLive ? 'Rejoin Class Call' : 'Start Class Call'}</Text>
                     </TouchableOpacity>
                   )}
-                  <TouchableOpacity style={[s.completeBtn, isSmallScreen && s.completeBtnMobile]} onPress={handleCompleteClass} activeOpacity={0.8}>
+                  <TouchableOpacity
+                    style={[
+                      s.completeBtn,
+                      isSmallScreen && s.completeBtnMobile,
+                      Boolean(cls.startISO && !Number.isNaN(new Date(cls.startISO).getTime()) && Date.now() < new Date(cls.startISO).getTime()) && { opacity: 0.55 },
+                    ]}
+                    disabled={Boolean(cls.startISO && !Number.isNaN(new Date(cls.startISO).getTime()) && Date.now() < new Date(cls.startISO).getTime())}
+                    onPress={handleCompleteClass}
+                    activeOpacity={0.8}
+                  >
                     <CheckCircle2 size={isSmallScreen ? 16 : 20} color="#FFFFFF" />
                     <Text style={[s.completeBtnText, isSmallScreen && s.completeBtnTextMobile]}>Mark Complete</Text>
                   </TouchableOpacity>

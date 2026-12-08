@@ -345,13 +345,8 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
-      <Modal
-        visible={isInitialBackendLoading}
-        animationType="fade"
-        statusBarTranslucent
-        transparent={false}
-      >
-        <View style={styles.fullScreenLoaderContainer}>
+      {isInitialBackendLoading ? (
+        <View style={[StyleSheet.absoluteFill, styles.fullScreenLoaderContainer, { zIndex: 100 }]}>
           <LinearGradient
             colors={['#0F172A', '#1E1B4B', '#0F172A']}
             start={{ x: 0, y: 0 }}
@@ -377,7 +372,7 @@ export default function HomeScreen() {
             </View>
           </LinearGradient>
         </View>
-      </Modal>
+      ) : null}
 
       <ScrollView
         style={styles.scrollView}

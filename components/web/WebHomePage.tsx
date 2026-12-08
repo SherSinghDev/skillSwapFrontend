@@ -1022,7 +1022,7 @@ export default function WebHomePage() {
             </View>
             <WebH2 style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>What You Can Do on Leteski</WebH2>
             <Text style={styles.sectionSubtitleCenter}>
-              leteski is a peer-to-peer learning marketplace where everyone is both a teacher and a learner. Instead of paying heavy course fees, you trade: offer a skill you're good at — photography, coding, Spanish, yoga — and learn a skill you want, from a real person, in a live session.
+              Create your Leteski account, become a teacher or learner, share your expertise, explore new opportunities, and grow through learning and teaching with Leteski.
             </Text>
           </View>
 
@@ -1119,9 +1119,9 @@ export default function WebHomePage() {
                 <Zap size={14} color="#EA580C" />
                 <Text style={styles.sectionBadgeText}>Live Community Feed</Text>
               </View>
-              <WebH2 style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>Latest Posts & Skill Exchanges</WebH2>
+              <WebH2 style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>Leteski Posts &amp; Skill Exchanges</WebH2>
               <Text style={[styles.sectionSubtitle, isMobile && styles.sectionSubtitleMobile]}>
-                Discover real-time skill exchange offers posted by members today. Find your ideal learning match.
+                Explore Leteski Posts &amp; Skill Exchanges to find skills people want to teach, subjects they want to learn, and opportunities to connect with other members. Browse shared posts, discover interesting skills, find potential learning partners, and see how people exchange knowledge through Leteski.
               </Text>
             </View>
 
@@ -1317,6 +1317,9 @@ export default function WebHomePage() {
         <View style={styles.howItWorksSection}>
           <Text style={styles.howItWorksPre}>Simple. Seamless. Collaborative.</Text>
           <WebH2 style={[styles.howItWorksTitle, isMobile && styles.howItWorksTitleMobile]}>How Leteski Skill Exchange Works in 3 Steps</WebH2>
+          <Text style={[styles.sectionSubtitleCenter, { marginBottom: 28 }]}>
+            Leteski makes skill exchange simple, seamless, and collaborative. First, list the skills you can teach, from coding and UI design to languages and music. Next, discover skills you want to learn and find compatible members. Finally, connect through live 1-on-1 video sessions with screen sharing and real-time chat.
+          </Text>
           <View style={[styles.howStepsRow, isMobile && styles.howStepsRowMobile]}>
             <View style={[styles.howStepCard, isMobile && styles.howStepCardMobile]}>
               <View style={styles.howStepNumberBadge}>
@@ -1381,9 +1384,9 @@ export default function WebHomePage() {
               <BookOpen size={14} color="#6366F1" />
               <Text style={styles.sectionBadgeIndigoText}>Leteski Knowledge Hub</Text>
             </View>
-            <WebH2 style={styles.sectionTitle}>Latest from Our Blog & Guides</WebH2>
+            <WebH2 style={styles.sectionTitle}>Leteski Blog &amp; Guides</WebH2>
             <Text style={styles.sectionSubtitleCenter}>
-              Actionable guides on peer skill swapping, teaching profitable live group classes, and navigating the credit economy.
+              Explore the Leteski Blog &amp; Guides for expert insights, practical tips, and helpful resources on learning new skills, teaching, and skill exchange. Discover trending skills, educational guides, teaching opportunities, and ways to grow your knowledge with Leteski. Learn something new, share what you know, and make every skill count.
             </Text>
           </View>
 

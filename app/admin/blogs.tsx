@@ -61,6 +61,24 @@ import {
   deleteBlogAPI,
 } from '@/constants/blogs';
 
+const BLOG_DRAFT_STORAGE_KEY = '@skillswap/admin_blog_draft';
+
+interface BlogDraft {
+  title: string;
+  slug: string;
+  excerpt: string;
+  category: BlogPost['category'];
+  coverImage: string;
+  authorName: string;
+  authorRole: string;
+  authorAvatar: string;
+  readTime: string;
+  tags: string;
+  featured: boolean;
+  sections: BlogContentSection[];
+  updatedAt: string;
+}
+
 const createEmptySection = (): BlogContentSection => ({
   heading: '',
   subheading: '',
@@ -193,6 +211,90 @@ export default function AdminBlogsPage() {
   const [linkTarget, setLinkTarget] = useState<{ secIdx: number; pIdx: number } | null>(null);
   const [linkText, setLinkText] = useState('');
   const [linkUrl, setLinkUrl] = useState('');
+  const [savedDraft, setSavedDraft] = useState<BlogDraft | null>(null);
+
+  // Load saved new-blog draft on mount (survives page refresh / back navigation)
+  useEffect(() => {
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(BLOG_DRAFT_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as BlogDraft;
+          if (parsed && typeof parsed === 'object') {
+            setSavedDraft(parsed);
+          }
+        }
+      } catch {
+        // ignore corrupted draft
+      }
+    })();
+  }, []);
+
+  const clearDraft = useCallback(async () => {
+    setSavedDraft(null);
+    try {
+      await AsyncStorage.removeItem(BLOG_DRAFT_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  // Auto-save new blog form as draft whenever admin types
+  useEffect(() => {
+    if (!modalVisible || editingId) return;
+
+    const hasContent =
+      formTitle.trim().length > 0 ||
+      formExcerpt.trim().length > 0 ||
+      formSections.some(
+        (s) =>
+          (s.heading || '').trim().length > 0 ||
+          (s.subheading || '').trim().length > 0 ||
+          (s.image || '').trim().length > 0 ||
+          (s.quote || '').trim().length > 0 ||
+          s.paragraphs.some((p) => p.trim().length > 0) ||
+          (s.keyTakeaways || []).some((k) => k.trim().length > 0)
+      );
+
+    if (!hasContent) return;
+
+    const timer = setTimeout(() => {
+      const draft: BlogDraft = {
+        title: formTitle,
+        slug: formSlug,
+        excerpt: formExcerpt,
+        category: formCategory,
+        coverImage: formCoverImage,
+        authorName: formAuthorName,
+        authorRole: formAuthorRole,
+        authorAvatar: formAuthorAvatar,
+        readTime: formReadTime,
+        tags: formTags,
+        featured: formFeatured,
+        sections: formSections,
+        updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+      setSavedDraft(draft);
+      AsyncStorage.setItem(BLOG_DRAFT_STORAGE_KEY, JSON.stringify(draft)).catch(() => {});
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [
+    modalVisible,
+    editingId,
+    formTitle,
+    formSlug,
+    formExcerpt,
+    formCategory,
+    formCoverImage,
+    formAuthorName,
+    formAuthorRole,
+    formAuthorAvatar,
+    formReadTime,
+    formTags,
+    formFeatured,
+    formSections,
+  ]);
 
   // Load persisted blogs
   const loadBlogs = useCallback(async () => {
@@ -223,8 +325,8 @@ export default function AdminBlogsPage() {
     }
   };
 
-  // Open modal for Create
-  const handleOpenCreate = () => {
+  // Open modal for Create (automatically resumes saved draft if one exists)
+  const applyEmptyCreateForm = () => {
     setEditingId(null);
     setFormTitle('');
     setFormSlug('');
@@ -239,7 +341,37 @@ export default function AdminBlogsPage() {
     setFormFeatured(false);
     setEditorMode('edit');
     setFormSections([createEmptySection()]);
+  };
+
+  const handleOpenCreate = () => {
+    setEditingId(null);
+    setEditorMode('edit');
+    if (savedDraft) {
+      setFormTitle(savedDraft.title || '');
+      setFormSlug(savedDraft.slug || '');
+      setFormExcerpt(savedDraft.excerpt || '');
+      setFormCategory(savedDraft.category || 'Skill Exchange');
+      setFormCoverImage(savedDraft.coverImage || COVER_PRESETS[0].url);
+      setFormAuthorName(savedDraft.authorName || 'Leteski Editorial');
+      setFormAuthorRole(savedDraft.authorRole || 'Community Mentor');
+      setFormAuthorAvatar(savedDraft.authorAvatar || DEFAULT_AVATAR);
+      setFormReadTime(savedDraft.readTime || '5 min read');
+      setFormTags(savedDraft.tags || 'Skill Swap, Education, Guides');
+      setFormFeatured(Boolean(savedDraft.featured));
+      setFormSections(
+        Array.isArray(savedDraft.sections) && savedDraft.sections.length > 0
+          ? savedDraft.sections
+          : [createEmptySection()]
+      );
+    } else {
+      applyEmptyCreateForm();
+    }
     setModalVisible(true);
+  };
+
+  const handleStartFresh = async () => {
+    await clearDraft();
+    applyEmptyCreateForm();
   };
 
   // Open modal for Edit
@@ -512,6 +644,9 @@ export default function AdminBlogsPage() {
 
       setBlogs(updated);
       await savePersistedBlogs(updated);
+      if (!editingId) {
+        await clearDraft();
+      }
       setModalVisible(false);
       showAlert(
         'Success',
@@ -633,6 +768,39 @@ export default function AdminBlogsPage() {
       </View>
 
       <ScrollView style={styles.mainScroll} contentContainerStyle={styles.scrollContent}>
+        {/* ============================================================= */}
+        {/* UNSAVED DRAFT BANNER */}
+        {/* ============================================================= */}
+        {savedDraft && (
+          <View style={styles.draftBanner}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.draftBannerTitle}>
+                Unsaved Draft: {savedDraft.title?.trim() || 'Untitled Blog Post'}
+              </Text>
+              <Text style={styles.draftBannerSub}>
+                Auto-saved at {savedDraft.updatedAt} • Your progress was preserved
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <TouchableOpacity
+                style={styles.draftDiscardBtn}
+                onPress={() => clearDraft()}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.draftDiscardBtnText}>Discard</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.draftResumeBtn}
+                onPress={handleOpenCreate}
+                activeOpacity={0.85}
+              >
+                <Edit3 size={13} color="#FFFFFF" />
+                <Text style={styles.draftResumeBtnText}>Continue Draft</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
         {/* ============================================================= */}
         {/* STATS SUMMARY BAR */}
         {/* ============================================================= */}
@@ -1386,6 +1554,14 @@ export default function AdminBlogsPage() {
 
             {/* Submit Bar */}
             <View style={styles.modalSubmitRow}>
+              {!editingId && savedDraft ? (
+                <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <Text style={styles.draftSavedBadge}>Draft auto-saved ({savedDraft.updatedAt})</Text>
+                  <TouchableOpacity onPress={handleStartFresh}>
+                    <Text style={styles.draftClearLink}>Discard Draft &amp; Start Fresh</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
               <TouchableOpacity style={styles.cancelBtn} onPress={() => setModalVisible(false)}>
                 <Text style={styles.cancelBtnText}>Cancel</Text>
               </TouchableOpacity>
@@ -2302,5 +2478,66 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: 8,
     marginTop: 8,
+  },
+  draftBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 12,
+    backgroundColor: 'rgba(245, 158, 11, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(245, 158, 11, 0.45)',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 18,
+  },
+  draftBannerTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#FDE68A',
+  },
+  draftBannerSub: {
+    fontSize: 12,
+    color: '#FCD34D',
+    marginTop: 2,
+  },
+  draftResumeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#D97706',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  draftResumeBtnText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  draftDiscardBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#334155',
+  },
+  draftDiscardBtnText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#CBD5E1',
+  },
+  draftSavedBadge: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#34D399',
+  },
+  draftClearLink: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#F87171',
+    textDecorationLine: 'underline',
   },
 });

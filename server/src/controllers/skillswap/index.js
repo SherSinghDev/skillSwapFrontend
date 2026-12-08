@@ -167,8 +167,8 @@ router.post('/', async (req, res) => {
         // Credit logic:
         // - 'teach': teacher pays nothing (they earn on completion)
         // - 'learn': learner pays 3 credits platform fee (free tier) or 0 (premium)
-        // - 'swap': requester pays 3 credits platform fee (free tier) or 0 (premium)
-        const isPayingRole = resolvedSwapType === 'learn' || resolvedSwapType === 'swap';
+        // - 'swap': skill exchange is free (0 credits charged)
+        const isPayingRole = resolvedSwapType === 'learn';
         const swapCost = isPayingRole && requester.premiumTier === 'free' ? 3 : 0;
         if (swapCost > 0) {
             if ((requester.credits || 0) < swapCost) {
@@ -954,7 +954,7 @@ router.get('/:id/100ms-room', async (req, res) => {
             swap.hmsRoomId = room.id;
             await swap.save();
         } else if (recordingInfo && hms.rooms && typeof hms.rooms.update === 'function') {
-            await hms.rooms.update(swap.hmsRoomId, { recording_info: recordingInfo }).catch(() => {});
+            await hms.rooms.update(swap.hmsRoomId, { recording_info: recordingInfo }).catch(() => { });
         }
 
         // Send push notification to the partner if userId is provided and they are NOT just joining

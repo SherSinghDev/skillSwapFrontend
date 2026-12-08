@@ -30,6 +30,10 @@ export default function AppSplashScreen() {
   };
 
   useEffect(() => {
+    try {
+      SplashScreen.hideAsync().catch(() => {});
+    } catch {}
+
     // Hard safety fallback in case WebView never triggers onLoadEnd or splash_done
     safetyTimerRef.current = setTimeout(() => {
       try {

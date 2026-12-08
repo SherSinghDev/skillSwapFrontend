@@ -75,31 +75,31 @@ const SWAP_TYPE_OPTIONS: {
   color: string;
   bg: string;
 }[] = [
-  {
-    key: 'learn',
-    title: 'Learn from them',
-    subtitle: 'You are the learner',
-    icon: BookOpen,
-    color: '#6366F1',
-    bg: '#EEF2FF',
-  },
-  {
-    key: 'teach',
-    title: 'Teach them',
-    subtitle: 'You are the teacher',
-    icon: GraduationCap,
-    color: '#10B981',
-    bg: '#ECFDF5',
-  },
-  {
-    key: 'swap',
-    title: 'Skill Exchange',
-    subtitle: 'Teach & learn together',
-    icon: ArrowLeftRight,
-    color: '#F59E0B',
-    bg: '#FFFBEB',
-  },
-];
+    {
+      key: 'learn',
+      title: 'Learn from them',
+      subtitle: 'You are the learner',
+      icon: BookOpen,
+      color: '#6366F1',
+      bg: '#EEF2FF',
+    },
+    {
+      key: 'teach',
+      title: 'Teach them',
+      subtitle: 'You are the teacher',
+      icon: GraduationCap,
+      color: '#10B981',
+      bg: '#ECFDF5',
+    },
+    {
+      key: 'swap',
+      title: 'Skill Exchange',
+      subtitle: 'Teach & learn together',
+      icon: ArrowLeftRight,
+      color: '#F59E0B',
+      bg: '#FFFBEB',
+    },
+  ];
 
 export default function SkillSwapRequestModal({ visible, skill, onClose }: SkillSwapRequestModalProps) {
   const router = useRouter();
@@ -108,7 +108,7 @@ export default function SkillSwapRequestModal({ visible, skill, onClose }: Skill
   const { createSwapRequest } = useSkillSwaps();
   const [step, setStep] = useState<number>(0);
   const [swapType, setSwapType] = useState<SwapType | null>(null);
-  
+
   // Selected skills
   const [selectedRequesterSkillId, setSelectedRequesterSkillId] = useState<string>('');
   const [selectedRecipientSkillId, setSelectedRecipientSkillId] = useState<string>('');
@@ -138,18 +138,18 @@ export default function SkillSwapRequestModal({ visible, skill, onClose }: Skill
 
   const handleNativePickerChange = (selectedDate: Date) => {
     if (!selectedDate || !(selectedDate instanceof Date)) return;
-    
+
     const year = selectedDate.getFullYear();
     const month = String(selectedDate.getMonth() + 1).padStart(2, '0');
     const day = String(selectedDate.getDate()).padStart(2, '0');
     const hours = String(selectedDate.getHours()).padStart(2, '0');
     const minutes = String(selectedDate.getMinutes()).padStart(2, '0');
-    
+
     if (nativePickerState.mode === 'date') {
       const dStr = `${year}-${month}-${day}`;
       const oldTime = customDateTimeStr && customDateTimeStr.includes('T') ? customDateTimeStr.split('T')[1].slice(0, 5) : '14:00';
       setCustomDateTimeStr(`${dStr}T${oldTime}`);
-      
+
       if (Platform.OS === 'android') {
         setNativePickerState({ visible: false, mode: 'date' });
         setTimeout(() => {
@@ -236,9 +236,9 @@ export default function SkillSwapRequestModal({ visible, skill, onClose }: Skill
     return list;
   }, [skill, latestPartner]);
 
-  // For 'teach' type, teacher pays nothing; for 'learn'/'swap', credits apply
+  // For 'teach' and 'swap' types, no upfront credits are charged; for 'learn', credits apply
   const platformFee = useMemo(() => {
-    if (swapType === 'teach') return 0;
+    if (swapType === 'teach' || swapType === 'swap') return 0;
     return getPlatformFee(currentUser || { premiumTier: 'free' });
   }, [swapType, currentUser]);
   const activeMySkill = useMemo(() => {
@@ -255,9 +255,9 @@ export default function SkillSwapRequestModal({ visible, skill, onClose }: Skill
 
   const sessionCost = useMemo(() => getSessionCreditCost(targetLearnedSkill), [targetLearnedSkill]);
   const isMonthlySkill = targetLearnedSkill?.pricingModel === 'monthly';
-  const payNowCost = swapType === 'teach' ? 0 : platformFee; // paid upfront at request time
+  const payNowCost = swapType === 'teach' || swapType === 'swap' ? 0 : platformFee; // paid upfront at request time
   const totalRequiredCredits = useMemo(() => {
-    if (swapType === 'teach') return 0;
+    if (swapType === 'teach' || swapType === 'swap') return 0;
     return platformFee + sessionCost;
   }, [swapType, platformFee, sessionCost]);
   const hasEnoughCredits = (currentUser?.credits ?? 0) >= totalRequiredCredits;

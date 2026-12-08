@@ -21,11 +21,7 @@ import { AdminProvider } from "@/providers/admin";
 import url from '@/constants/backurl';
 import { logScreenView, setUserId, setUserProperty } from "@/lib/analytics";
 
-if (Platform.OS !== 'web') {
-  try {
-    SplashScreen.preventAutoHideAsync().catch(() => {});
-  } catch (e) {}
-}
+// Native splash is hidden immediately so the custom HTML splash screen renders right away without showing the centered icon screen.
 
 
 
@@ -494,17 +490,9 @@ const RootContainer = (Platform.OS === 'web' ? View : GestureHandlerRootView) as
 
 export default function RootLayout() {
   useEffect(() => {
-    let fallbackHide: any;
-    if (Platform.OS !== 'web') {
-      // Safety fallback only in case AppSplashScreen WebView fails to fire onLoadEnd
-      fallbackHide = setTimeout(() => {
-        SplashScreen.hideAsync().catch(() => {});
-      }, 6000);
-    } else {
-      try {
-        SplashScreen.hideAsync().catch(() => {});
-      } catch (e) {}
-    }
+    try {
+      SplashScreen.hideAsync().catch(() => {});
+    } catch (e) {}
 
     // Request POST_NOTIFICATIONS permission on Android 13+ (API 33+).
     // This is required for foreground service notifications (e.g. screen sharing via 100ms).
@@ -518,9 +506,7 @@ export default function RootLayout() {
       } catch (e) {}
     }
 
-    return () => {
-      if (fallbackHide) clearTimeout(fallbackHide);
-    };
+    return () => {};
   }, []);
 
   return (

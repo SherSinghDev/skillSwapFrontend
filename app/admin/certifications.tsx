@@ -16,15 +16,33 @@ function CertificateDocImage({ uri, onPress }: { uri?: string; onPress: () => vo
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const s = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
-  const resolved = resolveImageUrl(uri, DEFAULT_CERT_IMAGE) || DEFAULT_CERT_IMAGE;
+  const resolved = (uri ? resolveImageUrl(uri, '') : '') || '';
   const [imgSrc, setImgSrc] = useState<string>(resolved);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(Boolean(resolved));
+  const [failed, setFailed] = useState<boolean>(!resolved);
 
   useEffect(() => {
-    const nextUrl = resolveImageUrl(uri, DEFAULT_CERT_IMAGE) || DEFAULT_CERT_IMAGE;
+    const nextUrl = (uri ? resolveImageUrl(uri, '') : '') || '';
     setImgSrc(nextUrl);
-    setLoading(true);
+    setLoading(Boolean(nextUrl));
+    setFailed(!nextUrl);
   }, [uri]);
+
+  if (failed || !imgSrc) {
+    return (
+      <View style={[s.docPreviewWrap, { justifyContent: 'center', alignItems: 'center', padding: 16, gap: 6 }]}>
+        <FileCheck2 size={28} color="#94A3B8" />
+        <Text style={{ fontSize: 13, fontWeight: '600', color: '#475569', textAlign: 'center' }}>
+          Certificate image could not be loaded
+        </Text>
+        {uri ? (
+          <Text style={{ fontSize: 11, color: '#94A3B8', textAlign: 'center' }} numberOfLines={2}>
+            {uri}
+          </Text>
+        ) : null}
+      </View>
+    );
+  }
 
   return (
     <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={s.docPreviewWrap}>
@@ -34,8 +52,8 @@ function CertificateDocImage({ uri, onPress }: { uri?: string; onPress: () => vo
         resizeMode="cover"
         onLoadEnd={() => setLoading(false)}
         onError={(err) => {
-          console.warn('[Admin] Certificate image load error:', err?.nativeEvent);
-          setImgSrc(DEFAULT_CERT_IMAGE);
+          console.warn('[Admin] Certificate image load error:', err?.nativeEvent, imgSrc);
+          setFailed(true);
           setLoading(false);
         }}
       />
