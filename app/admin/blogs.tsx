@@ -41,6 +41,7 @@ import {
   Type,
   Quote,
   ListChecks,
+  Link2,
 } from 'lucide-react-native';
 import Colors from '@/constants/colors';
 import UserAvatar from '@/components/UserAvatar';
@@ -71,11 +72,31 @@ const createEmptySection = (): BlogContentSection => ({
   keyTakeaways: [],
 });
 
+const INTERNAL_PAGE_LINKS = [
+  { label: 'Home', url: '/' },
+  { label: 'Skill Swap', url: '/swap' },
+  { label: 'Teach', url: '/teach' },
+  { label: 'Learn', url: '/learn' },
+  { label: 'All Blogs', url: '/blogs' },
+  { label: 'Login / Sign Up', url: '/login' },
+  { label: 'About Us', url: '/about' },
+  { label: 'Contact', url: '/contact' },
+  { label: 'Help / FAQs', url: '/help' },
+];
+
 const renderPreviewFormattedText = (raw: string, baseStyle: any) => {
-  const tokens = raw.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  const tokens = raw.split(/(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|\*[^*]+\*)/g);
   return (
     <Text style={baseStyle}>
       {tokens.map((token, i) => {
+        const linkMatch = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+        if (linkMatch) {
+          return (
+            <Text key={i} style={{ color: '#4F46E5', fontWeight: '600', textDecorationLine: 'underline' }}>
+              {linkMatch[1]}
+            </Text>
+          );
+        }
         if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
           return (
             <Text key={i} style={{ fontWeight: '700', color: '#0F172A' }}>
@@ -169,6 +190,9 @@ export default function AdminBlogsPage() {
   const [formFeatured, setFormFeatured] = useState(false);
   const [editorMode, setEditorMode] = useState<'edit' | 'preview'>('edit');
   const [formSections, setFormSections] = useState<BlogContentSection[]>([createEmptySection()]);
+  const [linkTarget, setLinkTarget] = useState<{ secIdx: number; pIdx: number } | null>(null);
+  const [linkText, setLinkText] = useState('');
+  const [linkUrl, setLinkUrl] = useState('');
 
   // Load persisted blogs
   const loadBlogs = useCallback(async () => {
@@ -324,6 +348,41 @@ export default function AdminBlogsPage() {
         return { ...sec, paragraphs: nextParas };
       })
     );
+  };
+
+  const openLinkInserter = (secIdx: number, pIdx: number) => {
+    if (linkTarget && linkTarget.secIdx === secIdx && linkTarget.pIdx === pIdx) {
+      setLinkTarget(null);
+      return;
+    }
+    setLinkTarget({ secIdx, pIdx });
+    setLinkText('');
+    setLinkUrl('');
+  };
+
+  const insertLinkIntoParagraph = () => {
+    if (!linkTarget) return;
+    const cleanText = linkText.trim() || 'Click here';
+    const cleanUrl = linkUrl.trim();
+    if (!cleanUrl) {
+      showAlert('URL Required', 'Please enter a page path (e.g. /swap) or backlink URL (e.g. https://...).');
+      return;
+    }
+    const markdownLink = `[${cleanText}](${cleanUrl})`;
+    setFormSections((prev) =>
+      prev.map((sec, i) => {
+        if (i !== linkTarget.secIdx) return sec;
+        const nextParas = sec.paragraphs.map((p, j) => {
+          if (j !== linkTarget.pIdx) return p;
+          const sep = p.length > 0 && !p.endsWith(' ') ? ' ' : '';
+          return `${p}${sep}${markdownLink}`;
+        });
+        return { ...sec, paragraphs: nextParas };
+      })
+    );
+    setLinkTarget(null);
+    setLinkText('');
+    setLinkUrl('');
   };
 
   const addKeyPoint = (secIdx: number) => {
@@ -1161,6 +1220,19 @@ export default function AdminBlogsPage() {
                             <Type size={12} color="#94A3B8" />
                             <Text style={styles.formatBtnText}>Light (*text*)</Text>
                           </TouchableOpacity>
+                          <TouchableOpacity
+                            style={[
+                              styles.formatBtn,
+                              linkTarget?.secIdx === secIdx && linkTarget?.pIdx === pIdx && {
+                                borderColor: '#6366F1',
+                                backgroundColor: '#1E1B4B',
+                              },
+                            ]}
+                            onPress={() => openLinkInserter(secIdx, pIdx)}
+                          >
+                            <Link2 size={12} color="#818CF8" />
+                            <Text style={[styles.formatBtnText, { color: '#A5B4FC' }]}>Add Link</Text>
+                          </TouchableOpacity>
                           {sec.paragraphs.length > 1 && (
                             <TouchableOpacity
                               style={styles.removeTinyBtn}
@@ -1171,9 +1243,66 @@ export default function AdminBlogsPage() {
                           )}
                         </View>
                       </View>
+                      {linkTarget?.secIdx === secIdx && linkTarget?.pIdx === pIdx && (
+                        <View style={styles.linkInserterBox}>
+                          <Text style={styles.linkInserterTitle}>
+                            Attach Page Link or Backlink (`[Text](URL)`)
+                          </Text>
+                          <View style={styles.linkInputsRow}>
+                            <TextInput
+                              style={[styles.textInput, { flex: 1 }]}
+                              placeholder="Anchor Text (e.g. Start Skill Exchange)"
+                              placeholderTextColor="#64748B"
+                              value={linkText}
+                              onChangeText={setLinkText}
+                            />
+                            <TextInput
+                              style={[styles.textInput, { flex: 1.3 }]}
+                              placeholder="URL or Path (e.g. /swap or https://...)"
+                              placeholderTextColor="#64748B"
+                              value={linkUrl}
+                              onChangeText={setLinkUrl}
+                              autoCapitalize="none"
+                            />
+                          </View>
+                          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6 }}>
+                            <View style={{ flexDirection: 'row', gap: 6 }}>
+                              {INTERNAL_PAGE_LINKS.map((item) => (
+                                <TouchableOpacity
+                                  key={item.url}
+                                  style={styles.formatBtn}
+                                  onPress={() => {
+                                    setLinkUrl(item.url);
+                                    if (!linkText.trim()) setLinkText(item.label);
+                                  }}
+                                >
+                                  <Text style={styles.formatBtnText}>
+                                    {item.label} ({item.url})
+                                  </Text>
+                                </TouchableOpacity>
+                              ))}
+                            </View>
+                          </ScrollView>
+                          <View style={styles.linkActionsRow}>
+                            <TouchableOpacity
+                              style={styles.smallAddBtn}
+                              onPress={() => setLinkTarget(null)}
+                            >
+                              <Text style={[styles.smallAddBtnText, { color: '#94A3B8' }]}>Cancel</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              style={[styles.addSectionBtn, { paddingVertical: 6, paddingHorizontal: 12 }]}
+                              onPress={insertLinkIntoParagraph}
+                            >
+                              <Link2 size={12} color="#FFFFFF" />
+                              <Text style={styles.addSectionBtnText}>Insert Link</Text>
+                            </TouchableOpacity>
+                          </View>
+                        </View>
+                      )}
                       <TextInput
                         style={[styles.textInput, styles.textAreaLarge]}
-                        placeholder="Write paragraph text... Use **bold text** for bold or *light text* for light/subtle emphasis."
+                        placeholder="Write paragraph text... Use **bold**, *light*, or [Link Text](/swap) for links."
                         placeholderTextColor="#64748B"
                         value={para}
                         onChangeText={(val) => updateParagraph(secIdx, pIdx, val)}
@@ -2148,5 +2277,30 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     textAlign: 'center',
     marginTop: 6,
+  },
+  linkInserterBox: {
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#4F46E5',
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 8,
+  },
+  linkInserterTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#C7D2FE',
+    marginBottom: 8,
+  },
+  linkInputsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  linkActionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 8,
+    marginTop: 8,
   },
 });

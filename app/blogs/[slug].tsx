@@ -9,6 +9,7 @@ import {
   Platform,
   useWindowDimensions,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 import Head from 'expo-router/head';
 import { useRouter, useLocalSearchParams, Stack } from 'expo-router';
@@ -98,12 +99,47 @@ export default function BlogPostDetailScreen() {
       .slice(0, 3);
   }, [allBlogs, post]);
 
-  // Inline rich-text renderer supporting **bold** and *light* spans
+  // Handle inline links (internal routes & external backlinks)
+  const handleInlineLinkPress = (href: string) => {
+    const clean = String(href || '').trim();
+    if (!clean) return;
+    if (clean.startsWith('/')) {
+      router.push(clean as any);
+      return;
+    }
+    if (clean.startsWith('https://leteski.com/') || clean.startsWith('http://leteski.com/')) {
+      const pathOnly = clean.replace(/^https?:\/\/leteski\.com/, '') || '/';
+      router.push(pathOnly as any);
+      return;
+    }
+    const normalized = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.open(normalized, '_blank', 'noopener,noreferrer');
+    } else {
+      Linking.openURL(normalized).catch(() => {});
+    }
+  };
+
+  // Inline rich-text renderer supporting [label](url) links, **bold**, and *light* spans
   const renderFormattedText = (raw: string, baseStyle: any) => {
-    const tokens = raw.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g);
+    const tokens = raw.split(/(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|\*[^*]+\*)/g);
     return (
       <Text style={baseStyle}>
         {tokens.map((token, i) => {
+          const linkMatch = token.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+          if (linkMatch) {
+            const [, label, href] = linkMatch;
+            return (
+              <Text
+                key={i}
+                style={{ color: '#4F46E5', fontWeight: '600', textDecorationLine: 'underline' }}
+                onPress={() => handleInlineLinkPress(href)}
+                accessibilityRole="link"
+              >
+                {label}
+              </Text>
+            );
+          }
           if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
             return (
               <Text key={i} style={{ fontWeight: '700', color: '#0F172A' }}>
