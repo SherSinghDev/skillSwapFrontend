@@ -1372,7 +1372,7 @@ export default function WebHomePage() {
             <ArrowRight size={18} color="#FFFFFF" />
           </TouchableOpacity>
 
-          <Text style={styles.howItWorksClosingTagline}>leteski — teach what you know. Learn what you love.</Text>
+          <Text style={styles.howItWorksClosingTagline}>Leteski — teach what you know. Learn what you love.</Text>
         </View>
 
         {/* ------------------------------------------------------------- */}
