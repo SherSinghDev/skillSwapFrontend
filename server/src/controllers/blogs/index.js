@@ -1,0 +1,258 @@
+const express = require('express');
+const jwt = require('jsonwebtoken');
+const Blog = require('../../models/Blog');
+
+const router = express.Router();
+
+function getAdminJwtSecret() {
+  return process.env.ADMIN_JWT_SECRET || process.env.JWT_SECRET || 'leteski-secret-key';
+}
+
+function requireAdminAuth(req, res, next) {
+  const authHeader = req.headers.authorization || '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const headerToken = typeof req.headers['x-admin-token'] === 'string' ? req.headers['x-admin-token'].trim() : '';
+  const token = bearerToken || headerToken;
+  if (!token) {
+    return res.status(401).json({ success: false, message: 'Admin authentication required' });
+  }
+  try {
+    const decoded = jwt.verify(token, getAdminJwtSecret());
+    if (decoded && decoded.isAdmin === true && (decoded.role === 'superadmin' || decoded.role === 'blog_manager')) {
+      req.admin = decoded;
+      return next();
+    }
+  } catch {
+    return res.status(401).json({ success: false, message: 'Invalid or expired admin token' });
+  }
+  return res.status(401).json({ success: false, message: 'Admin authentication required' });
+}
+
+function normalizeSlug(rawSlug, title) {
+  const base = String(rawSlug || title || 'blog-post')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+  return base || `blog-${Date.now()}`;
+}
+
+function sanitizeContent(content) {
+  if (!Array.isArray(content)) return [];
+  return content
+    .map((sec) => ({
+      heading: typeof sec?.heading === 'string' && sec.heading.trim() ? sec.heading.trim() : undefined,
+      subheading: typeof sec?.subheading === 'string' && sec.subheading.trim() ? sec.subheading.trim() : undefined,
+      image: typeof sec?.image === 'string' && sec.image.trim() ? sec.image.trim() : undefined,
+      imageCaption:
+        typeof sec?.image === 'string' && sec.image.trim() && typeof sec?.imageCaption === 'string' && sec.imageCaption.trim()
+          ? sec.imageCaption.trim()
+          : undefined,
+      paragraphs: Array.isArray(sec?.paragraphs)
+        ? sec.paragraphs.map((p) => String(p || '').trim()).filter(Boolean)
+        : [],
+      quote: typeof sec?.quote === 'string' && sec.quote.trim() ? sec.quote.trim() : undefined,
+      keyPointsTitle:
+        typeof sec?.keyPointsTitle === 'string' && sec.keyPointsTitle.trim()
+          ? sec.keyPointsTitle.trim()
+          : undefined,
+      keyTakeaways: Array.isArray(sec?.keyTakeaways)
+        ? sec.keyTakeaways.map((k) => String(k || '').trim()).filter(Boolean)
+        : undefined,
+    }))
+    .filter(
+      (sec) =>
+        sec.heading ||
+        sec.subheading ||
+        sec.image ||
+        sec.paragraphs.length > 0 ||
+        sec.quote ||
+        (sec.keyTakeaways && sec.keyTakeaways.length > 0)
+    );
+}
+
+/**
+ * GET /api/blogs
+ * Public endpoint returning all published blogs from MongoDB.
+ */
+router.get('/', async (req, res) => {
+  try {
+    const blogs = await Blog.find().sort({ createdAt: -1 }).lean();
+    return res.json({ success: true, blogs });
+  } catch (err) {
+    console.error('[Blogs GET / Error]', err?.message || err);
+    return res.status(500).json({ success: false, message: 'Failed to load blogs' });
+  }
+});
+
+/**
+ * GET /api/blogs/:slug
+ * Public endpoint returning a single blog by slug or id.
+ */
+router.get('/:slug', async (req, res) => {
+  try {
+    const key = String(req.params.slug || '').trim().toLowerCase();
+    const blog = await Blog.findOne({
+      $or: [{ slug: key }, { id: req.params.slug }],
+    }).lean();
+    if (!blog) {
+      return res.status(404).json({ success: false, message: 'Blog not found' });
+    }
+    return res.json({ success: true, blog });
+  } catch (err) {
+    console.error('[Blogs GET /:slug Error]', err?.message || err);
+    return res.status(500).json({ success: false, message: 'Failed to load blog' });
+  }
+});
+
+/**
+ * POST /api/blogs
+ * Admin-only endpoint to create & publish a new blog post in MongoDB.
+ */
+router.post('/', requireAdminAuth, async (req, res) => {
+  try {
+    const body = req.body || {};
+    if (!body.title || !String(body.title).trim()) {
+      return res.status(400).json({ success: false, message: 'Title is required' });
+    }
+    if (!body.excerpt || !String(body.excerpt).trim()) {
+      return res.status(400).json({ success: false, message: 'Excerpt is required' });
+    }
+
+    let slug = normalizeSlug(body.slug, body.title);
+    const existingSlug = await Blog.findOne({ slug }).lean();
+    if (existingSlug) {
+      slug = `${slug}-${Date.now().toString().slice(-4)}`;
+    }
+
+    const id = body.id ? String(body.id) : `blog-${Date.now()}`;
+    const blogDoc = await Blog.create({
+      id,
+      slug,
+      title: String(body.title).trim(),
+      excerpt: String(body.excerpt).trim(),
+      category: body.category || 'Skill Exchange',
+      categoryColor: body.categoryColor || '#4F46E5',
+      coverImage: body.coverImage || '',
+      author: {
+        name: body.author?.name || 'Leteski Team',
+        role: body.author?.role || 'Community Guide',
+        avatar: body.author?.avatar || '',
+      },
+      publishedAt:
+        body.publishedAt ||
+        new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+      readTime: body.readTime || '5 min read',
+      tags: Array.isArray(body.tags) ? body.tags.filter(Boolean) : ['Skill Swap', 'Guides'],
+      featured: Boolean(body.featured),
+      content: sanitizeContent(body.content),
+    });
+
+    return res.status(201).json({ success: true, blog: blogDoc });
+  } catch (err) {
+    console.error('[Blogs POST / Error]', err?.message || err);
+    return res.status(500).json({ success: false, message: err?.message || 'Failed to publish blog' });
+  }
+});
+
+/**
+ * PUT /api/blogs/:id
+ * Admin-only endpoint to update (or upsert) a blog post in MongoDB.
+ */
+router.put('/:id', requireAdminAuth, async (req, res) => {
+  try {
+    const targetId = String(req.params.id || '').trim();
+    const body = req.body || {};
+    if (!body.title || !String(body.title).trim()) {
+      return res.status(400).json({ success: false, message: 'Title is required' });
+    }
+    if (!body.excerpt || !String(body.excerpt).trim()) {
+      return res.status(400).json({ success: false, message: 'Excerpt is required' });
+    }
+
+    const slug = normalizeSlug(body.slug, body.title);
+    const updateData = {
+      id: targetId,
+      slug,
+      title: String(body.title).trim(),
+      excerpt: String(body.excerpt).trim(),
+      category: body.category || 'Skill Exchange',
+      categoryColor: body.categoryColor || '#4F46E5',
+      coverImage: body.coverImage || '',
+      author: {
+        name: body.author?.name || 'Leteski Team',
+        role: body.author?.role || 'Community Guide',
+        avatar: body.author?.avatar || '',
+      },
+      publishedAt:
+        body.publishedAt ||
+        new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+      readTime: body.readTime || '5 min read',
+      tags: Array.isArray(body.tags) ? body.tags.filter(Boolean) : ['Skill Swap', 'Guides'],
+      featured: Boolean(body.featured),
+      content: sanitizeContent(body.content),
+    };
+
+    const updated = await Blog.findOneAndUpdate(
+      { $or: [{ id: targetId }, { slug }] },
+      { $set: updateData },
+      { new: true, upsert: true }
+    ).lean();
+
+    return res.json({ success: true, blog: updated });
+  } catch (err) {
+    console.error('[Blogs PUT /:id Error]', err?.message || err);
+    return res.status(500).json({ success: false, message: err?.message || 'Failed to update blog' });
+  }
+});
+
+/**
+ * PATCH /api/blogs/:id/featured
+ * Admin-only endpoint to toggle featured status.
+ */
+router.patch('/:id/featured', requireAdminAuth, async (req, res) => {
+  try {
+    const targetId = String(req.params.id || '').trim();
+    const { featured, fallbackPost } = req.body || {};
+
+    let blog = await Blog.findOne({ id: targetId });
+    if (!blog && fallbackPost) {
+      blog = await Blog.create({
+        ...fallbackPost,
+        id: targetId,
+        slug: normalizeSlug(fallbackPost.slug, fallbackPost.title),
+        featured: Boolean(featured),
+        content: sanitizeContent(fallbackPost.content),
+      });
+      return res.json({ success: true, blog });
+    }
+
+    if (!blog) {
+      return res.status(404).json({ success: false, message: 'Blog not found' });
+    }
+
+    blog.featured = typeof featured === 'boolean' ? featured : !blog.featured;
+    await blog.save();
+    return res.json({ success: true, blog });
+  } catch (err) {
+    console.error('[Blogs PATCH /:id/featured Error]', err?.message || err);
+    return res.status(500).json({ success: false, message: 'Failed to update featured status' });
+  }
+});
+
+/**
+ * DELETE /api/blogs/:id
+ * Admin-only endpoint to delete a blog post from MongoDB.
+ */
+router.delete('/:id', requireAdminAuth, async (req, res) => {
+  try {
+    const targetId = String(req.params.id || '').trim();
+    await Blog.deleteOne({ id: targetId });
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('[Blogs DELETE /:id Error]', err?.message || err);
+    return res.status(500).json({ success: false, message: 'Failed to delete blog' });
+  }
+});
+
+module.exports = router;

@@ -45,7 +45,8 @@ import {
 import Colors from '@/constants/colors';
 import UserAvatar from '@/components/UserAvatar';
 import { useAlert } from '@/providers/alert';
-import { useAdmin } from '@/providers/admin';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useAdmin, ADMIN_TOKEN_KEY } from '@/providers/admin';
 import {
   BlogPost,
   BlogContentSection,
@@ -53,6 +54,10 @@ import {
   BLOG_POSTS,
   getPersistedBlogs,
   savePersistedBlogs,
+  createBlogAPI,
+  updateBlogAPI,
+  toggleFeaturedBlogAPI,
+  deleteBlogAPI,
 } from '@/constants/blogs';
 
 const createEmptySection = (): BlogContentSection => ({
@@ -114,7 +119,7 @@ const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1534528741775-53994a69
 export default function AdminBlogsPage() {
   const router = useRouter();
   const { showAlert } = useAlert();
-  const { isAdminAuthenticated, adminRole, adminLogout } = useAdmin();
+  const { isAdminAuthenticated, adminRole, adminToken, adminLogout } = useAdmin();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
 
@@ -141,6 +146,7 @@ export default function AdminBlogsPage() {
 
   const [blogs, setBlogs] = useState<BlogPost[]>(BLOG_POSTS);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [onlyFeatured, setOnlyFeatured] = useState(false);
@@ -426,24 +432,54 @@ export default function AdminBlogsPage() {
       content: sanitizedContent,
     };
 
-    let updated: BlogPost[];
-    if (editingId) {
-      updated = blogs.map((b) => (b.id === editingId ? postPayload : b));
-    } else {
-      updated = [postPayload, ...blogs];
-    }
+    setSaving(true);
+    try {
+      const token = adminToken || (await AsyncStorage.getItem(ADMIN_TOKEN_KEY)) || '';
+      if (!token) {
+        showAlert('Session Expired', 'Please log in again as admin to publish blogs.');
+        return;
+      }
 
-    setBlogs(updated);
-    await savePersistedBlogs(updated);
-    setModalVisible(false);
-    showAlert('Success', editingId ? 'Blog post updated successfully!' : 'New blog published to website!');
+      const savedBlog = editingId
+        ? await updateBlogAPI(editingId, postPayload, token)
+        : await createBlogAPI(postPayload, token);
+
+      let updated: BlogPost[];
+      if (editingId) {
+        updated = blogs.map((b) => (b.id === editingId ? savedBlog : b));
+      } else {
+        updated = [savedBlog, ...blogs];
+      }
+
+      setBlogs(updated);
+      await savePersistedBlogs(updated);
+      setModalVisible(false);
+      showAlert(
+        'Success',
+        editingId ? 'Blog post updated in database & live website!' : 'New blog published to database & live website!'
+      );
+    } catch (err: any) {
+      showAlert('Publish Failed', err?.message || 'Could not save blog to server database.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   // Toggle Featured status
   const handleToggleFeatured = async (post: BlogPost) => {
-    const updated = blogs.map((b) => (b.id === post.id ? { ...b, featured: !b.featured } : b));
-    setBlogs(updated);
-    await savePersistedBlogs(updated);
+    const nextFeatured = !post.featured;
+    const optimistic = blogs.map((b) => (b.id === post.id ? { ...b, featured: nextFeatured } : b));
+    setBlogs(optimistic);
+    try {
+      const token = adminToken || (await AsyncStorage.getItem(ADMIN_TOKEN_KEY)) || '';
+      if (token) {
+        await toggleFeaturedBlogAPI(post.id, nextFeatured, post, token);
+      }
+      await savePersistedBlogs(optimistic);
+    } catch (err: any) {
+      setBlogs(blogs);
+      showAlert('Error', err?.message || 'Failed to update featured status.');
+    }
   };
 
   // Delete blog
@@ -454,10 +490,18 @@ export default function AdminBlogsPage() {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          const updated = blogs.filter((b) => b.id !== post.id);
-          setBlogs(updated);
-          await savePersistedBlogs(updated);
-          showAlert('Deleted', 'The blog article was removed.');
+          try {
+            const token = adminToken || (await AsyncStorage.getItem(ADMIN_TOKEN_KEY)) || '';
+            if (token) {
+              await deleteBlogAPI(post.id, token);
+            }
+            const updated = blogs.filter((b) => b.id !== post.id);
+            setBlogs(updated);
+            await savePersistedBlogs(updated);
+            showAlert('Deleted', 'The blog article was removed from database.');
+          } catch (err: any) {
+            showAlert('Error', err?.message || 'Failed to delete blog article.');
+          }
         },
       },
     ]);
@@ -1216,10 +1260,23 @@ export default function AdminBlogsPage() {
               <TouchableOpacity style={styles.cancelBtn} onPress={() => setModalVisible(false)}>
                 <Text style={styles.cancelBtnText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.publishBtn} onPress={handleSaveBlog} activeOpacity={0.88}>
-                <Check size={16} color="#FFFFFF" />
+              <TouchableOpacity
+                style={[styles.publishBtn, saving && { opacity: 0.7 }]}
+                onPress={handleSaveBlog}
+                disabled={saving}
+                activeOpacity={0.88}
+              >
+                {saving ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Check size={16} color="#FFFFFF" />
+                )}
                 <Text style={styles.publishBtnText}>
-                  {editingId ? 'Save & Update Article' : 'Publish Blog to Website'}
+                  {saving
+                    ? 'Publishing...'
+                    : editingId
+                    ? 'Save & Update Article'
+                    : 'Publish Blog to Website'}
                 </Text>
               </TouchableOpacity>
             </View>

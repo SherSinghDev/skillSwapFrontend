@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import url from '@/constants/backurl';
 
 export const ADMIN_BLOGS_STORAGE_KEY = '@skillswap/admin_blogs';
 
@@ -293,8 +294,21 @@ export function getBlogPostBySlug(slug: string): BlogPost | undefined {
 }
 
 export async function getPersistedBlogBySlug(slug: string): Promise<BlogPost | undefined> {
-  const blogs = await getPersistedBlogs();
   const clean = String(slug || '').trim().toLowerCase();
+  try {
+    const res = await fetch(`${url}/api/blogs/${encodeURIComponent(clean)}`, {
+      cache: 'no-store',
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.blog) {
+        return data.blog as BlogPost;
+      }
+    }
+  } catch {
+    // fallback to full list below
+  }
+  const blogs = await getPersistedBlogs();
   return blogs.find((p) => p.slug.toLowerCase() === clean || p.id.toLowerCase() === clean);
 }
 
@@ -302,7 +316,42 @@ export function getFeaturedBlogs(): BlogPost[] {
   return BLOG_POSTS.filter((p) => p.featured);
 }
 
+function mergeBlogsWithDefaults(dbBlogs: BlogPost[]): BlogPost[] {
+  const seenIds = new Set<string>();
+  const seenSlugs = new Set<string>();
+  const merged: BlogPost[] = [];
+
+  for (const b of dbBlogs) {
+    if (!b || !b.slug) continue;
+    seenIds.add(String(b.id));
+    seenSlugs.add(String(b.slug).toLowerCase());
+    merged.push(b);
+  }
+
+  for (const def of BLOG_POSTS) {
+    if (!seenIds.has(String(def.id)) && !seenSlugs.has(String(def.slug).toLowerCase())) {
+      merged.push(def);
+    }
+  }
+
+  return merged;
+}
+
 export async function getPersistedBlogs(): Promise<BlogPost[]> {
+  try {
+    const res = await fetch(`${url}/api/blogs`, { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data?.blogs)) {
+        const merged = mergeBlogsWithDefaults(data.blogs);
+        await AsyncStorage.setItem(ADMIN_BLOGS_STORAGE_KEY, JSON.stringify(merged)).catch(() => {});
+        return merged;
+      }
+    }
+  } catch (e) {
+    console.warn('[Blogs] Failed to fetch blogs from server:', e);
+  }
+
   try {
     const raw = await AsyncStorage.getItem(ADMIN_BLOGS_STORAGE_KEY);
     if (raw) {
@@ -325,5 +374,71 @@ export async function savePersistedBlogs(blogs: BlogPost[]): Promise<void> {
     }
   } catch (e) {
     console.error('[Blogs] Failed to save blogs:', e);
+  }
+}
+
+export async function createBlogAPI(post: BlogPost, adminToken: string): Promise<BlogPost> {
+  const res = await fetch(`${url}/api/blogs`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${adminToken}`,
+    },
+    body: JSON.stringify(post),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.blog) {
+    throw new Error(data?.message || `Failed to publish blog (${res.status})`);
+  }
+  return data.blog as BlogPost;
+}
+
+export async function updateBlogAPI(id: string, post: BlogPost, adminToken: string): Promise<BlogPost> {
+  const res = await fetch(`${url}/api/blogs/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${adminToken}`,
+    },
+    body: JSON.stringify(post),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.blog) {
+    throw new Error(data?.message || `Failed to update blog (${res.status})`);
+  }
+  return data.blog as BlogPost;
+}
+
+export async function toggleFeaturedBlogAPI(
+  id: string,
+  featured: boolean,
+  fallbackPost: BlogPost,
+  adminToken: string
+): Promise<BlogPost> {
+  const res = await fetch(`${url}/api/blogs/${encodeURIComponent(id)}/featured`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${adminToken}`,
+    },
+    body: JSON.stringify({ featured, fallbackPost }),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.blog) {
+    throw new Error(data?.message || `Failed to update featured status (${res.status})`);
+  }
+  return data.blog as BlogPost;
+}
+
+export async function deleteBlogAPI(id: string, adminToken: string): Promise<void> {
+  const res = await fetch(`${url}/api/blogs/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${adminToken}`,
+    },
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(data?.message || `Failed to delete blog (${res.status})`);
   }
 }
