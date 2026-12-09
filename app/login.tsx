@@ -344,7 +344,7 @@ export default function LoginScreen() {
       const res = await fetch(`${url}/auth/send-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: cleanNumber }),
+        body: JSON.stringify({ identifier: cleanNumber }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -372,7 +372,7 @@ export default function LoginScreen() {
       const res = await fetch(`${url}/auth/verify-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: signupPhone.trim(), code: cleanOtp }),
+        body: JSON.stringify({ identifier: signupPhone.trim(), code: cleanOtp }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
