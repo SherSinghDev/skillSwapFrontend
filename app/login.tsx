@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as WebBrowser from 'expo-web-browser';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import Colors from '@/constants/colors';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import Head from 'expo-router/head';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Mail, Phone, Apple, Chrome, Sparkles, Lock, User, ArrowLeft, Eye, EyeOff, KeyRound, CheckCircle2, Home } from 'lucide-react-native';
@@ -27,13 +27,22 @@ const APP_LOGO = Platform.OS === 'web'
 
 export default function LoginScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ flow?: string; mode?: string }>();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
   const auth = useAuth();
   const { showAlert } = useAlert();
   const [mode, setMode] = useState<AuthMode>('email');
-  const [flow, setFlow] = useState<AuthFlow>('signin');
+  const [flow, setFlow] = useState<AuthFlow>(
+    params.flow === 'signup' || params.mode === 'signup' ? 'signup' : 'signin'
+  );
+
+  useEffect(() => {
+    if (params.flow === 'signup' || params.mode === 'signup') {
+      setFlow('signup');
+    }
+  }, [params.flow, params.mode]);
   const [identifier, setIdentifier] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [name, setName] = useState<string>('');

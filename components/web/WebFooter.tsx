@@ -103,13 +103,6 @@ export function WebFooter() {
         <View style={styles.footerNavCol}>
           <Text style={styles.footerNavHeading}>Platform Pages</Text>
           <TouchableOpacity
-            onPress={() => router.push('/about')}
-            style={styles.footerNavLink}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerNavLinkText}>About Us</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
             onPress={() => router.push('/blogs')}
             style={styles.footerNavLink}
             accessibilityRole="link"
@@ -117,32 +110,18 @@ export function WebFooter() {
             <Text style={styles.footerNavLinkText}>Blogs &amp; Guides</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            onPress={() => router.push('/about')}
+            style={styles.footerNavLink}
+            accessibilityRole="link"
+          >
+            <Text style={styles.footerNavLinkText}>About Us</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
             onPress={() => router.push('/contact')}
             style={styles.footerNavLink}
             accessibilityRole="link"
           >
             <Text style={styles.footerNavLinkText}>Contact Us</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push('/privacy')}
-            style={styles.footerNavLink}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerNavLinkText}>Privacy Policy</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push('/terms')}
-            style={styles.footerNavLink}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerNavLinkText}>Terms of Service</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push('/help')}
-            style={styles.footerNavLink}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerNavLinkText}>Help &amp; Support</Text>
           </TouchableOpacity>
         </View>
 
@@ -176,27 +155,6 @@ export function WebFooter() {
               Swap (Skill Exchange)
             </Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push('/learn' as any)}
-            style={styles.footerNavLink}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerNavLinkText}>Technology &amp; Web Dev</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push('/learn' as any)}
-            style={styles.footerNavLink}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerNavLinkText}>UI/UX Design Systems</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push('/learn' as any)}
-            style={styles.footerNavLink}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerNavLinkText}>Languages &amp; Linguistics</Text>
-          </TouchableOpacity>
         </View>
 
         {/* App / Web Access Col */}
@@ -212,18 +170,11 @@ export function WebFooter() {
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
-            onPress={handleSignUpPress}
+            onPress={() => router.push('/login?flow=signup' as any)}
             style={styles.footerNavLink}
             accessibilityRole="link"
           >
             <Text style={styles.footerNavLinkText}>Create Account</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={handleExploreSkillsPress}
-            style={styles.footerNavLink}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerNavLinkText}>Explore Community</Text>
           </TouchableOpacity>
           <PlayStoreButton variant="footer" />
         </View>

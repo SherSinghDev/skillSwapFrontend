@@ -1594,26 +1594,17 @@ export default function WebHomePage() {
               </View>
             </View>
 
-            {/* Quick Links Column (Sheet Item 1: Page -> About Us, Contact Us, Privacy Policy) */}
+            {/* Quick Links Column (Sheet Item 1: Page -> Blogs & Guides, About Us, Contact Us) */}
             <View style={styles.footerNavCol}>
               <Text style={styles.footerNavHeading}>Platform Pages</Text>
-              <TouchableOpacity onPress={() => router.push('/about')} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkText}>About Us</Text>
-              </TouchableOpacity>
               <TouchableOpacity onPress={() => router.push('/blogs')} style={styles.footerNavLink}>
                 <Text style={styles.footerNavLinkText}>Blogs & Guides</Text>
               </TouchableOpacity>
+              <TouchableOpacity onPress={() => router.push('/about')} style={styles.footerNavLink}>
+                <Text style={styles.footerNavLinkText}>About Us</Text>
+              </TouchableOpacity>
               <TouchableOpacity onPress={() => router.push('/contact')} style={styles.footerNavLink}>
                 <Text style={styles.footerNavLinkText}>Contact Us</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push('/privacy')} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkText}>Privacy Policy</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push('/terms')} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkText}>Terms of Service</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push('/help')} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkText}>Help & Support</Text>
               </TouchableOpacity>
             </View>
 
@@ -1629,15 +1620,6 @@ export default function WebHomePage() {
               <TouchableOpacity onPress={() => router.push('/swap' as any)} style={styles.footerNavLink}>
                 <Text style={styles.footerNavLinkTextHighlight}>Swap (Skill Exchange)</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={scrollToCategories} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkText}>Technology & Web Dev</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={scrollToCategories} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkText}>UI/UX Design Systems</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={scrollToCategories} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkText}>Languages & Linguistics</Text>
-              </TouchableOpacity>
             </View>
 
             {/* App / Web Access Col */}
@@ -1646,11 +1628,8 @@ export default function WebHomePage() {
               <TouchableOpacity onPress={handleLoginPress} style={styles.footerNavLink}>
                 <Text style={styles.footerNavLinkTextHighlight}>Sign In to Leteski</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={handleSignUpPress} style={styles.footerNavLink}>
+              <TouchableOpacity onPress={() => router.push('/login?flow=signup' as any)} style={styles.footerNavLink}>
                 <Text style={styles.footerNavLinkText}>Create Account</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={handleExploreSkillsPress} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkText}>Explore Community</Text>
               </TouchableOpacity>
               <PlayStoreButton variant="footer" />
             </View>
