@@ -162,7 +162,7 @@ function RootLayoutNav() {
     if (isLogin || isOnboarding || isBannedRoute) {
       const isDemo = authUser?.isDemo === true || authUser?.email === 'guest@skillswap.com' || user?.isDemo === true || user?.id === '1';
       if (!isDemo || !isLogin) {
-        router.replace('/(tabs)/home' as any);
+        router.replace('/select-role' as any);
       }
       return;
     }
@@ -202,6 +202,7 @@ function RootLayoutNav() {
       <Stack.Screen name="login" options={{ headerShown: false }} />
       <Stack.Screen name="reset-password" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      <Stack.Screen name="select-role" options={{ headerShown: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen
         name="skill/[id]"

@@ -357,9 +357,11 @@ export default function BlogPostDetailScreen() {
 
             {/* Hero Cover Image */}
             <Image
-              source={{ uri: post.coverImage }}
+              source={typeof post.coverImage === 'string' ? { uri: post.coverImage } : post.coverImage}
               style={[styles.articleHeroImage, isMobile && styles.articleHeroImageMobile]}
               resizeMode="cover"
+              accessibilityLabel={post.coverImageAlt || post.title}
+              {...(Platform.OS === 'web' ? { alt: post.coverImageAlt || post.title } : {})}
             />
 
             {/* Article Content Body */}

@@ -6,9 +6,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import Colors from "../../constants/colors";
 import { useNotifications } from "../../providers/notifications";
+import { useCurrentUser } from "../../providers/current-user";
 
 export default function TabLayout() {
   const { unreadCount } = useNotifications();
+  const { activeRole } = useCurrentUser();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -110,6 +112,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="explore"
           options={{
+            href: activeRole === 'teacher' ? null : undefined,
             title: "Explore",
             headerShown: false,
             tabBarIcon: ({ color, focused }) => (
@@ -140,6 +143,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="resources"
           options={{
+            href: null,
             title: "Resources",
             headerShown: false,
             tabBarIcon: ({ color, focused }) => (

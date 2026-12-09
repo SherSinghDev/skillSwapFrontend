@@ -23,6 +23,8 @@ interface CurrentUserContextValue {
   learnMatches: MatchRecommendation[];
   swapMatches: MatchRecommendation[];
   userRole: OnboardingRole;
+  activeRole: OnboardingRole;
+  setActiveRole: (role: OnboardingRole) => Promise<void>;
   applyOnboardingData: (data: Partial<OnboardingData>) => void;
   refreshRecommendations: () => void;
   earnCredits: (amount: number) => void;
@@ -422,6 +424,26 @@ export const [CurrentUserProvider, useCurrentUser] = createContextHook<CurrentUs
   }, [currentUser, otherUsers, refreshCounter]);
 
   const userRole = useMemo<OnboardingRole>(() => currentUser ? getUserRole(currentUser) : 'swap', [currentUser]);
+  const [activeRoleOverride, setActiveRoleOverride] = useState<OnboardingRole | null>(null);
+
+  useEffect(() => {
+    AsyncStorage.getItem('@leteski/active_role')
+      .then((val) => {
+        if (val === 'teacher' || val === 'learner' || val === 'swap') {
+          setActiveRoleOverride(val);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const activeRole: OnboardingRole = activeRoleOverride || userRole;
+
+  const setActiveRole = useCallback(async (role: OnboardingRole) => {
+    setActiveRoleOverride(role);
+    try {
+      await AsyncStorage.setItem('@leteski/active_role', role);
+    } catch {}
+  }, []);
 
   const teachMatches = useMemo<MatchRecommendation[]>(() => {
     return recommendations.filter((recommendation) => recommendation.theyCanLearn.length > 0);
@@ -619,6 +641,8 @@ export const [CurrentUserProvider, useCurrentUser] = createContextHook<CurrentUs
       learnMatches,
       swapMatches,
       userRole,
+      activeRole,
+      setActiveRole,
       applyOnboardingData,
       refreshRecommendations,
       earnCredits,
@@ -628,7 +652,7 @@ export const [CurrentUserProvider, useCurrentUser] = createContextHook<CurrentUs
       removeSkillCertificate,
       isLoading,
     };
-  }, [recommendations, loadUser, allUsersMerged, currentUser, topRecommendations, teachMatches, learnMatches, swapMatches, userRole, applyOnboardingData, refreshRecommendations, earnCredits, spendCredits, removeSkill, attachSkillCertificate, removeSkillCertificate, isLoading]);
+  }, [recommendations, loadUser, allUsersMerged, currentUser, topRecommendations, teachMatches, learnMatches, swapMatches, userRole, activeRole, setActiveRole, applyOnboardingData, refreshRecommendations, earnCredits, spendCredits, removeSkill, attachSkillCertificate, removeSkillCertificate, isLoading]);
 
   return value;
 });

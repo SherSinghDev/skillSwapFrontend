@@ -1386,50 +1386,6 @@ export default function VerificationScreen() {
             />
 
             <VerificationCard
-              title="Email Verification"
-              description={
-                currentUser?.email || authUser?.email || serverUser?.email
-                  ? `Verify your email: ${currentUser?.email || authUser?.email || serverUser?.email}`
-                  : 'Confirm your email address'
-              }
-              status={verifications?.email?.status ?? 'none'}
-              icon={<Mail size={24} color="#10B981" />}
-              onPress={() =>
-                checkGuestAndAction(() => {
-                  const targetEmail = currentUser?.email || authUser?.email || serverUser?.email || email || '';
-                  if (targetEmail) {
-                    setEmail(targetEmail);
-                  }
-                  setShowEmailForm(true);
-                })
-              }
-              trustPoints={10}
-              hideActionWhenVerified
-            />
-
-            <VerificationCard
-              title="Phone Number"
-              description={
-                (currentUser as any)?.phone || (authUser as any)?.phone || serverUser?.phone
-                  ? `Verify your phone: ${(currentUser as any)?.phone || (authUser as any)?.phone || serverUser?.phone}`
-                  : 'Add and verify your phone number'
-              }
-              status={verifications?.phone?.status ?? 'none'}
-              icon={<Smartphone size={24} color="#F59E0B" />}
-              onPress={() =>
-                checkGuestAndAction(() => {
-                  const targetPhone = (currentUser as any)?.phone || (authUser as any)?.phone || serverUser?.phone || phone || '';
-                  if (targetPhone) {
-                    setPhone(targetPhone);
-                  }
-                  setShowPhoneForm(true);
-                })
-              }
-              trustPoints={10}
-              hideActionWhenVerified
-            />
-
-            <VerificationCard
               title="LinkedIn Profile"
               description="Connect your professional LinkedIn account"
               status={verifications?.linkedin?.status ?? 'none'}

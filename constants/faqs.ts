@@ -53,6 +53,24 @@ export const HOMEPAGE_FAQS: FAQItem[] = [
     answer:
       'Yes, absolutely free. Just visit as a social media platforms. Additionally, you will see what you like, and they no one will stop or gonna stop you from learning that specific skill.',
   },
+  {
+    id: 'faq-10',
+    question: 'Why someone should use Leteski.',
+    answer:
+      "Leteski is a brilliant learning & teaching platform, that's why. Further, you can earn real money through the platform.",
+  },
+  {
+    id: 'faq-11',
+    question: 'How users can teach and learn without relying exclusively on traditional paid courses.',
+    answer:
+      'The main motive behind the "Leteski" platform is this only. There are so many people all across the India or you can say worldwide, they not have that much money to invest in Education.',
+  },
+  {
+    id: 'faq-12',
+    question: 'What Is Leteski?',
+    answer:
+      'Leteski is platform where you can teach, learn, and earn. For example: You know graphic designing and someone out there know YouTube SEO. You can learn the specific skills you want by paying fees or you can teach that person, the skill he wants to learn. Then no money is required to learn.',
+  },
 ];
 
 export const HOMEPAGE_FAQ_SCHEMA = {

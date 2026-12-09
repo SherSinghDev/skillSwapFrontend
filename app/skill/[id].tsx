@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View, ScrollView, Image, TouchableOpacity, ActivityIndicator, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, ScrollView, Image, TouchableOpacity, ActivityIndicator, useWindowDimensions, Platform } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { MapPin, Star, Users, ArrowRight, Award, Clock, CalendarCheck2, IndianRupee, Sparkles, Coins, Trash2, Edit, Calendar, Repeat, CreditCard, BadgeCheck } from 'lucide-react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { MapPin, Star, Users, ArrowRight, Award, Clock, CalendarCheck2, IndianRupee, Sparkles, Coins, Trash2, Edit, Calendar, Repeat, CreditCard, BadgeCheck, Upload } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '../../constants/colors';
@@ -22,6 +23,7 @@ import { getCategoryImageUrl } from '@/constants/categories';
 import url from '@/constants/backurl';
 
 import { useSafety } from '@/providers/safety';
+import { useAdmin } from '@/providers/admin';
 
 const swapStatusPalette: Record<SkillSwapStatus | 'fallback', { bg: string; border: string }> = {
   pending: { bg: 'rgba(249, 115, 22, 0.15)', border: 'rgba(249, 115, 22, 0.4)' },
@@ -50,7 +52,18 @@ export default function SkillDetailScreen() {
   const [skill, setSkill] = useState<SkillWithUser>();
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const { swaps, allSwaps, fetchSwaps } = useSkillSwaps();
-  const { currentUser, allUsers, removeSkill } = useCurrentUser();
+  const { currentUser, allUsers, removeSkill, attachSkillCertificate, removeSkillCertificate } = useCurrentUser();
+  const { submitCertification } = useAdmin();
+  const [certUploading, setCertUploading] = useState(false);
+  const [localCertUri, setLocalCertUri] = useState<string | undefined>(undefined);
+  const [localCertStatus, setLocalCertStatus] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (skill) {
+      setLocalCertUri(skill.certificateUri);
+      setLocalCertStatus(skill.certificateStatus);
+    }
+  }, [skill?.id]);
 
   useEffect(() => {
     fetchSwaps();
@@ -332,6 +345,90 @@ export default function SkillDetailScreen() {
     }
     setSwapModalVisible(true);
   }, [activeSwap, skill, isBlocked, isBlockedRelation, router, currentUser?.id, showAlert]);
+
+  const handleUploadCertificate = useCallback(async () => {
+    if (!skill || certUploading) return;
+    const targetSkillId = String(skill._id || skill.id || '');
+    if (!targetSkillId) return;
+
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: false,
+        quality: 0.85,
+      });
+      if (result.canceled || !result.assets?.[0]) return;
+
+      setCertUploading(true);
+      const asset = result.assets[0];
+      const filename = asset.fileName || `cert-${Date.now()}.jpg`;
+      const type = asset.mimeType || 'image/jpeg';
+
+      const formData = new FormData();
+      if (Platform.OS === 'web') {
+        const resp = await fetch(asset.uri);
+        const blob = await resp.blob();
+        formData.append('certificate', blob, filename);
+      } else {
+        // @ts-ignore
+        formData.append('certificate', { uri: asset.uri, name: filename, type });
+      }
+
+      const uploadRes = await fetch(`${url}/skills/${targetSkillId}/certificate`, {
+        method: 'POST',
+        body: formData,
+      });
+      const uploadData = await uploadRes.json().catch(() => ({}));
+      if (!uploadRes.ok || !uploadData?.certificateUri) {
+        throw new Error(uploadData?.error || uploadData?.message || 'Failed to upload certificate');
+      }
+
+      const savedUri = uploadData.certificateUri;
+      setLocalCertUri(savedUri);
+      setLocalCertStatus('pending');
+      setSkill((prev) => (prev ? { ...prev, certificateUri: savedUri, certificateStatus: 'pending' } : prev));
+      attachSkillCertificate?.(targetSkillId, savedUri);
+      if (currentUser) {
+        const uid = String(currentUser.id || (currentUser as any)._id || '');
+        submitCertification?.({
+          userId: uid,
+          userName: currentUser.name || 'Teacher',
+          userAvatar: currentUser.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+          skillId: targetSkillId,
+          skillTitle: skill.title || 'Skill',
+          documentUri: savedUri,
+        });
+      }
+      showAlert('Certificate Submitted', `Your certificate for "${skill.title}" has been uploaded for admin verification.`);
+    } catch (err: any) {
+      showAlert('Upload Failed', err?.message || 'Could not upload certificate. Please try again.');
+    } finally {
+      setCertUploading(false);
+    }
+  }, [skill, certUploading, attachSkillCertificate, currentUser, submitCertification, showAlert]);
+
+  const handleRemoveCertificate = useCallback(() => {
+    if (!skill) return;
+    const targetSkillId = String(skill._id || skill.id || '');
+    if (!targetSkillId) return;
+    showAlert(
+      'Delete Certificate?',
+      `Remove the uploaded certificate from "${skill.title}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            setLocalCertUri(undefined);
+            setLocalCertStatus(undefined);
+            setSkill((prev) => (prev ? { ...prev, certificateUri: undefined, certificateStatus: undefined } : prev));
+            removeSkillCertificate?.(targetSkillId);
+          },
+        },
+      ]
+    );
+  }, [skill, removeSkillCertificate, showAlert]);
 
   const handleDeleteSkill = useCallback(() => {
     showAlert(
@@ -700,6 +797,124 @@ export default function SkillDetailScreen() {
       </ScrollView>
 
       <View style={[styles.footer, isSmallScreen && styles.footerMobile]}>
+        {Boolean(isOwner) ? (
+          localCertUri ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+              <View
+                style={[
+                  styles.groupClassButton,
+                  {
+                    flex: 1,
+                    backgroundColor:
+                      localCertStatus === 'approved'
+                        ? '#ECFDF5'
+                        : localCertStatus === 'rejected'
+                        ? '#FEF2F2'
+                        : '#FFFBEB',
+                    borderWidth: 1,
+                    borderColor:
+                      localCertStatus === 'approved'
+                        ? '#A7F3D0'
+                        : localCertStatus === 'rejected'
+                        ? '#FECACA'
+                        : '#FDE68A',
+                    borderRadius: 14,
+                    paddingVertical: isSmallScreen ? 10 : 12,
+                    paddingHorizontal: 12,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                  },
+                ]}
+              >
+                <BadgeCheck
+                  size={16}
+                  color={
+                    localCertStatus === 'approved'
+                      ? '#059669'
+                      : localCertStatus === 'rejected'
+                      ? '#DC2626'
+                      : '#D97706'
+                  }
+                />
+                <Text
+                  style={{
+                    fontSize: isSmallScreen ? 12 : 13.5,
+                    fontWeight: '700',
+                    color:
+                      localCertStatus === 'approved'
+                        ? '#065F46'
+                        : localCertStatus === 'rejected'
+                        ? '#991B1B'
+                        : '#92400E',
+                  }}
+                  numberOfLines={1}
+                >
+                  {localCertStatus === 'approved'
+                    ? 'Certificate Verified'
+                    : localCertStatus === 'rejected'
+                    ? 'Certificate Rejected'
+                    : 'Certificate is in Review'}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={{
+                  backgroundColor: '#EEF2FF',
+                  borderWidth: 1,
+                  borderColor: '#C7D2FE',
+                  padding: isSmallScreen ? 10 : 12,
+                  borderRadius: 12,
+                }}
+                onPress={handleUploadCertificate}
+                disabled={certUploading}
+                accessibilityLabel="Edit Certificate"
+              >
+                {certUploading ? (
+                  <ActivityIndicator size="small" color="#4F46E5" />
+                ) : (
+                  <Edit size={18} color="#4F46E5" />
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{
+                  backgroundColor: '#FEF2F2',
+                  borderWidth: 1,
+                  borderColor: '#FECACA',
+                  padding: isSmallScreen ? 10 : 12,
+                  borderRadius: 12,
+                }}
+                onPress={handleRemoveCertificate}
+                accessibilityLabel="Delete Certificate"
+              >
+                <Trash2 size={18} color="#DC2626" />
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <TouchableOpacity
+              style={[styles.groupClassButton, { opacity: certUploading ? 0.7 : 1 }]}
+              onPress={handleUploadCertificate}
+              disabled={certUploading}
+              activeOpacity={0.85}
+            >
+              <LinearGradient
+                colors={['#4F46E5', '#6366F1']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={[styles.groupClassButtonGradient, isSmallScreen && styles.groupClassButtonGradientMobile]}
+              >
+                {certUploading ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Upload size={isSmallScreen ? 16 : 20} color="#FFFFFF" />
+                )}
+                <Text style={[styles.groupClassButtonText, isSmallScreen && styles.groupClassButtonTextMobile]}>
+                  {certUploading ? 'Uploading...' : 'Upload Certificate'}
+                </Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          )
+        ) : null}
         {Boolean(canCreateGroupClass) ? (
           <TouchableOpacity
             style={styles.groupClassButton}

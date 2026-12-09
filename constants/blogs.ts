@@ -21,7 +21,8 @@ export interface BlogPost {
   excerpt: string;
   category: 'Skill Exchange' | 'Teaching Tips' | 'Tech & Coding' | 'Career Growth' | 'Languages' | 'Platform Guides';
   categoryColor: string;
-  coverImage: string;
+  coverImage: any;
+  coverImageAlt?: string;
   author: {
     name: string;
     role: string;
@@ -57,7 +58,8 @@ export const BLOG_POSTS: BlogPost[] = [
       'Discover how peer-to-peer barter is democratizing education. Learn the exact framework for structuring balanced 1-on-1 swaps and getting the most out of every exchange.',
     category: 'Skill Exchange',
     categoryColor: '#6366F1',
-    coverImage: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?fit=crop&w=800&h=450&q=80&auto=format',
+    coverImage: require('../assets/images/home/Art of Skill Swap on Leteski.avif'),
+    coverImageAlt: 'Leteski Skill Swap',
     author: {
       name: 'Alex Morgan',
       role: 'Staff Frontend Engineer & Mentor',

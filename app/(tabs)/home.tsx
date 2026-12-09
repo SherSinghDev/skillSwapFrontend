@@ -10,6 +10,7 @@ import {
   Modal,
   useWindowDimensions,
   Platform,
+  RefreshControl,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { RefreshCcw, Star, TrendingUp, Users, Zap, GraduationCap, BookOpen, ArrowLeftRight, Sparkles, Bell, Bot, ChevronLeft, ChevronRight, BadgeCheck } from 'lucide-react-native';
@@ -20,6 +21,7 @@ import { formatPrice } from '../../constants/locale';
 import MatchCard from '../../components/MatchCard';
 import UserAvatar from '@/components/UserAvatar';
 import { useCurrentUser } from '../../providers/current-user';
+import { useClasses } from '@/providers/classes';
 import { formatUsername } from '@/lib/username';
 import { useNotifications } from '../../providers/notifications';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -140,7 +142,8 @@ export default function HomeScreen() {
   }, [isSmallScreen, windowWidth, horizontalScrollPadding, horizontalCardGap]);
 
   const { unreadCount } = useNotifications();
-  const { currentUser, allUsers, topRecommendations, teachMatches, learnMatches, swapMatches, userRole, refreshRecommendations, isLoading: isUserLoading } = useCurrentUser();
+  const { currentUser, allUsers, topRecommendations, teachMatches, learnMatches, swapMatches, userRole, activeRole, refreshRecommendations, isLoading: isUserLoading } = useCurrentUser();
+  const { getClassesWithTeachers } = useClasses();
   const { isBlocked } = useSafety();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSkillsLoading, setIsSkillsLoading] = useState(true);
@@ -342,6 +345,254 @@ export default function HomeScreen() {
   }, [userRole, topTeachMatches, topLearnMatches, topSwapMatches]);
 
   const isInitialBackendLoading = (isSkillsLoading || isUserLoading || !hasFetchedSkills) && skillsWithUsers.length === 0;
+
+  if (activeRole === 'teacher') {
+    const mySkills = currentUser?.skillsOffered || [];
+    const myId = String(currentUser?.id || (currentUser as any)?._id || '');
+    const myClasses = (getClassesWithTeachers?.() || []).filter(
+      (c: any) => String(c.teacherId || c.teacher?.id || '') === myId
+    );
+    const totalStudents = myClasses.reduce((sum: number, c: any) => sum + Number(c.enrolledCount || 0), 0);
+    const firstName = currentUser?.name ? currentUser.name.split(' ')[0] : 'Teacher';
+    const isWideDesktop = windowWidth >= 900;
+    const creditsVal = currentUser?.credits ?? 0;
+
+    return (
+      <View style={[styles.container, { backgroundColor: '#F8FAFC' }]}>
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={{
+            paddingHorizontal: isSmallScreen ? 16 : 24,
+            paddingTop: safeTopInset + 12,
+            paddingBottom: 48,
+            alignItems: 'center',
+          }}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => fetchSkillsData(true)} />}
+        >
+          <View style={{ width: '100%', maxWidth: 1120, gap: 20 }}>
+            {/* Top Header */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+              <View style={{ gap: 4 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#EEF2FF', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
+                  <GraduationCap size={14} color="#4F46E5" />
+                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#4F46E5' }}>Teacher Dashboard</Text>
+                </View>
+                <Text style={{ fontSize: isSmallScreen ? 22 : 28, fontWeight: '800', color: '#0F172A' }}>
+                  Welcome back, {firstName}
+                </Text>
+                <Text style={{ fontSize: 13.5, color: '#64748B' }}>
+                  Manage your skills, live classes, and track your teaching earnings.
+                </Text>
+              </View>
+
+              <TouchableOpacity
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  backgroundColor: '#FFFFFF',
+                  borderWidth: 1,
+                  borderColor: '#E2E8F0',
+                  paddingHorizontal: 14,
+                  paddingVertical: 9,
+                  borderRadius: 999,
+                }}
+                onPress={() => router.push('/select-role' as any)}
+                activeOpacity={0.85}
+              >
+                <ArrowLeftRight size={14} color="#4F46E5" />
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#4F46E5' }}>Switch Role</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Hero Row: Earnings Card + Stats & Quick Actions */}
+            <View style={{ flexDirection: isWideDesktop ? 'row' : 'column', gap: 16 }}>
+              {/* Earnings Hero Card */}
+              <TouchableOpacity
+                activeOpacity={0.9}
+                onPress={() => router.push('/earnings' as any)}
+                style={{ flex: isWideDesktop ? 1.25 : undefined, borderRadius: 20, overflow: 'hidden' }}
+              >
+                <LinearGradient
+                  colors={['#4338CA', '#6366F1', '#7C3AED']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={{ padding: isSmallScreen ? 20 : 24, justifyContent: 'space-between', minHeight: 168 }}
+                >
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <View style={{ gap: 4 }}>
+                      <Text style={{ fontSize: 13, fontWeight: '600', color: '#E0E7FF' }}>
+                        Total Earnings &amp; Credits
+                      </Text>
+                      <Text style={{ fontSize: isSmallScreen ? 30 : 34, fontWeight: '800', color: '#FFFFFF' }}>
+                        {creditsVal} Credits
+                      </Text>
+                      <Text style={{ fontSize: 13, color: '#C7D2FE' }}>
+                        ₹{creditsVal} redeemable balance
+                      </Text>
+                    </View>
+                    <View style={{ backgroundColor: 'rgba(255,255,255,0.18)', padding: 12, borderRadius: 14 }}>
+                      <TrendingUp size={26} color="#FFFFFF" />
+                    </View>
+                  </View>
+
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, paddingTop: 14, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.18)' }}>
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>
+                      View Earnings &amp; Payouts
+                    </Text>
+                    <ChevronRight size={18} color="#FFFFFF" />
+                  </View>
+                </LinearGradient>
+              </TouchableOpacity>
+
+              {/* Stats & Quick Actions */}
+              <View style={{ flex: isWideDesktop ? 1 : undefined, gap: 12, justifyContent: 'space-between' }}>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <View style={{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                    <Text style={{ fontSize: 22, fontWeight: '800', color: '#4F46E5' }}>{mySkills.length}</Text>
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', marginTop: 2 }}>My Skills</Text>
+                  </View>
+                  <View style={{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                    <Text style={{ fontSize: 22, fontWeight: '800', color: '#059669' }}>{myClasses.length}</Text>
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', marginTop: 2 }}>My Classes</Text>
+                  </View>
+                  <View style={{ flex: 1, backgroundColor: '#FFFFFF', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: '#E2E8F0' }}>
+                    <Text style={{ fontSize: 22, fontWeight: '800', color: '#D97706' }}>{totalStudents}</Text>
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B', marginTop: 2 }}>Students</Text>
+                  </View>
+                </View>
+
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <TouchableOpacity
+                    style={{ flex: 1, backgroundColor: '#EEF2FF', borderRadius: 14, paddingVertical: 14, paddingHorizontal: 12, alignItems: 'center', borderWidth: 1, borderColor: '#C7D2FE' }}
+                    onPress={() => router.push('/add-skill?mode=teach' as any)}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={{ fontSize: 13.5, fontWeight: '700', color: '#4338CA' }}>+ Add New Skill</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={{ flex: 1, backgroundColor: '#ECFDF5', borderRadius: 14, paddingVertical: 14, paddingHorizontal: 12, alignItems: 'center', borderWidth: 1, borderColor: '#A7F3D0' }}
+                    onPress={() => router.push('/class/create' as any)}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={{ fontSize: 13.5, fontWeight: '700', color: '#047857' }}>+ Create Class</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+
+            {/* Main 2-Column Grid (Desktop) / Stacked (Mobile) */}
+            <View style={{ flexDirection: isWideDesktop ? 'row' : 'column', gap: 20, alignItems: 'flex-start' }}>
+              {/* My Skills Column */}
+              <View style={{ flex: 1, width: '100%', backgroundColor: '#FFFFFF', borderRadius: 18, padding: isSmallScreen ? 16 : 20, borderWidth: 1, borderColor: '#E2E8F0', gap: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Sparkles size={18} color="#4F46E5" />
+                    <Text style={{ fontSize: 17, fontWeight: '800', color: '#0F172A' }}>My Skills</Text>
+                  </View>
+                  <TouchableOpacity onPress={() => router.push('/add-skill?mode=teach' as any)}>
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#4F46E5' }}>+ Add Skill</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {mySkills.length === 0 ? (
+                  <View style={{ backgroundColor: '#F8FAFC', borderRadius: 12, padding: 18, alignItems: 'center', gap: 6 }}>
+                    <Text style={{ fontSize: 13.5, color: '#64748B', textAlign: 'center' }}>
+                      You haven&apos;t added any teaching skills yet.
+                    </Text>
+                  </View>
+                ) : (
+                  mySkills.map((sk: any, idx: number) => (
+                    <TouchableOpacity
+                      key={sk._id || sk.id || idx}
+                      style={{
+                        backgroundColor: '#F8FAFC',
+                        borderRadius: 14,
+                        padding: 14,
+                        borderWidth: 1,
+                        borderColor: '#E2E8F0',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                      }}
+                      onPress={() => router.push(`/skill/${sk._id || sk.id}` as any)}
+                      activeOpacity={0.8}
+                    >
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <Text style={{ fontSize: 15, fontWeight: '700', color: '#0F172A' }} numberOfLines={1}>
+                          {sk.title}
+                        </Text>
+                        <Text style={{ fontSize: 12.5, color: '#64748B' }}>
+                          {sk.category} • {sk.level}
+                        </Text>
+                      </View>
+                      <View style={{ backgroundColor: '#EEF2FF', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }}>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#4F46E5' }}>View →</Text>
+                      </View>
+                    </TouchableOpacity>
+                  ))
+                )}
+              </View>
+
+              {/* My Classes Column */}
+              <View style={{ flex: 1, width: '100%', backgroundColor: '#FFFFFF', borderRadius: 18, padding: isSmallScreen ? 16 : 20, borderWidth: 1, borderColor: '#E2E8F0', gap: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Users size={18} color="#059669" />
+                    <Text style={{ fontSize: 17, fontWeight: '800', color: '#0F172A' }}>My Classes</Text>
+                  </View>
+                  <TouchableOpacity onPress={() => router.push('/class/my' as any)}>
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: '#059669' }}>Manage All →</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {myClasses.length === 0 ? (
+                  <View style={{ backgroundColor: '#F8FAFC', borderRadius: 12, padding: 18, alignItems: 'center', gap: 6 }}>
+                    <Text style={{ fontSize: 13.5, color: '#64748B', textAlign: 'center' }}>
+                      No classes scheduled yet. Create a live group class to start teaching!
+                    </Text>
+                  </View>
+                ) : (
+                  myClasses.map((cls: any) => (
+                    <TouchableOpacity
+                      key={cls.id}
+                      style={{
+                        backgroundColor: '#F8FAFC',
+                        borderRadius: 14,
+                        padding: 14,
+                        borderWidth: 1,
+                        borderColor: '#E2E8F0',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                      }}
+                      onPress={() => router.push(`/class/${cls.id}` as any)}
+                      activeOpacity={0.8}
+                    >
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <Text style={{ fontSize: 15, fontWeight: '700', color: '#0F172A' }} numberOfLines={1}>
+                          {cls.title}
+                        </Text>
+                        <Text style={{ fontSize: 12.5, color: '#64748B' }}>
+                          {cls.enrolledCount ?? 0}/{cls.maxCapacity ?? 0} students • {cls.seatPriceCredits > 0 ? `${cls.seatPriceCredits} cr` : 'Free'}
+                        </Text>
+                      </View>
+                      <View style={{ backgroundColor: '#ECFDF5', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 }}>
+                        <Text style={{ fontSize: 12, fontWeight: '700', color: '#059669' }}>Open →</Text>
+                      </View>
+                    </TouchableOpacity>
+                  ))
+                )}
+              </View>
+            </View>
+          </View>
+        </ScrollView>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>

@@ -17,6 +17,7 @@ import { formatCredits, formatClassSchedule, formatBillingCycle } from '@/lib/pa
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
 import UserAvatar from '@/components/UserAvatar';
 import url from '@/constants/backurl';
+import MyClassesScreen from '@/app/class/my';
 
 const DEFAULT_COVER = 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=800';
 const DEFAULT_AVATAR = 'https://i.pravatar.cc/150?img=1';
@@ -206,7 +207,7 @@ export default function ClassesScreen() {
   }, [windowWidth, numColumns, gridPadding, gridGap]);
 
   const { getClassesWithTeachers, isEnrolled, refreshClasses } = useClasses();
-  const { currentUser } = useCurrentUser();
+  const { currentUser, activeRole } = useCurrentUser();
   const { isBlocked } = useSafety();
   const [search, setSearch] = useState('');
   const [categoriesList, setCategoriesList] = useState<string[]>(() => defaultCategories);
@@ -315,6 +316,10 @@ export default function ClassesScreen() {
       />
     );
   }, [router, currentUser?.id, isEnrolled, cardWidth, numColumns, isSmallScreen]);
+
+  if (activeRole === 'teacher') {
+    return <MyClassesScreen />;
+  }
 
   return (
     <View style={s.container}>

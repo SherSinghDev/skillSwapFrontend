@@ -90,6 +90,7 @@ export default function ProfileScreen() {
   const { showAlert } = useAlert();
   const { blockedUsers } = useSafety();
   const currentUserContext = useCurrentUser();
+  const isTeacherMode = currentUserContext?.activeRole === 'teacher';
   const currentUser = currentUserContext?.currentUser;
   const allUsers = currentUserContext?.allUsers || [];
   const loadUser = currentUserContext?.loadUser;
@@ -564,7 +565,7 @@ export default function ProfileScreen() {
         </LinearGradient>
 
         <View style={[styles.content, isSmallScreen && styles.contentMobile]}>
-          {currentUser?.premiumTier && currentUser?.premiumTier !== 'free' && (
+          {!isTeacherMode && currentUser?.premiumTier && currentUser?.premiumTier !== 'free' && (
             <View style={[styles.premiumBanner, isSmallScreen && styles.premiumBannerMobile]}>
               <View style={[styles.premiumGlow, { backgroundColor: (currentUser?.premiumTier === 'elite' || (currentUser?.premiumTier as any) === 'yearly') ? '#F59E0B' : (currentUser?.premiumTier === 'premium' || (currentUser?.premiumTier as any) === 'quarterly') ? '#8B5CF6' : '#6366F1' }]} />
               <View style={[styles.premiumContent, isSmallScreen && styles.premiumContentMobile]}>
@@ -585,24 +586,26 @@ export default function ProfileScreen() {
             </View>
           )}
 
-          <TouchableOpacity
-            style={[styles.creditsCard, isSmallScreen && styles.creditsCardMobile]}
-            onPress={() => isDemoUser ? handleRequireLogin('purchase credits and store') : router.push('/store')}
-          >
-            <View style={[styles.creditsLeft, isSmallScreen && styles.creditsLeftMobile]}>
-              <View style={[styles.creditsIcon, isSmallScreen && styles.creditsIconMobile]}>
-                <Coins size={isSmallScreen ? 18 : 24} color="#F59E0B" />
+          {!isTeacherMode && (
+            <TouchableOpacity
+              style={[styles.creditsCard, isSmallScreen && styles.creditsCardMobile]}
+              onPress={() => isDemoUser ? handleRequireLogin('purchase credits and store') : router.push('/store')}
+            >
+              <View style={[styles.creditsLeft, isSmallScreen && styles.creditsLeftMobile]}>
+                <View style={[styles.creditsIcon, isSmallScreen && styles.creditsIconMobile]}>
+                  <Coins size={isSmallScreen ? 18 : 24} color="#F59E0B" />
+                </View>
+                <View style={styles.creditsInfo}>
+                  <Text style={[styles.creditsLabel, isSmallScreen && styles.creditsLabelMobile]}>Your Credits</Text>
+                  <Text style={[styles.creditsValue, isSmallScreen && styles.creditsValueMobile]}>{currentUser?.credits}</Text>
+                </View>
               </View>
-              <View style={styles.creditsInfo}>
-                <Text style={[styles.creditsLabel, isSmallScreen && styles.creditsLabelMobile]}>Your Credits</Text>
-                <Text style={[styles.creditsValue, isSmallScreen && styles.creditsValueMobile]}>{currentUser?.credits}</Text>
+              <View style={[styles.creditsButton, isSmallScreen && styles.creditsButtonMobile]}>
+                <ShoppingBag size={isSmallScreen ? 14 : 18} color={Colors.light.primary} />
+                <Text style={[styles.creditsButtonText, isSmallScreen && styles.creditsButtonTextMobile]}>Get Credits</Text>
               </View>
-            </View>
-            <View style={[styles.creditsButton, isSmallScreen && styles.creditsButtonMobile]}>
-              <ShoppingBag size={isSmallScreen ? 14 : 18} color={Colors.light.primary} />
-              <Text style={[styles.creditsButtonText, isSmallScreen && styles.creditsButtonTextMobile]}>Get Credits</Text>
-            </View>
-          </TouchableOpacity>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity
             style={[styles.earningsCard, isSmallScreen && styles.earningsCardMobile]}
@@ -630,13 +633,15 @@ export default function ProfileScreen() {
           </TouchableOpacity>
 
           <View style={[styles.statsRow, isSmallScreen && styles.statsRowMobile]}>
-            <View style={[styles.statCard, isSmallScreen && styles.statCardMobile]}>
-              <View style={[styles.statIconContainer, isSmallScreen && styles.statIconContainerMobile]}>
-                <TrendingUp size={isSmallScreen ? 15 : 20} color={Colors.light.primary} />
+            {!isTeacherMode && (
+              <View style={[styles.statCard, isSmallScreen && styles.statCardMobile]}>
+                <View style={[styles.statIconContainer, isSmallScreen && styles.statIconContainerMobile]}>
+                  <TrendingUp size={isSmallScreen ? 15 : 20} color={Colors.light.primary} />
+                </View>
+                <Text style={[styles.statValue, isSmallScreen && styles.statValueMobile]}>{displayTotalSwaps}</Text>
+                <Text style={[styles.statLabel, isSmallScreen && styles.statLabelMobile]}>Total Exchanges</Text>
               </View>
-              <Text style={[styles.statValue, isSmallScreen && styles.statValueMobile]}>{displayTotalSwaps}</Text>
-              <Text style={[styles.statLabel, isSmallScreen && styles.statLabelMobile]}>Total Exchanges</Text>
-            </View>
+            )}
             <View style={[styles.statCard, isSmallScreen && styles.statCardMobile]}>
               <View style={[styles.statIconContainer, isSmallScreen && styles.statIconContainerMobile]}>
                 <Star size={isSmallScreen ? 15 : 20} fill={Colors.light.accent} color={Colors.light.accent} />
@@ -653,23 +658,25 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          <TouchableOpacity
-            style={[styles.verificationCard, isSmallScreen && styles.verificationCardMobile]}
-            onPress={() => isDemoUser ? handleRequireLogin('exchange history') : router.push('/swaps/history' as any)}
-            activeOpacity={0.7}
-            testID="swap-history-button"
-          >
-            <View style={[styles.verificationIcon, isSmallScreen && styles.verificationIconMobile, { backgroundColor: '#EEF2FF' }]}>
-              <History size={isSmallScreen ? 18 : 24} color="#6366F1" />
-            </View>
-            <View style={styles.verificationContent}>
-              <Text style={[styles.verificationTitle, isSmallScreen && styles.verificationTitleMobile]}>Exchange History</Text>
-              <Text style={[styles.verificationSubtitle, isSmallScreen && styles.verificationSubtitleMobile]}>
-                {swaps.length > 0 ? `${swaps.length} total exchanges (ongoing & completed)` : 'View all past and ongoing exchanges'}
-              </Text>
-            </View>
-            <Text style={[styles.verificationAction, isSmallScreen && styles.verificationActionMobile, { color: '#6366F1' }]}>View →</Text>
-          </TouchableOpacity>
+          {!isTeacherMode && (
+            <TouchableOpacity
+              style={[styles.verificationCard, isSmallScreen && styles.verificationCardMobile]}
+              onPress={() => isDemoUser ? handleRequireLogin('exchange history') : router.push('/swaps/history' as any)}
+              activeOpacity={0.7}
+              testID="swap-history-button"
+            >
+              <View style={[styles.verificationIcon, isSmallScreen && styles.verificationIconMobile, { backgroundColor: '#EEF2FF' }]}>
+                <History size={isSmallScreen ? 18 : 24} color="#6366F1" />
+              </View>
+              <View style={styles.verificationContent}>
+                <Text style={[styles.verificationTitle, isSmallScreen && styles.verificationTitleMobile]}>Exchange History</Text>
+                <Text style={[styles.verificationSubtitle, isSmallScreen && styles.verificationSubtitleMobile]}>
+                  {swaps.length > 0 ? `${swaps.length} total exchanges (ongoing & completed)` : 'View all past and ongoing exchanges'}
+                </Text>
+              </View>
+              <Text style={[styles.verificationAction, isSmallScreen && styles.verificationActionMobile, { color: '#6366F1' }]}>View →</Text>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity
             style={[styles.verificationCard, isSmallScreen && styles.verificationCardMobile]}
@@ -984,29 +991,31 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
-            <View style={[styles.sectionHeader, isSmallScreen && styles.sectionHeaderMobile]}>
-              <Text style={[styles.sectionTitle, isSmallScreen && styles.sectionTitleMobile]}>Want to Learn</Text>
-              <TouchableOpacity
-                style={[styles.addWantButton, isSmallScreen && styles.addWantButtonMobile]}
-                onPress={() => isDemoUser ? handleRequireLogin('edit learning skills') : router.push('/add-skill?mode=learn' as any)}
-                activeOpacity={0.7}
-              >
-                <Plus size={isSmallScreen ? 12 : 14} color={Colors.light.primary} />
-                <Text style={[styles.addWantButtonText, isSmallScreen && styles.addWantButtonTextMobile]}>Edit</Text>
-              </TouchableOpacity>
-            </View>
-            <View style={styles.wantsList}>
-              {(currentUser?.skillsWanted || []).map((skill, index) => (
-                <View key={index} style={[styles.wantCard, isSmallScreen && styles.wantCardMobile]}>
-                  <View style={[styles.wantIconContainer, isSmallScreen && styles.wantIconContainerMobile]}>
-                    <Sparkles size={isSmallScreen ? 13 : 16} color={Colors.light.primary} />
+          {!isTeacherMode && (
+            <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
+              <View style={[styles.sectionHeader, isSmallScreen && styles.sectionHeaderMobile]}>
+                <Text style={[styles.sectionTitle, isSmallScreen && styles.sectionTitleMobile]}>Want to Learn</Text>
+                <TouchableOpacity
+                  style={[styles.addWantButton, isSmallScreen && styles.addWantButtonMobile]}
+                  onPress={() => isDemoUser ? handleRequireLogin('edit learning skills') : router.push('/add-skill?mode=learn' as any)}
+                  activeOpacity={0.7}
+                >
+                  <Plus size={isSmallScreen ? 12 : 14} color={Colors.light.primary} />
+                  <Text style={[styles.addWantButtonText, isSmallScreen && styles.addWantButtonTextMobile]}>Edit</Text>
+                </TouchableOpacity>
+              </View>
+              <View style={styles.wantsList}>
+                {(currentUser?.skillsWanted || []).map((skill, index) => (
+                  <View key={index} style={[styles.wantCard, isSmallScreen && styles.wantCardMobile]}>
+                    <View style={[styles.wantIconContainer, isSmallScreen && styles.wantIconContainerMobile]}>
+                      <Sparkles size={isSmallScreen ? 13 : 16} color={Colors.light.primary} />
+                    </View>
+                    <Text style={[styles.wantText, isSmallScreen && styles.wantTextMobile]}>{skill}</Text>
                   </View>
-                  <Text style={[styles.wantText, isSmallScreen && styles.wantTextMobile]}>{skill}</Text>
-                </View>
-              ))}
+                ))}
+              </View>
             </View>
-          </View>
+          )}
 
           <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
             <ReviewsSection

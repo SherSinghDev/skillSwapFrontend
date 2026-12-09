@@ -347,14 +347,16 @@ const MAIN_CATEGORIES = [
         title: 'Web & Mobile Engineering',
         skills: ['React & Next.js', 'React Native & Expo', 'Node.js & Express', 'TypeScript'],
         count: '1,420+ Teachers',
-        image: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?fit=crop&w=370&h=140&q=75&auto=format',
+        image: require('../../assets/images/home/Web & Mobile Engineering on Leteski.avif'),
+        alt: 'Leteski Teach Learn Swap',
       },
       {
         id: 'ai-data',
         title: 'AI, Data Science & Python',
         skills: ['Python Basics & OOP', 'LLMs & Prompt Eng.', 'Data Analysis & SQL', 'Machine Learning'],
         count: '980+ Teachers',
-        image: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?fit=crop&w=370&h=140&q=75&auto=format',
+        image: require('../../assets/images/home/AI, Data Science & Python on Leteski.avif'),
+        alt: 'Learn Skills on Leteski',
       },
     ],
   },
@@ -371,14 +373,16 @@ const MAIN_CATEGORIES = [
         title: 'UI/UX & Product Design',
         skills: ['Figma Masterclass', 'Wireframing & Research', 'Design Systems', 'Design Thinking'],
         count: '1,150+ Teachers',
-        image: 'https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?fit=crop&w=370&h=140&q=75&auto=format',
+        image: require('../../assets/images/home/Learn or teach, UI, UX and Product Design.avif'),
+        alt: 'Leteski Teach Online',
       },
       {
         id: 'video-photo',
         title: 'Photography & Video Editing',
         skills: ['Premiere Pro & DaVinci', 'Motion Graphics', 'Color Grading', 'Sound Design'],
         count: '820+ Teachers',
-        image: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?fit=crop&w=370&h=140&q=75&auto=format',
+        image: require('../../assets/images/home/Learn Teach Photography & Video Editing on Leteski.avif'),
+        alt: 'Learn on Leteski',
       },
     ],
   },
@@ -395,14 +399,16 @@ const MAIN_CATEGORIES = [
         title: 'Spoken English & Foreign Languages',
         skills: ['English Accent Reduction', 'Conversational Spanish', 'French for Travelers', 'German & Japanese'],
         count: '1,650+ Teachers',
-        image: 'https://images.unsplash.com/photo-1546410531-bb4caa6b424d?fit=crop&w=370&h=140&q=75&auto=format',
+        image: require('../../assets/images/home/teach and learn, Spoken English & Foreign Languages on Leteski.avif'),
+        alt: 'Teach on Leteski',
       },
       {
         id: 'business',
         title: 'Business, Leadership & Speaking',
         skills: ['Pitching & Public Speaking', 'Startup Strategy', 'Growth Marketing', 'Negotiation Skills'],
         count: '760+ Teachers',
-        image: 'https://images.unsplash.com/photo-1552664730-d307ca884978?fit=crop&w=370&h=140&q=75&auto=format',
+        image: require('../../assets/images/home/Business, Leadership, Speaking on  Leteski.avif'),
+        alt: 'Leteski',
       },
     ],
   },
@@ -1277,9 +1283,10 @@ export default function WebHomePage() {
                   {mainCat.subCategories.map((sub) => (
                     <View key={sub.id} style={styles.subCategoryCard}>
                       <Image
-                        source={{ uri: sub.image }}
+                        source={typeof sub.image === 'string' ? { uri: sub.image } : sub.image}
                         style={styles.subCategoryImage}
-                        {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
+                        accessibilityLabel={sub.alt}
+                        {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async', alt: sub.alt } : {})}
                       />
                       <View style={styles.subCategoryContent}>
                         <View style={styles.subCategoryTop}>
@@ -1485,7 +1492,7 @@ export default function WebHomePage() {
                 Frequently Asked Questions
               </WebH2>
               <Text style={styles.sectionSubtitleCenter}>
-                Learn how skill exchange works without spending money, and explore all possibilities on Leteski.
+                Learn how skill exchange works without spending money, and explore all possibilities on Leteski.{'\n\n'}Find answers to common questions about Leteski, how skill exchange works, creating learner and teacher accounts, sharing your skills, discovering new things to learn, and connecting with people to teach and learn. Explore our FAQs to understand how to get started with Leteski.
               </Text>
             </View>
 
