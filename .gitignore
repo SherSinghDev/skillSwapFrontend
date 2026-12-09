@@ -54,4 +54,6 @@ node_modules/
 *.txt
 !public/robots.txt
 !public/llms.txt
-
+
+assets/uploads/
+server/src/uploads/
