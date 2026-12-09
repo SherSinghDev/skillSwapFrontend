@@ -3,6 +3,7 @@ services:
     build:
       context: ./server
       dockerfile: Dockerfile
+    container_name: skillswap-backend
     env_file:
       - ./server/.env
     ports:
