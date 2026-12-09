@@ -1022,7 +1022,7 @@ export default function WebHomePage() {
             </View>
             <WebH2 style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>What You Can Do on Leteski</WebH2>
             <Text style={styles.sectionSubtitleCenter}>
-              Create your Leteski account, become a teacher or learner, share your expertise, explore new opportunities, and grow through learning and teaching with Leteski.
+              Leteski is a peer-to-peer learning marketplace where everyone is both a teacher and a learner. Instead of paying heavy course fees, you trade: offer a skill you're good at — photography, coding, Spanish, yoga — and learn a skill you want, from a real person, in a live session.{'\n\n'}Create your Leteski account, become a teacher or learner, share your expertise, explore new opportunities, and grow through learning and teaching with Leteski.
             </Text>
           </View>
 
