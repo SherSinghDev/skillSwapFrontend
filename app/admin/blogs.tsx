@@ -212,6 +212,13 @@ export default function AdminBlogsPage() {
   const [linkText, setLinkText] = useState('');
   const [linkUrl, setLinkUrl] = useState('');
   const [savedDraft, setSavedDraft] = useState<BlogDraft | null>(null);
+  const [seoModalVisible, setSeoModalVisible] = useState(false);
+  const [seoTargetPost, setSeoTargetPost] = useState<BlogPost | null>(null);
+  const [seoTitleInput, setSeoTitleInput] = useState('');
+  const [seoDescInput, setSeoDescInput] = useState('');
+  const [seoKeywordsInput, setSeoKeywordsInput] = useState('');
+  const [seoSchemaInput, setSeoSchemaInput] = useState('');
+  const [seoSaving, setSeoSaving] = useState(false);
 
   // Load saved new-blog draft on mount (survives page refresh / back navigation)
   useEffect(() => {
@@ -648,14 +655,77 @@ export default function AdminBlogsPage() {
         await clearDraft();
       }
       setModalVisible(false);
-      showAlert(
-        'Success',
-        editingId ? 'Blog post updated in database & live website!' : 'New blog published to database & live website!'
-      );
+
+      // Open Post-Publish SEO & Schema configuration modal
+      const defaultSchemaObj = {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': `https://leteski.com/blogs/${savedBlog.slug}`,
+        },
+        headline: savedBlog.title,
+        description: savedBlog.excerpt,
+        image: savedBlog.coverImage,
+        author: {
+          '@type': 'Person',
+          name: savedBlog.author?.name || 'Leteski Team',
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'Leteski',
+          url: 'https://leteski.com',
+        },
+      };
+      setSeoTargetPost(savedBlog);
+      setSeoTitleInput(savedBlog.seoTitle || `${savedBlog.title} — Leteski Blog & Guides`);
+      setSeoDescInput(savedBlog.seoDescription || savedBlog.excerpt);
+      setSeoKeywordsInput(savedBlog.seoKeywords || (savedBlog.tags || []).join(', '));
+      setSeoSchemaInput(savedBlog.seoSchema || JSON.stringify(defaultSchemaObj, null, 2));
+      setSeoModalVisible(true);
     } catch (err: any) {
       showAlert('Publish Failed', err?.message || 'Could not save blog to server database.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSaveSeoAndSchema = async () => {
+    if (!seoTargetPost) return;
+    const trimmedSchema = seoSchemaInput.trim();
+    if (trimmedSchema) {
+      try {
+        JSON.parse(trimmedSchema);
+      } catch {
+        showAlert('Invalid JSON-LD Schema', 'Please enter valid JSON for the Schema markup, or clear it.');
+        return;
+      }
+    }
+
+    setSeoSaving(true);
+    try {
+      const token = adminToken || (await AsyncStorage.getItem(ADMIN_TOKEN_KEY)) || '';
+      if (!token) {
+        showAlert('Session Expired', 'Please log in again as admin.');
+        return;
+      }
+      const updatedPayload: BlogPost = {
+        ...seoTargetPost,
+        seoTitle: seoTitleInput.trim() || undefined,
+        seoDescription: seoDescInput.trim() || undefined,
+        seoKeywords: seoKeywordsInput.trim() || undefined,
+        seoSchema: trimmedSchema || undefined,
+      };
+      const saved = await updateBlogAPI(seoTargetPost.id, updatedPayload, token);
+      const updatedList = blogs.map((b) => (b.id === saved.id ? saved : b));
+      setBlogs(updatedList);
+      await savePersistedBlogs(updatedList);
+      setSeoModalVisible(false);
+      showAlert('SEO & Schema Saved', 'Meta tags and JSON-LD schema are now live on this blog post!');
+    } catch (err: any) {
+      showAlert('Save Failed', err?.message || 'Could not save SEO & Schema.');
+    } finally {
+      setSeoSaving(false);
     }
   };
 
@@ -1587,6 +1657,107 @@ export default function AdminBlogsPage() {
             </View>
           </ScrollView>
           )}
+        </View>
+      </Modal>
+
+      {/* ============================================================= */}
+      {/* POST-PUBLISH SEO & SCHEMA MODAL */}
+      {/* ============================================================= */}
+      <Modal
+        visible={seoModalVisible}
+        animationType="slide"
+        transparent={false}
+        onRequestClose={() => setSeoModalVisible(false)}
+      >
+        <View style={styles.modalRoot}>
+          <View style={styles.modalHeader}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Sparkles size={20} color="#10B981" />
+              <Text style={styles.modalTitle}>Published! Configure SEO &amp; Schema</Text>
+            </View>
+            <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setSeoModalVisible(false)}>
+              <X size={20} color="#94A3B8" />
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView style={styles.formScroll} contentContainerStyle={styles.formContent}>
+            <View style={styles.seoSuccessBanner}>
+              <CheckCircle2 size={18} color="#10B981" />
+              <Text style={styles.seoSuccessText}>
+                Blog published! Customize Meta Title, Meta Description, Keywords (Tags), and JSON-LD Schema for{' '}
+                {`https://leteski.com/blogs/${seoTargetPost?.slug || ''}`}
+              </Text>
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>SEO Meta Title</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="Meta Title"
+                placeholderTextColor="#64748B"
+                value={seoTitleInput}
+                onChangeText={setSeoTitleInput}
+              />
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>SEO Meta Description</Text>
+              <TextInput
+                style={[styles.textInput, styles.textAreaSmall]}
+                placeholder="Meta Description"
+                placeholderTextColor="#64748B"
+                value={seoDescInput}
+                onChangeText={setSeoDescInput}
+                multiline
+                numberOfLines={3}
+              />
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>SEO Keywords (from Tags)</Text>
+              <TextInput
+                style={styles.textInput}
+                placeholder="e.g. Skill Swap, Learning, Leteski"
+                placeholderTextColor="#64748B"
+                value={seoKeywordsInput}
+                onChangeText={setSeoKeywordsInput}
+              />
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>Page JSON-LD Schema (application/ld+json)</Text>
+              <TextInput
+                style={[styles.textInput, { minHeight: 220, textAlignVertical: 'top', fontFamily: Platform.OS === 'web' ? 'monospace' : undefined }]}
+                placeholder="Paste or edit JSON-LD schema..."
+                placeholderTextColor="#64748B"
+                value={seoSchemaInput}
+                onChangeText={setSeoSchemaInput}
+                multiline
+                numberOfLines={10}
+              />
+            </View>
+
+            <View style={styles.modalSubmitRow}>
+              <TouchableOpacity style={styles.cancelBtn} onPress={() => setSeoModalVisible(false)}>
+                <Text style={styles.cancelBtnText}>Skip / Done</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.publishBtn, seoSaving && { opacity: 0.7 }]}
+                onPress={handleSaveSeoAndSchema}
+                disabled={seoSaving}
+                activeOpacity={0.88}
+              >
+                {seoSaving ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Check size={16} color="#FFFFFF" />
+                )}
+                <Text style={styles.publishBtnText}>
+                  {seoSaving ? 'Saving...' : 'Save SEO & Schema'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
         </View>
       </Modal>
     </View>
@@ -2539,5 +2710,22 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#F87171',
     textDecorationLine: 'underline',
+  },
+  seoSuccessBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(16, 185, 129, 0.4)',
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 16,
+  },
+  seoSuccessText: {
+    flex: 1,
+    fontSize: 12.5,
+    color: '#A7F3D0',
+    lineHeight: 18,
   },
 });

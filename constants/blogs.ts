@@ -31,6 +31,10 @@ export interface BlogPost {
   readTime: string;
   tags: string[];
   featured?: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoKeywords?: string;
+  seoSchema?: string;
   content: BlogContentSection[];
 }
 

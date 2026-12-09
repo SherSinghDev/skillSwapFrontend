@@ -32,6 +32,10 @@ const BlogSchema = new mongoose.Schema(
     readTime: { type: String, default: '5 min read', trim: true },
     tags: { type: [String], default: [] },
     featured: { type: Boolean, default: false },
+    seoTitle: { type: String, trim: true },
+    seoDescription: { type: String, trim: true },
+    seoKeywords: { type: String, trim: true },
+    seoSchema: { type: String },
     content: { type: [BlogSectionSchema], default: [] },
   },
   { timestamps: true }

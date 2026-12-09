@@ -196,7 +196,11 @@ export default function BlogPostDetailScreen() {
   }
 
   const pageUrl = `https://leteski.com/blogs/${post.slug}`;
-  const blogJsonLd = {
+  const metaTitle = post.seoTitle?.trim() || `${post.title} — Leteski Blog & Guides`;
+  const metaDescription = post.seoDescription?.trim() || post.excerpt;
+  const metaKeywords = post.seoKeywords?.trim() || post.tags.join(', ');
+
+  const defaultBlogJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     mainEntityOfPage: {
@@ -204,7 +208,7 @@ export default function BlogPostDetailScreen() {
       '@id': pageUrl,
     },
     headline: post.title,
-    description: post.excerpt,
+    description: metaDescription,
     image: post.coverImage,
     datePublished: '2026-11-20',
     dateModified: '2026-11-22',
@@ -225,25 +229,35 @@ export default function BlogPostDetailScreen() {
     },
   };
 
+  let schemaJsonString = JSON.stringify(defaultBlogJsonLd);
+  if (post.seoSchema?.trim()) {
+    try {
+      const parsed = JSON.parse(post.seoSchema.trim());
+      schemaJsonString = JSON.stringify(parsed);
+    } catch {
+      schemaJsonString = post.seoSchema.trim();
+    }
+  }
+
   return (
     <>
       <Head>
-        <title>{`${post.title} — Leteski Blog & Guides`}</title>
-        <meta name="description" content={post.excerpt} />
-        <meta name="keywords" content={post.tags.join(', ')} />
+        <title>{metaTitle}</title>
+        <meta name="description" content={metaDescription} />
+        <meta name="keywords" content={metaKeywords} />
         <link rel="canonical" href={pageUrl} />
-        <meta property="og:title" content={post.title} />
-        <meta property="og:description" content={post.excerpt} />
+        <meta property="og:title" content={metaTitle} />
+        <meta property="og:description" content={metaDescription} />
         <meta property="og:image" content={post.coverImage} />
         <meta property="og:url" content={pageUrl} />
         <meta property="og:type" content="article" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={post.title} />
-        <meta name="twitter:description" content={post.excerpt} />
+        <meta name="twitter:title" content={metaTitle} />
+        <meta name="twitter:description" content={metaDescription} />
         <meta name="twitter:image" content={post.coverImage} />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(blogJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: schemaJsonString }}
         />
       </Head>
 

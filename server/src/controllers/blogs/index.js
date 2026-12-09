@@ -145,6 +145,10 @@ router.post('/', requireAdminAuth, async (req, res) => {
       readTime: body.readTime || '5 min read',
       tags: Array.isArray(body.tags) ? body.tags.filter(Boolean) : ['Skill Swap', 'Guides'],
       featured: Boolean(body.featured),
+      seoTitle: typeof body.seoTitle === 'string' && body.seoTitle.trim() ? body.seoTitle.trim() : undefined,
+      seoDescription: typeof body.seoDescription === 'string' && body.seoDescription.trim() ? body.seoDescription.trim() : undefined,
+      seoKeywords: typeof body.seoKeywords === 'string' && body.seoKeywords.trim() ? body.seoKeywords.trim() : undefined,
+      seoSchema: typeof body.seoSchema === 'string' && body.seoSchema.trim() ? body.seoSchema.trim() : undefined,
       content: sanitizeContent(body.content),
     });
 
@@ -190,6 +194,10 @@ router.put('/:id', requireAdminAuth, async (req, res) => {
       readTime: body.readTime || '5 min read',
       tags: Array.isArray(body.tags) ? body.tags.filter(Boolean) : ['Skill Swap', 'Guides'],
       featured: Boolean(body.featured),
+      seoTitle: typeof body.seoTitle === 'string' && body.seoTitle.trim() ? body.seoTitle.trim() : undefined,
+      seoDescription: typeof body.seoDescription === 'string' && body.seoDescription.trim() ? body.seoDescription.trim() : undefined,
+      seoKeywords: typeof body.seoKeywords === 'string' && body.seoKeywords.trim() ? body.seoKeywords.trim() : undefined,
+      seoSchema: typeof body.seoSchema === 'string' && body.seoSchema.trim() ? body.seoSchema.trim() : undefined,
       content: sanitizeContent(body.content),
     };
 
