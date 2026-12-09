@@ -96,8 +96,12 @@ export default function Index() {
 
   // -------------------------------------------------------------
   // WEBSITE BEHAVIOR (leteski.com / root '/' on web)
-  // Renders the dedicated homepage for web visitors
+  // Renders the dedicated homepage for web visitors (unmounts when navigated away so Home headings don't leak into other routes)
   // -------------------------------------------------------------
+  if (pathname && pathname !== '/' && pathname !== '/index') {
+    return null;
+  }
+
   return (
     <>
       <Head>
