@@ -547,7 +547,7 @@ export default function RootLayout() {
                                   <RootContainer style={styles.container}>
                                     <RootLayoutNav />
                                     <InAppNotificationBanner />
-                                    <AppSplashScreen />
+                                    {Platform.OS !== 'web' && <AppSplashScreen />}
                                   </RootContainer>
                                 </ErrorBoundary>
                               </ResourcesProvider>
