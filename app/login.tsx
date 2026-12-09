@@ -80,6 +80,12 @@ export default function LoginScreen() {
   const [mobileCooldown, setMobileCooldown] = useState<number>(0);
   const [verifiedPhone, setVerifiedPhone] = useState<string>('');
   const [phoneToken, setPhoneToken] = useState<string>('');
+  const [verifiedEmail, setVerifiedEmail] = useState<string>('');
+  const [completingUserId, setCompletingUserId] = useState<string>('');
+  const [signupPhone, setSignupPhone] = useState<string>('');
+  const [signupPhoneOtp, setSignupPhoneOtp] = useState<string>('');
+  const [signupPhoneStep, setSignupPhoneStep] = useState<'enter' | 'verify'>('enter');
+  const [signupPhoneLoading, setSignupPhoneLoading] = useState<boolean>(false);
 
   // Signup OTP state
   const [signupStep, setSignupStep] = useState<'form' | 'verify'>('form');
@@ -242,12 +248,19 @@ export default function LoginScreen() {
       if (result?.isNewUser) {
         setVerifiedPhone(result.phone || cleanNumber);
         setPhoneToken(result.phoneToken || '');
+        setVerifiedEmail('');
+        setCompletingUserId('');
         setFlow('signup');
         setError(null);
         showAlert(
           'Mobile Verified! 📱',
           'Your mobile number is verified. Please enter your name, username, email, and password to create your account.'
         );
+        return;
+      }
+
+      const loggedUser = (result as any)?.user;
+      if (loggedUser && !handlePostAuthRedirect(loggedUser, 'otp')) {
         return;
       }
 
@@ -261,6 +274,167 @@ export default function LoginScreen() {
       setIsPending(false);
     }
   }, [mobileOtp, mobileNumber, auth, router, showAlert]);
+
+  const handlePostAuthRedirect = useCallback(
+    (loggedUser: any, fromMethod: 'google' | 'otp'): boolean => {
+      if (!loggedUser) return true;
+      const isPhoneVerified = Boolean(
+        loggedUser?.verifications?.phone?.status === 'verified' ||
+          loggedUser?.isPhoneVerified ||
+          (fromMethod === 'otp' && loggedUser?.phone)
+      );
+      const isEmailVerified = Boolean(
+        loggedUser?.verifications?.email?.status === 'verified' ||
+          loggedUser?.isEmailVerified ||
+          (fromMethod === 'google' && loggedUser?.email)
+      );
+      const hasCustomUsername = Boolean(
+        loggedUser?.username &&
+          !/^user\d*$/i.test(String(loggedUser.username)) &&
+          loggedUser?.oauthProvider !== 'google'
+      );
+
+      // If all 3 (custom username, verified email, verified phone) are present, go straight to app
+      if (isPhoneVerified && isEmailVerified && (hasCustomUsername || Boolean(loggedUser?.phone && loggedUser?.email && loggedUser?.username && !/^user\d*$/i.test(String(loggedUser.username))))) {
+        return true;
+      }
+
+      setCompletingUserId(String(loggedUser._id || loggedUser.id || ''));
+      if (loggedUser.name) setName(String(loggedUser.name));
+      if (loggedUser.email) setIdentifier(String(loggedUser.email));
+      if (isEmailVerified && loggedUser.email) {
+        setVerifiedEmail(String(loggedUser.email));
+      } else {
+        setVerifiedEmail('');
+      }
+      if (isPhoneVerified && loggedUser.phone) {
+        setVerifiedPhone(String(loggedUser.phone));
+      } else {
+        setVerifiedPhone('');
+      }
+      if (loggedUser.username && !/^user\d*$/i.test(String(loggedUser.username)) && fromMethod !== 'google') {
+        setUsername(String(loggedUser.username));
+      } else {
+        setUsername('');
+      }
+      setFlow('signup');
+      setSignupStep('form');
+      setError(null);
+      return false;
+    },
+    []
+  );
+
+  const onSendSignupPhoneOtp = useCallback(async () => {
+    setError(null);
+    const raw = signupPhone.trim();
+    const digits = raw.replace(/[^\d]/g, '');
+    if (digits.length < 10) {
+      setError('Please enter a valid 10-digit mobile number');
+      return;
+    }
+    const cleanNumber = raw.startsWith('+')
+      ? raw.replace(/\s+/g, '')
+      : digits.length === 10
+        ? `+91${digits}`
+        : `+${digits}`;
+
+    try {
+      setSignupPhoneLoading(true);
+      const res = await fetch(`${url}/auth/send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: cleanNumber }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || 'Failed to send OTP');
+      }
+      setSignupPhone(cleanNumber);
+      setSignupPhoneStep('verify');
+      showAlert('OTP Sent 📱', `A 6-digit verification code has been sent to ${cleanNumber}.`);
+    } catch (e: any) {
+      setError(e?.message || 'Failed to send OTP');
+    } finally {
+      setSignupPhoneLoading(false);
+    }
+  }, [signupPhone, showAlert]);
+
+  const onVerifySignupPhoneOtp = useCallback(async () => {
+    setError(null);
+    const cleanOtp = signupPhoneOtp.trim();
+    if (cleanOtp.length !== 6) {
+      setError('Please enter the 6-digit mobile OTP');
+      return;
+    }
+    try {
+      setSignupPhoneLoading(true);
+      const res = await fetch(`${url}/auth/verify-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: signupPhone.trim(), code: cleanOtp }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || 'Invalid or expired OTP');
+      }
+      setVerifiedPhone(data.phone || signupPhone.trim());
+      setPhoneToken(data.phoneToken || '');
+      setSignupPhoneStep('enter');
+      setSignupPhoneOtp('');
+      showAlert('Mobile Verified! 📱', 'Your mobile number is now verified.');
+    } catch (e: any) {
+      setError(e?.message || 'Invalid or expired OTP');
+    } finally {
+      setSignupPhoneLoading(false);
+    }
+  }, [signupPhone, signupPhoneOtp, showAlert]);
+
+  const onCompleteProfileSubmit = useCallback(async () => {
+    setError(null);
+    if (!name.trim()) {
+      setError('Please enter your name');
+      return;
+    }
+    if (!username.trim() || username.trim().length < 3) {
+      setError('Please choose a custom username (at least 3 characters)');
+      return;
+    }
+    if (!verifiedEmail && (!identifier.trim() || !/@/.test(identifier))) {
+      setError('Please enter a valid email address');
+      return;
+    }
+    if (!verifiedPhone) {
+      setError('Please verify your mobile number with OTP first');
+      return;
+    }
+
+    try {
+      setIsPending(true);
+      const res = await fetch(`${url}/auth/complete-profile`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: completingUserId,
+          name: name.trim(),
+          username: username.trim().toLowerCase(),
+          email: (verifiedEmail || identifier).trim().toLowerCase(),
+          phone: verifiedPhone,
+          phoneToken: phoneToken || undefined,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || 'Failed to complete profile');
+      }
+      showAlert('Profile Completed 🎉', 'Your account is verified and ready!');
+      router.replace('/');
+    } catch (e: any) {
+      setError(e?.message || 'Could not complete profile');
+    } finally {
+      setIsPending(false);
+    }
+  }, [name, username, verifiedEmail, identifier, verifiedPhone, completingUserId, phoneToken, router, showAlert]);
 
   const onEmailSignIn = useCallback(async () => {
     console.log('[Login] Email sign in');
@@ -614,12 +788,22 @@ export default function LoginScreen() {
               });
               const userInfo = await userInfoResponse.json();
 
-              await auth.signInWithOAuth('google', {
+              const oauthRes: any = await auth.signInWithOAuth('google', {
                 providerId: userInfo.id,
                 email: userInfo.email,
                 name: userInfo.name,
                 avatar: userInfo.picture,
               });
+
+              const loggedUser = oauthRes?.user || {
+                id: oauthRes?.id,
+                email: userInfo.email,
+                name: userInfo.name,
+                oauthProvider: 'google',
+              };
+              if (!handlePostAuthRedirect(loggedUser, 'google')) {
+                return;
+              }
 
               router.replace('/');
             }
@@ -653,12 +837,22 @@ export default function LoginScreen() {
         await signInWithCredential(authInstance, googleCredential);
 
         // 2. Continue to authenticate with your custom backend
-        await auth.signInWithOAuth('google', {
+        const oauthRes: any = await auth.signInWithOAuth('google', {
           providerId: user.id,
           email: user.email,
           name: user.name || undefined,
           avatar: user.photo || undefined,
         });
+
+        const loggedUser = oauthRes?.user || {
+          id: oauthRes?.id,
+          email: user.email,
+          name: user.name || undefined,
+          oauthProvider: 'google',
+        };
+        if (!handlePostAuthRedirect(loggedUser, 'google')) {
+          return;
+        }
 
         router.replace('/');
       }
@@ -909,6 +1103,8 @@ export default function LoginScreen() {
                           setSignupOtp('');
                           setVerifiedPhone('');
                           setPhoneToken('');
+                          setVerifiedEmail('');
+                          setCompletingUserId('');
                           setError(null);
                         }}
                         testID="back-to-signin"
@@ -928,6 +1124,13 @@ export default function LoginScreen() {
                         <View style={styles.verifiedPhoneBadge}>
                           <CheckCircle2 size={18} color="#059669" />
                           <Text style={styles.verifiedPhoneText}>Verified Mobile: {verifiedPhone}</Text>
+                        </View>
+                      )}
+
+                      {!!verifiedEmail && (
+                        <View style={styles.verifiedPhoneBadge}>
+                          <CheckCircle2 size={18} color="#059669" />
+                          <Text style={styles.verifiedPhoneText}>Verified Email: {verifiedEmail}</Text>
                         </View>
                       )}
 
@@ -962,45 +1165,121 @@ export default function LoginScreen() {
                         />
                       </View>
 
-                      <Text style={[styles.label, styles.labelSpaced]}>Email</Text>
-                      <View style={styles.inputRow}>
-                        <View style={styles.inputIcon}>
-                          <Mail size={18} color={Colors.light.textSecondary} />
-                        </View>
-                        <TextInput
-                          testID="email-input"
-                          placeholder="you@example.com"
-                          placeholderTextColor={Colors.light.textTertiary}
-                          style={styles.input}
-                          keyboardType="email-address"
-                          autoCapitalize="none"
-                          value={identifier}
-                          onChangeText={setIdentifier}
-                        />
-                      </View>
+                      {!verifiedEmail && (
+                        <>
+                          <Text style={[styles.label, styles.labelSpaced]}>Email</Text>
+                          <View style={styles.inputRow}>
+                            <View style={styles.inputIcon}>
+                              <Mail size={18} color={Colors.light.textSecondary} />
+                            </View>
+                            <TextInput
+                              testID="email-input"
+                              placeholder="you@example.com"
+                              placeholderTextColor={Colors.light.textTertiary}
+                              style={styles.input}
+                              keyboardType="email-address"
+                              autoCapitalize="none"
+                              value={identifier}
+                              onChangeText={setIdentifier}
+                            />
+                          </View>
+                        </>
+                      )}
 
-                      <Text style={[styles.label, styles.labelSpaced]}>Password</Text>
-                      <View style={styles.inputRow}>
-                        <View style={styles.inputIcon}>
-                          <Lock size={18} color={Colors.light.textSecondary} />
+                      {!verifiedPhone && (
+                        <View style={{ marginTop: 12 }}>
+                          <Text style={styles.label}>Mobile Number (OTP Verification Required)</Text>
+                          {signupPhoneStep === 'enter' ? (
+                            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                              <View style={[styles.inputRow, { flex: 1 }]}>
+                                <View style={styles.inputIcon}>
+                                  <Phone size={18} color={Colors.light.textSecondary} />
+                                </View>
+                                <TextInput
+                                  placeholder="10-digit mobile number"
+                                  placeholderTextColor={Colors.light.textTertiary}
+                                  style={styles.input}
+                                  keyboardType="phone-pad"
+                                  value={signupPhone}
+                                  onChangeText={setSignupPhone}
+                                />
+                              </View>
+                              <TouchableOpacity
+                                style={{
+                                  backgroundColor: Colors.light.primary,
+                                  paddingHorizontal: 14,
+                                  paddingVertical: 14,
+                                  borderRadius: 12,
+                                }}
+                                onPress={onSendSignupPhoneOtp}
+                                disabled={signupPhoneLoading}
+                              >
+                                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>
+                                  {signupPhoneLoading ? '...' : 'Send OTP'}
+                                </Text>
+                              </TouchableOpacity>
+                            </View>
+                          ) : (
+                            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                              <View style={[styles.inputRow, { flex: 1 }]}>
+                                <View style={styles.inputIcon}>
+                                  <KeyRound size={18} color={Colors.light.textSecondary} />
+                                </View>
+                                <TextInput
+                                  placeholder="Enter 6-digit OTP"
+                                  placeholderTextColor={Colors.light.textTertiary}
+                                  style={styles.input}
+                                  keyboardType="number-pad"
+                                  maxLength={6}
+                                  value={signupPhoneOtp}
+                                  onChangeText={setSignupPhoneOtp}
+                                />
+                              </View>
+                              <TouchableOpacity
+                                style={{
+                                  backgroundColor: '#059669',
+                                  paddingHorizontal: 14,
+                                  paddingVertical: 14,
+                                  borderRadius: 12,
+                                }}
+                                onPress={onVerifySignupPhoneOtp}
+                                disabled={signupPhoneLoading}
+                              >
+                                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>
+                                  {signupPhoneLoading ? '...' : 'Verify'}
+                                </Text>
+                              </TouchableOpacity>
+                            </View>
+                          )}
                         </View>
-                        <TextInput
-                          testID="password-input"
-                          placeholder="At least 8 characters"
-                          placeholderTextColor={Colors.light.textTertiary}
-                          style={styles.input}
-                          secureTextEntry
-                          value={password}
-                          onChangeText={setPassword}
-                        />
-                      </View>
+                      )}
+
+                      {!completingUserId && (
+                        <>
+                          <Text style={[styles.label, styles.labelSpaced]}>Password</Text>
+                          <View style={styles.inputRow}>
+                            <View style={styles.inputIcon}>
+                              <Lock size={18} color={Colors.light.textSecondary} />
+                            </View>
+                            <TextInput
+                              testID="password-input"
+                              placeholder="At least 8 characters"
+                              placeholderTextColor={Colors.light.textTertiary}
+                              style={styles.input}
+                              secureTextEntry
+                              value={password}
+                              onChangeText={setPassword}
+                            />
+                          </View>
+                        </>
+                      )}
 
                       {!!error && <Text style={styles.errorText}>{error}</Text>}
 
                       <TouchableOpacity
                         testID="signup-btn"
                         style={[styles.primaryBtn, isPending && styles.primaryBtnDisabled]}
-                        onPress={onEmailSignUp}
+                        onPress={completingUserId ? onCompleteProfileSubmit : onEmailSignUp}
                         disabled={isPending}
                         activeOpacity={0.8}
                       >
@@ -1013,7 +1292,9 @@ export default function LoginScreen() {
                           {isPending ? (
                             <ActivityIndicator color="#fff" />
                           ) : (
-                            <Text style={styles.primaryBtnText}>Continue to Verification</Text>
+                            <Text style={styles.primaryBtnText}>
+                              {completingUserId ? 'Complete Profile & Continue' : 'Continue to Verification'}
+                            </Text>
                           )}
                         </LinearGradient>
                       </TouchableOpacity>

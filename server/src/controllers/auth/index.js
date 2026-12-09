@@ -415,8 +415,10 @@ router.post('/oauth', async (req, res) => {
       }
     }
 
+    let isNewUser = false;
     // 3. If still no user exists, create a new user record
     if (!user) {
+      isNewUser = true;
       const displayName = name || (email ? email.split('@')[0] : 'User');
       let baseName = displayName.toLowerCase().replace(/[^a-z0-9]/g, '');
       if (!baseName || baseName.length < 3) baseName = 'user';
@@ -434,16 +436,90 @@ router.post('/oauth', async (req, res) => {
         avatarUrl: avatar,
         oauthProvider: provider,
         oauthProviderId: providerId,
+        verifications: email
+          ? { email: { status: 'verified', verifiedAt: new Date() } }
+          : undefined,
       });
+    } else if (email && user.verifications?.email?.status !== 'verified') {
+      user.verifications = user.verifications || {};
+      user.verifications.email = { status: 'verified', verifiedAt: new Date() };
+      await user.save();
     }
 
     user = await verifyAndNormalizeBanStatus(user);
     user = await User.findById(user._id).populate('skillsOffered');
     const token = generateToken(user._id);
-    res.json({ token, user });
+    res.json({ token, user, isNewUser });
   } catch (err) {
     console.error('[OAUTH ERROR]', err);
     res.status(500).json({ message: 'OAuth login failed' });
+  }
+});
+
+// ─────────────────────────────────────────────
+// COMPLETE PROFILE (after Google / Mobile OTP)
+// ─────────────────────────────────────────────
+router.post('/complete-profile', async (req, res) => {
+  try {
+    const { userId, name, username, email, phone, phoneToken } = req.body || {};
+    if (!userId) {
+      return res.status(400).json({ message: 'userId is required' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    if (username && String(username).trim()) {
+      const cleanUsername = String(username).trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '');
+      if (cleanUsername.length < 3) {
+        return res.status(400).json({ message: 'Username must be at least 3 characters' });
+      }
+      const taken = await User.findOne({ username: cleanUsername, _id: { $ne: user._id } }).lean();
+      if (taken) {
+        return res.status(409).json({ message: 'This username is already taken' });
+      }
+      user.username = cleanUsername;
+    }
+
+    if (name && String(name).trim()) {
+      user.name = String(name).trim();
+    }
+
+    if (email && String(email).trim()) {
+      const cleanEmail = String(email).trim().toLowerCase();
+      const emailTaken = await User.findOne({ email: cleanEmail, _id: { $ne: user._id } }).lean();
+      if (emailTaken) {
+        return res.status(409).json({ message: 'This email is already registered to another account' });
+      }
+      user.email = cleanEmail;
+      user.verifications = user.verifications || {};
+      user.verifications.email = { status: 'verified', verifiedAt: new Date() };
+    }
+
+    if (phone && String(phone).trim()) {
+      let verifiedPhoneValue = String(phone).trim();
+      if (phoneToken) {
+        try {
+          const decoded = jwt.verify(phoneToken, process.env.JWT_SECRET || 'leteski-secret-key');
+          if (decoded?.phone) verifiedPhoneValue = decoded.phone;
+        } catch {
+          return res.status(400).json({ message: 'Invalid or expired phone verification token' });
+        }
+      }
+      user.phone = verifiedPhoneValue;
+      user.verifications = user.verifications || {};
+      user.verifications.phone = { status: 'verified', verifiedAt: new Date() };
+    }
+
+    await user.save();
+    const populated = await User.findById(user._id).populate('skillsOffered');
+    const token = generateToken(populated._id);
+    return res.json({ success: true, user: populated, token });
+  } catch (err) {
+    console.error('[COMPLETE PROFILE ERROR]', err);
+    return res.status(500).json({ message: err?.message || 'Failed to complete profile' });
   }
 });
 
