@@ -25,6 +25,18 @@ const APP_LOGO = Platform.OS === 'web'
   ? { uri: '/logo-web.webp' }
   : require('../assets/images/icon.png');
 
+const WebH1 = ({ style, children, ...props }: any) => (
+  <Text accessibilityRole="header" {...(Platform.OS === 'web' ? { 'aria-level': 1 } : {})} style={style} {...props}>
+    {children}
+  </Text>
+);
+
+const WebH2 = ({ style, children, ...props }: any) => (
+  <Text accessibilityRole="header" {...(Platform.OS === 'web' ? { 'aria-level': 2 } : {})} style={style} {...props}>
+    {children}
+  </Text>
+);
+
 export default function LoginScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ flow?: string; mode?: string }>();
@@ -765,7 +777,7 @@ export default function LoginScreen() {
               <Sparkles size={24} color="#FFFFFF" style={styles.sparkle1} />
               <Sparkles size={16} color="rgba(255,255,255,0.6)" style={styles.sparkle2} />
             </View>
-            <Text style={styles.title}>Leteski</Text>
+            <WebH1 style={styles.title}>Leteski</WebH1>
             <Text style={styles.subtitle}>Learn, teach, and grow together</Text>
           </LinearGradient>
 
@@ -905,7 +917,7 @@ export default function LoginScreen() {
                         <Text style={styles.backText}>Back to sign in</Text>
                       </TouchableOpacity>
 
-                      <Text style={styles.forgotTitle}>Create Account</Text>
+                      <WebH2 style={styles.forgotTitle}>Create Account</WebH2>
                       <Text style={styles.forgotSubtitle}>
                         {verifiedPhone
                           ? 'Complete your profile to finish creating your account'

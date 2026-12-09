@@ -81,12 +81,23 @@ export default function PrivacyScreen() {
   return (
     <View style={styles.container}>
       <Head>
-        <title>Privacy Policy – Leteski</title>
+        <title>Privacy Policy | Leteski – Data Protection &amp; Privacy</title>
         <meta
           name="description"
-          content="Learn how Leteski collects, uses, and protects your personal information. Read our Privacy Policy to understand your data rights and privacy practices."
+          content="Read Leteski's Privacy Policy to understand how we collect, use, protect, and manage your personal information and data."
         />
         <link rel="canonical" href="https://leteski.com/privacy" />
+        <meta property="og:title" content="Privacy Policy | Leteski – Data Protection &amp; Privacy" />
+        <meta
+          property="og:description"
+          content="Read Leteski's Privacy Policy to understand how we collect, use, protect, and manage your personal information and data."
+        />
+        <meta property="og:url" content="https://leteski.com/privacy" />
+        <meta name="twitter:title" content="Privacy Policy | Leteski – Data Protection &amp; Privacy" />
+        <meta
+          name="twitter:description"
+          content="Read Leteski's Privacy Policy to understand how we collect, use, protect, and manage your personal information and data."
+        />
       </Head>
       <Stack.Screen options={{ title: 'Privacy Policy' }} />
       <ScrollView

@@ -62,12 +62,23 @@ export default function ContactScreen() {
   return (
     <View style={styles.container}>
       <Head>
-        <title>Contact Leteski – Get in Touch</title>
+        <title>Contact Us | Leteski – Get in Touch With Our Team</title>
         <meta
           name="description"
-          content="Have questions or need assistance? Contact Leteski for support, inquiries, and help with our peer-to-peer skill exchange and learning platform."
+          content="Contact Leteski for support, questions, or feedback. Send us a message and our team will get back to you within 24 hours."
         />
         <link rel="canonical" href="https://leteski.com/contact" />
+        <meta property="og:title" content="Contact Us | Leteski – Get in Touch With Our Team" />
+        <meta
+          property="og:description"
+          content="Contact Leteski for support, questions, or feedback. Send us a message and our team will get back to you within 24 hours."
+        />
+        <meta property="og:url" content="https://leteski.com/contact" />
+        <meta name="twitter:title" content="Contact Us | Leteski – Get in Touch With Our Team" />
+        <meta
+          name="twitter:description"
+          content="Contact Leteski for support, questions, or feedback. Send us a message and our team will get back to you within 24 hours."
+        />
       </Head>
       <Stack.Screen options={{ title: 'Contact Us' }} />
       <KeyboardAvoidingView

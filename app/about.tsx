@@ -100,12 +100,23 @@ export default function AboutScreen() {
   return (
     <View style={styles.container}>
       <Head>
-        <title>About Leteski – Learn, Teach &amp; Exchange Skills</title>
+        <title>About Us | Leteski – Learn, Teach &amp; Exchange Skills</title>
         <meta
           name="description"
-          content="Discover Leteski, a peer-to-peer skill exchange platform where you can share your knowledge, learn new skills, and connect with people through learning and skill exchange."
+          content="Discover Leteski's mission to make learning accessible through skill exchange. Connect with people, share your knowledge, teach and learn new skills."
         />
         <link rel="canonical" href="https://leteski.com/about" />
+        <meta property="og:title" content="About Us | Leteski – Learn, Teach &amp; Exchange Skills" />
+        <meta
+          property="og:description"
+          content="Discover Leteski's mission to make learning accessible through skill exchange. Connect with people, share your knowledge, teach and learn new skills."
+        />
+        <meta property="og:url" content="https://leteski.com/about" />
+        <meta name="twitter:title" content="About Us | Leteski – Learn, Teach &amp; Exchange Skills" />
+        <meta
+          name="twitter:description"
+          content="Discover Leteski's mission to make learning accessible through skill exchange. Connect with people, share your knowledge, teach and learn new skills."
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(ABOUT_SCHEMA) }}
