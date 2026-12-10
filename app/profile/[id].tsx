@@ -340,7 +340,7 @@ export default function UserProfileScreen() {
     setReportModalVisible(false);
     showAlert(
       'Report Submitted',
-      'Thank you for helping keep leteski safe. Our team will review this report within 24 hours.',
+      'Thank you for helping keep Leteski safe. Our team will review this report within 24 hours.',
     );
   }, [user, currentUser, selectedReason, reportDescription, submitReport, showAlert]);
 

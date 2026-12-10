@@ -320,12 +320,12 @@ export default function ProfileScreen() {
       );
       return;
     }
-    const message = `Check out ${currentUser?.name || 'my'}'s profile on leteski!`;
+    const message = `Check out ${currentUser?.name || 'my'}'s profile on Leteski!`;
     const shareUrl = `https://leteski.com/profile/${currentUser?.id || ''}`;
     try {
       if (Platform.OS === 'web') {
         if (typeof navigator !== 'undefined' && navigator.share) {
-          await navigator.share({ title: 'leteski Profile', text: message, url: shareUrl });
+          await navigator.share({ title: 'Leteski Profile', text: message, url: shareUrl });
         } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
           await navigator.clipboard.writeText(`${message} ${shareUrl}`);
           showAlert('Copied', 'Profile link copied to clipboard');
@@ -333,7 +333,7 @@ export default function ProfileScreen() {
       } else {
         await Share.share({
           message: `${message} ${shareUrl}`,
-          title: 'leteski Profile',
+          title: 'Leteski Profile',
         });
       }
     } catch (error) {
@@ -1237,7 +1237,7 @@ export default function ProfileScreen() {
 
           <View style={[styles.companyFooter, isSmallScreen && styles.companyFooterMobile]}>
             <Text style={[styles.companyName, isSmallScreen && styles.companyNameMobile]}>Gizmoverse Private Limited</Text>
-            <Text style={[styles.companyTagline, isSmallScreen && styles.companyTaglineMobile]}>leteski is a product of Gizmoverse Private Limited</Text>
+            <Text style={[styles.companyTagline, isSmallScreen && styles.companyTaglineMobile]}>Leteski is a product of Gizmoverse Private Limited</Text>
           </View>
 
           <View style={styles.bottomSpacer} />

@@ -1,5 +1,5 @@
 /**
- * leteski AI client — powered by backend AWS Bedrock (Amazon Nova 2 Lite: amazon.nova-2-lite-v1:0)
+ * Leteski AI client — powered by backend AWS Bedrock (Amazon Nova 2 Lite: amazon.nova-2-lite-v1:0)
  * via Converse / ConverseStream APIs authenticated via EC2 IAM Role (no client API keys required).
  */
 import url from '@/constants/backurl';
@@ -104,7 +104,7 @@ export async function generateSkillDescription(
     {
       role: 'system',
       content:
-        'You are a helpful assistant for leteski, a skill-exchange platform. Write concise, compelling skill descriptions for teachers. STRICT REQUIREMENT: The description MUST be under 280 characters in total (around 2 short punchy sentences). Do NOT use markdown, emojis, or headers.',
+        'You are a helpful assistant for Leteski, a skill-exchange platform. Write concise, compelling skill descriptions for teachers. STRICT REQUIREMENT: The description MUST be under 280 characters in total (around 2 short punchy sentences). Do NOT use markdown, emojis, or headers.',
     },
     {
       role: 'user',
@@ -136,7 +136,7 @@ export async function generateClassDescription(
     {
       role: 'system',
       content:
-        'You are a helpful assistant for leteski, a skill-exchange platform. Write compelling, concise class descriptions. Keep it 2-3 sentences (MAX 450 characters), informative and exciting. Do not use markdown, emojis, or headers.',
+        'You are a helpful assistant for Leteski, a skill-exchange platform. Write compelling, concise class descriptions. Keep it 2-3 sentences (MAX 450 characters), informative and exciting. Do not use markdown, emojis, or headers.',
     },
     {
       role: 'user',
@@ -220,7 +220,7 @@ export async function generateMatchInsight(
     {
       role: 'system',
       content:
-        'You are a friendly matchmaker assistant for leteski, a skill-exchange platform. Explain why two people are a great match in 1-2 short sentences. Be warm, specific, and encouraging. Do not use markdown.',
+        'You are a friendly matchmaker assistant for Leteski, a skill-exchange platform. Explain why two people are a great match in 1-2 short sentences. Be warm, specific, and encouraging. Do not use markdown.',
     },
     {
       role: 'user',

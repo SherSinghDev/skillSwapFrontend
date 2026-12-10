@@ -124,7 +124,7 @@ export const [CurrentUserProvider, useCurrentUser] = createContextHook<CurrentUs
         name: activeUser?.name || 'Demo User',
         username: activeUser?.username || 'user_demo',
         avatarUrl: activeUser?.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
-        bio: 'Demo account (read-only mode). Browse and explore leteski!',
+        bio: 'Demo account (read-only mode). Browse and explore Leteski!',
         location: 'New Delhi, India',
         skillsOffered: [],
         skillsWanted: [],

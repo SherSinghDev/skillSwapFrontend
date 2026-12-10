@@ -67,14 +67,14 @@ export default function AIAssistantScreen() {
     {
       id: 'welcome',
       role: 'assistant',
-      content: `Hi ${firstName}! I'm your leteski AI assistant. Ask me about finding skills, teaching tips, how swaps work, or anything else. How can I help you today?`,
+      content: `Hi ${firstName}! I'm your Leteski AI assistant. Ask me about finding skills, teaching tips, how swaps work, or anything else. How can I help you today?`,
     },
   ]);
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const conversationRef = useRef<ChatMessage[]>([
     ...SYSTEM_PROMPT,
-    { role: 'assistant', content: `Hi ${firstName}! I'm your leteski AI assistant.` },
+    { role: 'assistant', content: `Hi ${firstName}! I'm your Leteski AI assistant.` },
   ]);
 
   const scrollToBottom = useCallback(() => {
@@ -164,7 +164,7 @@ export default function AIAssistantScreen() {
               <Bot size={22} color="#FFF" />
             </View>
             <View>
-              <Text style={styles.headerTitle}>leteski AI</Text>
+              <Text style={styles.headerTitle}>Leteski AI</Text>
               <Text style={styles.headerSubtitle}>Your skill guide</Text>
             </View>
           </View>

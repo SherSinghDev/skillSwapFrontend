@@ -24,7 +24,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
         <meta
           name="keywords"
-          content="skill exchange, peer to peer learning, skill swap, teach skills, learn skills, live classes, online tutoring, credit economy, leteski"
+          content="skill exchange, peer to peer learning, skill swap, teach skills, learn skills, live classes, online tutoring, credit economy, Leteski"
         />
         <meta name="author" content="Leteski" />
         <meta name="publisher" content="Gizmoverse Private Limited" />

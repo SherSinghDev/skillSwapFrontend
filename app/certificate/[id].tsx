@@ -102,11 +102,11 @@ export default function CertificateScreen() {
   const handleShare = useCallback(async () => {
     if (!cert) return;
     try {
-      const message = `I earned a certificate on leteski!\n\n${getCertificateLabel(cert.type).title}\nSkill: ${cert.skillTitle}\nCompleted: ${formatDate(cert.completedAt)}\nCertificate: ${cert.certificateNumber}\n\nGet yours at leteski.com`;
+      const message = `I earned a certificate on Leteski!\n\n${getCertificateLabel(cert.type).title}\nSkill: ${cert.skillTitle}\nCompleted: ${formatDate(cert.completedAt)}\nCertificate: ${cert.certificateNumber}\n\nGet yours at leteski.com`;
       
       if (Platform.OS === 'web') {
         if (typeof navigator !== 'undefined' && navigator.share) {
-          await navigator.share({ title: 'leteski Certificate', text: message });
+          await navigator.share({ title: 'Leteski Certificate', text: message });
         } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
           await navigator.clipboard.writeText(message);
           Alert.alert('Copied', 'Certificate details copied to clipboard');
@@ -194,7 +194,7 @@ export default function CertificateScreen() {
               {/* Logo */}
               <View style={styles.certLogoRow}>
                 <View style={styles.certLogoDot} />
-                <Text style={styles.certLogoText}>leteski</Text>
+                <Text style={styles.certLogoText}>Leteski</Text>
                 <View style={styles.certLogoDot} />
               </View>
               <Text style={styles.certSubtitleTop}>Skill Exchange Platform</Text>
@@ -240,7 +240,7 @@ export default function CertificateScreen() {
               <View style={styles.certSignatures}>
                 <View style={styles.certSigBlock}>
                   <View style={styles.certSigLine} />
-                  <Text style={styles.certSigName}>leteski</Text>
+                  <Text style={styles.certSigName}>Leteski</Text>
                   <Text style={styles.certSigTitle}>Platform</Text>
                 </View>
                 <View style={styles.certSeal}>
@@ -262,7 +262,7 @@ export default function CertificateScreen() {
               <View style={styles.certFooter}>
                 <Text style={styles.certNumber}>Certificate No: {cert.certificateNumber}</Text>
                 <Text style={styles.certCompany}>Gizmoverse Private Limited</Text>
-                <Text style={styles.certCompanySub}>leteski is a product of Gizmoverse Private Limited</Text>
+                <Text style={styles.certCompanySub}>Leteski is a product of Gizmoverse Private Limited</Text>
               </View>
             </View>
           </LinearGradient>
@@ -301,7 +301,7 @@ export default function CertificateScreen() {
         <View style={styles.infoNote}>
           <Sparkles size={16} color={Colors.light.accent} />
           <Text style={styles.infoNoteText}>
-            This certificate verifies skill completion on the leteski platform. Download it as an HTML file you can open in any browser and print to PDF.
+            This certificate verifies skill completion on the Leteski platform. Download it as an HTML file you can open in any browser and print to PDF.
           </Text>
         </View>
 

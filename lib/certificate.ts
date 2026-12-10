@@ -1,7 +1,7 @@
 import type { SkillSwapRequest, GroupClass, User, Skill } from '@/types';
 
 // ============================================================
-//  leteski Certificate System
+//  Leteski Certificate System
 // ============================================================
 
 export type CertificateType = 'swap_completion' | 'class_teaching' | 'class_completion';
@@ -87,7 +87,7 @@ export function buildSwapCertificates(
       skillTitle: taughtSkill?.title ?? (swap as any).skillTitle ?? fallbackTitle,
       skillCategory: taughtSkill?.category ?? (swap as any).skillCategory ?? 'General',
       skillLevel: taughtSkill?.level ?? (swap as any).skillLevel ?? 'Intermediate',
-      partnerName: partner?.name ?? (swap as any).partnerName ?? 'leteski Member',
+      partnerName: partner?.name ?? (swap as any).partnerName ?? 'Leteski Member',
       completedAt: swap.updatedAt || swap.createdAt || new Date().toISOString(),
       certificateNumber: generateCertificateNumber(`swap-${swap.id}-${currentUser.id}`),
       role: 'learner' as const,
@@ -123,7 +123,7 @@ export function buildClassCertificates(
         skillTitle: cls.title,
         skillCategory: cls.category,
         skillLevel: cls.level,
-        partnerName: teacher?.name ?? 'leteski Instructor',
+        partnerName: teacher?.name ?? 'Leteski Instructor',
         completedAt: cls.endISO,
         certificateNumber: generateCertificateNumber(`class-learn-${cls.id}-${currentUser.id}`),
         role: 'learner' as const,
@@ -178,7 +178,7 @@ export function generateCertificateHTML(cert: CertificateData, isPdf: boolean = 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="${isPdf ? 'width=1122, height=793, initial-scale=1.0, maximum-scale=1.0, user-scalable=no' : 'width=device-width, initial-scale=1.0'}">
-  <title>leteski Certificate — ${cert.recipientName} — ${cert.skillTitle}</title>
+  <title>Leteski Certificate — ${cert.recipientName} — ${cert.skillTitle}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;0,900;1,600&display=swap" rel="stylesheet">
@@ -603,7 +603,7 @@ export function generateCertificateHTML(cert: CertificateData, isPdf: boolean = 
   <!-- Floating browser actions bar (hidden during print) -->
   <div class="toolbar" style="${isPdf ? 'display: none !important;' : ''}">
     <div class="toolbar-brand">
-      <span>leteski Verified Certificate</span>
+      <span>Leteski Verified Certificate</span>
       <span class="toolbar-badge">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
         Authentic
@@ -628,7 +628,7 @@ export function generateCertificateHTML(cert: CertificateData, isPdf: boolean = 
         <!-- Logo -->
         <div class="logo-row">
           <div class="logo-dot"></div>
-          <div class="logo-text">leteski</div>
+          <div class="logo-text">Leteski</div>
           <div class="logo-dot"></div>
         </div>
         <div class="subtitle-top">Skill Exchange Platform</div>
@@ -679,7 +679,7 @@ export function generateCertificateHTML(cert: CertificateData, isPdf: boolean = 
         <div class="signatures-section">
           <div class="sig-block">
             <div class="sig-line"></div>
-            <div class="sig-name">leteski</div>
+            <div class="sig-name">Leteski</div>
             <div class="sig-title">Platform</div>
           </div>
           <div class="seal">L</div>
@@ -694,7 +694,7 @@ export function generateCertificateHTML(cert: CertificateData, isPdf: boolean = 
         <div class="cert-footer">
           <div class="cert-number">Certificate No: ${cert.certificateNumber}</div>
           <div class="company-name">Gizmoverse Private Limited</div>
-          <div class="company-sub">leteski is a product of Gizmoverse Private Limited • Verified Digital Credential</div>
+          <div class="company-sub">Leteski is a product of Gizmoverse Private Limited • Verified Digital Credential</div>
         </div>
       </div>
     </div>
