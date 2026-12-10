@@ -419,9 +419,12 @@ export default function ProfileScreen() {
         });
       }
 
-      const verifiedCount = [structured.aadhaar, structured.identity]
-        .filter((v: any) => v?.status === 'verified').length;
-      structured.trustScore = verifiedCount * 50;
+      const isTeacherRole = currentUserContext?.activeRole === 'teacher';
+      const factors = isTeacherRole
+        ? [structured.aadhaar, structured.identity, (structured as any).introVideo]
+        : [structured.aadhaar, structured.identity];
+      const verifiedCount = factors.filter((v: any) => v?.status === 'verified').length;
+      structured.trustScore = Math.round((verifiedCount / factors.length) * 100);
 
       setVerifications(structured);
     } catch (error) {
@@ -710,10 +713,13 @@ export default function ProfileScreen() {
               <Text style={[styles.verificationTitle, isSmallScreen && styles.verificationTitleMobile]}>Account Verification</Text>
               <Text style={[styles.verificationSubtitle, isSmallScreen && styles.verificationSubtitleMobile]}>
                 {verifications ?
-                  `${Math.round(([
-                    verifications.aadhaar,
-                    verifications.identity,
-                  ].filter((v) => v?.status === 'verified').length / 2) * 100)}% verified` :
+                  `${Math.round((
+                    (currentUserContext?.activeRole === 'teacher'
+                      ? [verifications.aadhaar, verifications.identity, (verifications as any).introVideo]
+                      : [verifications.aadhaar, verifications.identity]
+                    ).filter((v) => v?.status === 'verified').length /
+                    (currentUserContext?.activeRole === 'teacher' ? 3 : 2)
+                  ) * 100)}% verified` :
                   'Build your trust score'}
               </Text>
             </View>

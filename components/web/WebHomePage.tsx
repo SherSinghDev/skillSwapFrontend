@@ -567,8 +567,8 @@ export default function WebHomePage() {
                 : 'Open to skill exchanges';
             const wantsCategory = s.subCategory || s.subcategory || 'Exchange';
             const level = s.level || 'All Levels';
-            const rating = Number((author as any).rating ?? s.rating ?? 0);
-            const reviewsCount = Number((author as any).reviewsCount ?? (author as any).totalReviews ?? s.reviewsCount ?? author.totalSwaps ?? 0);
+            const rating = Number((author as any).rating ?? (s as any).rating ?? 0);
+            const reviewsCount = Number((author as any).reviewsCount ?? (author as any).totalReviews ?? (s as any).reviewsCount ?? author.totalSwaps ?? 0);
             const tag = s.promoted
               ? 'Featured'
               : author.isVerified

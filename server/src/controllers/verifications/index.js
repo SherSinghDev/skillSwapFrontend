@@ -916,4 +916,104 @@ router.post('/aadhaar/verify-otp', async (req, res) => {
     }
 });
 
+const multer = require('multer');
+const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
+const User = require('../../models/User');
+
+const introVideoUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 50 * 1024 * 1024 },
+});
+
+const s3Client = new S3Client({
+    region: process.env.AWS_REGION || 'ap-south-1',
+});
+
+// Upload Teacher Intro Video to S3
+router.post('/intro-video', introVideoUpload.single('video'), async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ success: false, message: 'Video file is required' });
+        }
+        const userId = req.body.userId;
+        if (!userId) {
+            return res.status(400).json({ success: false, message: 'userId is required' });
+        }
+        const bucket = process.env.AWS_S3_BUCKET || process.env.S3_BUCKET;
+        const region = process.env.AWS_REGION || 'ap-south-1';
+        if (!bucket) {
+            return res.status(500).json({ success: false, message: 'AWS_S3_BUCKET is not configured' });
+        }
+
+        const key = `intro-videos/${userId}-${Date.now()}.mp4`;
+        await s3Client.send(
+            new PutObjectCommand({
+                Bucket: bucket,
+                Key: key,
+                Body: req.file.buffer,
+                ContentType: req.file.mimetype || 'video/mp4',
+            })
+        );
+
+        const videoUrl = `https://${bucket}.s3.${region}.amazonaws.com/${key}`;
+
+        await User.findByIdAndUpdate(userId, {
+            $set: {
+                'verifications.introVideo': {
+                    status: 'pending',
+                    videoUrl,
+                    submittedAt: new Date(),
+                },
+            },
+        });
+
+        return res.json({ success: true, videoUrl, status: 'pending' });
+    } catch (err) {
+        console.error('[Intro Video S3 Upload Error]', err);
+        return res.status(500).json({ success: false, message: err.message || 'S3 upload failed' });
+    }
+});
+
+// Admin: Get all Teacher Intro Videos
+router.get('/intro-videos', async (req, res) => {
+    try {
+        const users = await User.find({ 'verifications.introVideo.videoUrl': { $exists: true } })
+            .select('name email avatarUrl verifications.introVideo')
+            .lean();
+
+        const videos = users.map((u) => ({
+            id: String(u._id),
+            userId: String(u._id),
+            teacherName: u.name || 'Teacher',
+            teacherEmail: u.email || '',
+            teacherAvatar: u.avatarUrl || '',
+            videoUri: u.verifications?.introVideo?.videoUrl || '',
+            status: u.verifications?.introVideo?.status || 'pending',
+            submittedAt: u.verifications?.introVideo?.submittedAt || new Date().toISOString(),
+        }));
+
+        return res.json({ success: true, videos });
+    } catch (err) {
+        console.error('[Get Intro Videos Error]', err);
+        return res.status(500).json({ success: false, message: err.message || 'Failed to fetch intro videos' });
+    }
+});
+
+// Admin: Approve / Reject Teacher Intro Video
+router.patch('/intro-videos/:id', async (req, res) => {
+    try {
+        const { status } = req.body;
+        if (!['verified', 'rejected', 'pending'].includes(status)) {
+            return res.status(400).json({ success: false, message: 'Invalid status' });
+        }
+        await User.findByIdAndUpdate(req.params.id, {
+            $set: { 'verifications.introVideo.status': status },
+        });
+        return res.json({ success: true, status });
+    } catch (err) {
+        console.error('[Update Intro Video Status Error]', err);
+        return res.status(500).json({ success: false, message: err.message || 'Failed to update status' });
+    }
+});
+
 module.exports = router;

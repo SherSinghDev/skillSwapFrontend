@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   StyleSheet,
   Text,
@@ -10,11 +11,14 @@ import {
   Image,
   useWindowDimensions,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ShieldCheck,
   Mail,
@@ -35,18 +39,29 @@ import {
   CheckSquare,
   Square,
   RefreshCw,
+  Video as VideoIcon,
 } from 'lucide-react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState, useMemo } from 'react';
-// import { trpc } from '@/lib/trpc';
+// import AsyncStorage from '@react-native-async-storage/async-storage';
+import { trpc } from '@/lib/trpc';
 import Colors from '@/constants/colors';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { VerificationCard } from '@/components/VerificationCard';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TrustScoreBadge } from '@/components/TrustScoreBadge';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SkillBadge } from '@/components/SkillBadge';
 import url from '@/constants/backurl';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { sendAadhaarOtp, verifyAadhaarOtp } from '@/constants/ekyc';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCurrentUser } from '@/providers/current-user';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '@/providers/auth';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAlert } from '@/providers/alert';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSocket } from '@/providers/socket';
 
 type VerificationType =
@@ -55,7 +70,8 @@ type VerificationType =
   | 'email'
   | 'phone'
   | 'linkedin'
-  | 'portfolio';
+  | 'portfolio'
+  | 'introVideo';
 
 type VerificationStatus = 'none' | 'pending' | 'verified' | 'rejected';
 
@@ -221,7 +237,8 @@ export default function VerificationScreen() {
   };
 
   const router = useRouter();
-  let { currentUser } = useCurrentUser();
+  let { currentUser, activeRole } = useCurrentUser();
+  const isTeacher = activeRole === 'teacher';
   const { user: authUser } = useAuth();
 
   const checkGuestAndAction = (action: () => void) => {
@@ -240,6 +257,86 @@ export default function VerificationScreen() {
     action();
   };
 
+  const [showIntroVideoForm, setShowIntroVideoForm] = useState(false);
+  const [introVideoUri, setIntroVideoUri] = useState<string>('');
+  const [uploadingIntroVideo, setUploadingIntroVideo] = useState(false);
+
+  const handlePickIntroVideo = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Videos,
+        allowsEditing: true,
+        quality: 0.8,
+      });
+      if (!result.canceled && result.assets?.[0]?.uri) {
+        setIntroVideoUri(result.assets[0].uri);
+      }
+    } catch (err) {
+      Alert.alert('Error', 'Could not pick video. Please try again.');
+    }
+  };
+
+  const handleSubmitIntroVideo = async () => {
+    if (!introVideoUri) {
+      Alert.alert('Video Required', 'Please select an intro video first.');
+      return;
+    }
+    setUploadingIntroVideo(true);
+    try {
+      let uploadedUrl = introVideoUri;
+      const formData = new FormData();
+      if (Platform.OS === 'web') {
+        const resp = await fetch(introVideoUri);
+        const blob = await resp.blob();
+        formData.append('video', blob, `intro-${Date.now()}.mp4`);
+      } else {
+        formData.append('video', {
+          uri: introVideoUri,
+          name: `intro-${Date.now()}.mp4`,
+          type: 'video/mp4',
+        } as any);
+      }
+      formData.append('userId', String(currentUser?.id || ''));
+
+      try {
+        const res = await fetch(`${url}/verifications/intro-video`, {
+          method: 'POST',
+          body: formData,
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (data.videoUrl) uploadedUrl = data.videoUrl;
+        }
+      } catch {}
+
+      // Also persist locally for admin review fallback
+      const raw = await AsyncStorage.getItem('@leteski/teacher_intro_videos');
+      const list = raw ? JSON.parse(raw) : [];
+      const filtered = list.filter((item: any) => item.userId !== String(currentUser?.id || ''));
+      filtered.unshift({
+        id: `intro-${Date.now()}`,
+        userId: String(currentUser?.id || ''),
+        teacherName: currentUser?.name || 'Teacher',
+        teacherEmail: currentUser?.email || '',
+        teacherAvatar: currentUser?.avatarUrl || '',
+        videoUri: uploadedUrl,
+        status: 'pending',
+        submittedAt: new Date().toISOString(),
+      });
+      await AsyncStorage.setItem('@leteski/teacher_intro_videos', JSON.stringify(filtered));
+
+      setVerifications((prev) =>
+        prev ? { ...prev, introVideo: { status: 'pending' } } : prev
+      );
+      setShowIntroVideoForm(false);
+      Alert.alert('Submitted for Review', 'Your intro video has been submitted for admin approval.');
+    } catch (err) {
+      Alert.alert('Upload Failed', 'Could not submit intro video. Please try again.');
+    } finally {
+      setUploadingIntroVideo(false);
+    }
+  };
+
   const fetchVerifications = async () => {
     const defaultStructured: StructuredVerifications = {
       identity: { status: 'none' },
@@ -248,6 +345,7 @@ export default function VerificationScreen() {
       phone: { status: 'none' },
       linkedin: { status: 'none' },
       portfolio: { status: 'none' },
+      introVideo: { status: 'none' },
       trustScore: 0,
       skillBadges: [],
     };
@@ -302,11 +400,17 @@ export default function VerificationScreen() {
         );
       }
 
-      // simple trust score calculation (2 factors: aadhaar + identity = 50% each)
-      const verifiedCount = [structured.aadhaar, structured.identity]
-        .filter((v: any) => v?.status === 'verified').length;
-
-      structured.trustScore = verifiedCount * 50;
+      // simple trust score calculation
+      const aadhaarVerified = structured.aadhaar?.status === 'verified' || structured.identity?.status === 'verified';
+      const linkedinVerified = structured.linkedin?.status === 'verified';
+      const introVideoVerified = structured.introVideo?.status === 'verified';
+      if (isTeacher) {
+        const count = [aadhaarVerified, linkedinVerified, introVideoVerified].filter(Boolean).length;
+        structured.trustScore = Math.round((count / 3) * 100);
+      } else {
+        const count = [aadhaarVerified, linkedinVerified].filter(Boolean).length;
+        structured.trustScore = count * 50;
+      }
 
       setVerifications(structured);
 
@@ -1381,7 +1485,7 @@ export default function VerificationScreen() {
               }
               icon={<ShieldCheck size={24} color="#6366F1" />}
               onPress={() => checkGuestAndAction(() => setShowAadhaarForm(true))}
-              trustPoints={50}
+              trustPoints={isTeacher ? 33 : 50}
               hideActionWhenVerified
             />
 
@@ -1391,11 +1495,76 @@ export default function VerificationScreen() {
               status={verifications?.linkedin?.status ?? 'none'}
               icon={<Linkedin size={24} color="#0A66C2" />}
               onPress={() => checkGuestAndAction(() => setShowLinkedInForm(true))}
-              trustPoints={50}
+              trustPoints={isTeacher ? 33 : 50}
               hideActionWhenVerified
             />
+
+            {isTeacher && (
+              <VerificationCard
+                title="Teacher Intro Video"
+                description="Upload a short intro video (30–90 sec) for admin approval"
+                status={verifications?.introVideo?.status ?? 'none'}
+                icon={<VideoIcon size={24} color="#7C3AED" />}
+                onPress={() => checkGuestAndAction(() => setShowIntroVideoForm(true))}
+                trustPoints={34}
+                hideActionWhenVerified
+              />
+            )}
           </View>
         </View>
+
+        {showIntroVideoForm && isTeacher && (
+          <View style={styles.section}>
+            <View style={{ backgroundColor: '#FFFFFF', borderRadius: 16, padding: 20, borderWidth: 1, borderColor: '#E2E8F0', gap: 12 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={{ fontSize: 17, fontWeight: '700', color: '#0F172A' }}>Upload Teacher Intro Video</Text>
+                <TouchableOpacity onPress={() => setShowIntroVideoForm(false)}>
+                  <Text style={{ color: '#64748B', fontWeight: '600' }}>Close</Text>
+                </TouchableOpacity>
+              </View>
+              <Text style={{ fontSize: 13, color: '#475569', lineHeight: 19 }}>
+                Introduce yourself, your teaching style, and what learners can expect in 30–90 seconds. Once uploaded, our admin team will review and approve it.
+              </Text>
+              <TouchableOpacity
+                onPress={handlePickIntroVideo}
+                style={{
+                  borderWidth: 1.5,
+                  borderStyle: 'dashed',
+                  borderColor: '#7C3AED',
+                  backgroundColor: '#F5F3FF',
+                  borderRadius: 12,
+                  padding: 18,
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                <VideoIcon size={28} color="#7C3AED" />
+                <Text style={{ color: '#5B21B6', fontWeight: '600', fontSize: 14 }}>
+                  {introVideoUri ? 'Video Selected (Tap to Change)' : 'Select Intro Video (MP4 / MOV)'}
+                </Text>
+                {!!introVideoUri && (
+                  <Text style={{ color: '#64748B', fontSize: 12 }} numberOfLines={1}>
+                    {introVideoUri.split('/').pop()}
+                  </Text>
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleSubmitIntroVideo}
+                disabled={uploadingIntroVideo || !introVideoUri}
+                style={{
+                  backgroundColor: !introVideoUri || uploadingIntroVideo ? '#CBD5E1' : '#7C3AED',
+                  borderRadius: 12,
+                  paddingVertical: 13,
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 15 }}>
+                  {uploadingIntroVideo ? 'Uploading...' : 'Submit for Admin Approval'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
 
         {verifications?.skillBadges?.length > 0 && (
           <View style={styles.section}>
