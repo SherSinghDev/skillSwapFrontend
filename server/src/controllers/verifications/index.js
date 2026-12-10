@@ -916,8 +916,6 @@ router.post('/aadhaar/verify-otp', async (req, res) => {
     }
 });
 
-const { uploadMulterFileToS3 } = require('../../utils/s3Storage');
-
 const introVideoUpload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: 50 * 1024 * 1024 },
