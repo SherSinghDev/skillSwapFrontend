@@ -911,7 +911,7 @@ export default function VerificationScreen() {
             </Text>
             <View style={styles.aadhaarTrustBadge}>
               <ShieldCheck size={14} color="#EA580C" />
-              <Text style={styles.aadhaarTrustBadgeText}>+30 Trust Score Points</Text>
+              <Text style={styles.aadhaarTrustBadgeText}>+50% Trust Score</Text>
             </View>
           </View>
 
@@ -1381,7 +1381,7 @@ export default function VerificationScreen() {
               }
               icon={<ShieldCheck size={24} color="#6366F1" />}
               onPress={() => checkGuestAndAction(() => setShowAadhaarForm(true))}
-              trustPoints={30}
+              trustPoints={50}
               hideActionWhenVerified
             />
 
@@ -1391,7 +1391,7 @@ export default function VerificationScreen() {
               status={verifications?.linkedin?.status ?? 'none'}
               icon={<Linkedin size={24} color="#0A66C2" />}
               onPress={() => checkGuestAndAction(() => setShowLinkedInForm(true))}
-              trustPoints={20}
+              trustPoints={50}
               hideActionWhenVerified
             />
           </View>
