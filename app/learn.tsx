@@ -192,14 +192,16 @@ export default function LearnScreen() {
             </Text>
 
             <View style={styles.heroBtnRow}>
-              <TouchableOpacity
-                style={styles.heroPrimaryBtn}
-                onPress={handleStartLearning}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.heroPrimaryBtnText}>Explore All Courses</Text>
-                <ArrowRight size={18} color="#FFFFFF" />
-              </TouchableOpacity>
+              <Link href={(isAuthenticated ? '/(tabs)/explore' : '/login') as any} asChild>
+                <TouchableOpacity
+                  style={styles.heroPrimaryBtn}
+                  activeOpacity={0.85}
+                  accessibilityRole="link"
+                >
+                  <Text style={styles.heroPrimaryBtnText}>Explore All Courses</Text>
+                  <ArrowRight size={18} color="#FFFFFF" />
+                </TouchableOpacity>
+              </Link>
               <Link href="/swap" asChild>
                 <TouchableOpacity
                   style={styles.heroSecondaryBtn}

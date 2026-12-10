@@ -151,9 +151,11 @@ export default function BlogsPage() {
             <Text style={styles.announcementText}>
               Welcome to <Text style={styles.boldText}>Leteski.com</Text> — Trade your skills, grow together, 100% peer-to-peer!
             </Text>
-            <TouchableOpacity onPress={handleLoginPress} style={styles.announcementLink}>
-              <Text style={styles.announcementLinkText}>Join Platform →</Text>
-            </TouchableOpacity>
+            <Link href="/login" asChild>
+              <TouchableOpacity style={styles.announcementLink} accessibilityRole="link">
+                <Text style={styles.announcementLinkText}>Join Platform →</Text>
+              </TouchableOpacity>
+            </Link>
           </View>
         </View>
 

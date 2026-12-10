@@ -194,14 +194,16 @@ export default function SwapScreen() {
             </Text>
 
             <View style={styles.heroBtnRow}>
-              <TouchableOpacity
-                style={styles.heroPrimaryBtn}
-                onPress={handleStartSwap}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.heroPrimaryBtnText}>Start a Skill Swap</Text>
-                <ArrowRight size={18} color="#FFFFFF" />
-              </TouchableOpacity>
+              <Link href={(isAuthenticated ? '/(tabs)/swaps' : '/login') as any} asChild>
+                <TouchableOpacity
+                  style={styles.heroPrimaryBtn}
+                  activeOpacity={0.85}
+                  accessibilityRole="link"
+                >
+                  <Text style={styles.heroPrimaryBtnText}>Start a Skill Swap</Text>
+                  <ArrowRight size={18} color="#FFFFFF" />
+                </TouchableOpacity>
+              </Link>
               <Link href="/(tabs)/explore" asChild>
                 <TouchableOpacity
                   style={styles.heroSecondaryBtn}

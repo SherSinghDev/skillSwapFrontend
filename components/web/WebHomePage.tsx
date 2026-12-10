@@ -713,11 +713,13 @@ export default function WebHomePage() {
               <>Welcome to <Text style={styles.boldText}>Leteski</Text> — Trade your skills, grow together, 100% peer-to-peer!</>
             )}
           </Text>
-          <TouchableOpacity onPress={handleLoginPress} style={[styles.announcementLink, isMobile && styles.announcementLinkMobile]}>
-            <Text style={[styles.announcementLinkText, isMobile && styles.announcementLinkTextMobile]}>
-              {isMobile ? 'Join →' : 'Join Platform →'}
-            </Text>
-          </TouchableOpacity>
+          <Link href={(isAuthenticated ? '/(tabs)/home' : '/login') as any} asChild>
+            <TouchableOpacity style={StyleSheet.flatten([styles.announcementLink, isMobile && styles.announcementLinkMobile])} accessibilityRole="link">
+              <Text style={[styles.announcementLinkText, isMobile && styles.announcementLinkTextMobile]}>
+                {isMobile ? 'Join →' : 'Join Platform →'}
+              </Text>
+            </TouchableOpacity>
+          </Link>
         </View>
       </View>
 
@@ -727,11 +729,13 @@ export default function WebHomePage() {
       <header style={headerHtmlStyle}>
         <View style={[styles.headerInner, isMobile && styles.headerInnerMobile]}>
           {/* Logo with homepage link */}
-          <TouchableOpacity
-            style={[styles.logoContainer, isMobile && styles.logoContainerMobile]}
-            onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
-            activeOpacity={0.8}
-          >
+          <Link href="/" asChild>
+            <TouchableOpacity
+              style={StyleSheet.flatten([styles.logoContainer, isMobile && styles.logoContainerMobile])}
+              onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+              activeOpacity={0.8}
+              accessibilityRole="link"
+            >
             <View style={[styles.logoImageWrapper, isMobile && styles.logoImageWrapperMobile]}>
               <Image
                 source={APP_LOGO}
@@ -748,7 +752,8 @@ export default function WebHomePage() {
                 <Text style={styles.logoTagline} className="logo-tagline">SKILL EXCHANGE PLATFORM</Text>
               )}
             </View>
-          </TouchableOpacity>
+            </TouchableOpacity>
+          </Link>
 
           {/* Platform Pages Navigation Links (Teach, Learn, Swap, About Us, Privacy Policy, Contact Us) */}
           {!isMobile && (
@@ -790,31 +795,37 @@ export default function WebHomePage() {
           <View style={[styles.headerAuth, isMobile && styles.headerAuthMobile]}>
             <PlayStoreButton variant="header" compact={isMobile} />
             {isAuthenticated ? (
-              <TouchableOpacity
-                style={[styles.dashboardBtn, isMobile && styles.dashboardBtnMobile]}
-                onPress={handleDashboardPress}
-                activeOpacity={0.85}
-              >
-                <Compass size={isMobile ? 14 : 16} color="#FFFFFF" />
-                <Text style={[styles.dashboardBtnText, isMobile && styles.dashboardBtnTextMobile]}>
-                  {isMobile ? 'Open' : 'Open Platform'}
-                </Text>
-              </TouchableOpacity>
+              <Link href="/(tabs)/home" asChild>
+                <TouchableOpacity
+                  style={StyleSheet.flatten([styles.dashboardBtn, isMobile && styles.dashboardBtnMobile])}
+                  activeOpacity={0.85}
+                  accessibilityRole="link"
+                >
+                  <Compass size={isMobile ? 14 : 16} color="#FFFFFF" />
+                  <Text style={[styles.dashboardBtnText, isMobile && styles.dashboardBtnTextMobile]}>
+                    {isMobile ? 'Open' : 'Open Platform'}
+                  </Text>
+                </TouchableOpacity>
+              </Link>
             ) : (
               <View style={styles.authBtnGroup}>
-                <TouchableOpacity
-                  style={[styles.loginBtn, isMobile && styles.loginBtnMobile]}
-                  onPress={handleLoginPress}
-                  activeOpacity={0.85}
-                >
-                  <LogIn size={isMobile ? 13 : 15} color="#4F46E5" />
-                  <Text style={[styles.loginBtnText, isMobile && styles.loginBtnTextMobile]}>Log In</Text>
-                </TouchableOpacity>
-                {!isMobile && (
-                  <TouchableOpacity style={styles.signupBtn} onPress={handleSignUpPress} activeOpacity={0.85}>
-                    <Text style={styles.signupBtnText}>Get Started</Text>
-                    <ArrowRight size={14} color="#FFFFFF" />
+                <Link href="/login" asChild>
+                  <TouchableOpacity
+                    style={StyleSheet.flatten([styles.loginBtn, isMobile && styles.loginBtnMobile])}
+                    activeOpacity={0.85}
+                    accessibilityRole="link"
+                  >
+                    <LogIn size={isMobile ? 13 : 15} color="#4F46E5" />
+                    <Text style={[styles.loginBtnText, isMobile && styles.loginBtnTextMobile]}>Log In</Text>
                   </TouchableOpacity>
+                </Link>
+                {!isMobile && (
+                  <Link href="/login" asChild>
+                    <TouchableOpacity style={styles.signupBtn} activeOpacity={0.85} accessibilityRole="link">
+                      <Text style={styles.signupBtnText}>Get Started</Text>
+                      <ArrowRight size={14} color="#FFFFFF" />
+                    </TouchableOpacity>
+                  </Link>
                 )}
               </View>
             )}
@@ -975,10 +986,12 @@ export default function WebHomePage() {
 
           {/* Quick Hero Actions */}
           <View style={styles.heroActionGroup}>
-            <TouchableOpacity style={[styles.heroPrimaryBtn, isMobile && styles.heroBtnMobile]} onPress={handleLoginPress} activeOpacity={0.85}>
+            <Link href={(isAuthenticated ? '/(tabs)/home' : '/login') as any} asChild>
+              <TouchableOpacity style={StyleSheet.flatten([styles.heroPrimaryBtn, isMobile && styles.heroBtnMobile])} activeOpacity={0.85} accessibilityRole="link">
               <Text style={styles.heroPrimaryBtnText}>Start Swapping Now</Text>
               <ArrowRight size={18} color="#FFFFFF" />
-            </TouchableOpacity>
+              </TouchableOpacity>
+            </Link>
             <TouchableOpacity style={[styles.heroSecondaryBtn, isMobile && styles.heroBtnMobile]} onPress={scrollToCategories} activeOpacity={0.85}>
               <Compass size={18} color="#4F46E5" />
               <Text style={styles.heroSecondaryBtnText}>Explore Categories</Text>
@@ -1152,12 +1165,12 @@ export default function WebHomePage() {
               {/* Cards Grid (8 cards at a time) */}
               <View style={styles.cardsGrid}>
                 {filteredPosts.slice(0, 8).map((post) => (
-                  <TouchableOpacity
-                    key={post.id}
-                    style={styles.postCard}
-                    onPress={() => handleSwapCardPress(post.id)}
-                    activeOpacity={0.92}
-                  >
+                  <Link key={post.id} href={(isAuthenticated ? `/skill/${post.id}` : '/login') as any} asChild>
+                    <TouchableOpacity
+                      style={styles.postCard}
+                      activeOpacity={0.92}
+                      accessibilityRole="link"
+                    >
                     <View style={styles.postHeader}>
                       <CardAvatar uri={post.avatar} name={post.authorName} style={styles.postAvatar} />
                       <View style={styles.postAuthorInfo}>
@@ -1207,29 +1220,28 @@ export default function WebHomePage() {
                           {post.rating} <Text style={styles.postReviewsText}>({post.reviewsCount})</Text>
                         </Text>
                       </View>
-                      <TouchableOpacity
-                        style={styles.postSwapBtn}
-                        onPress={() => handleSwapCardPress(post.id)}
-                        activeOpacity={0.85}
-                      >
+                      <View style={styles.postSwapBtn}>
                         <Text style={styles.postSwapBtnText}>Request Swap</Text>
                         <ArrowRight size={13} color="#4F46E5" />
-                      </TouchableOpacity>
+                      </View>
                     </View>
-                  </TouchableOpacity>
+                    </TouchableOpacity>
+                  </Link>
                 ))}
               </View>
 
               {/* Explore More Button */}
               <View style={styles.exploreMoreWrapper}>
-                <TouchableOpacity
-                  style={styles.exploreMoreBtn}
-                  onPress={handleExploreMorePress}
-                  activeOpacity={0.85}
-                >
-                  <Text style={styles.exploreMoreBtnText}>Explore More</Text>
-                  <ArrowRight size={16} color="#4F46E5" />
-                </TouchableOpacity>
+                <Link href={(isAuthenticated ? '/(tabs)/home' : '/login') as any} asChild>
+                  <TouchableOpacity
+                    style={styles.exploreMoreBtn}
+                    activeOpacity={0.85}
+                    accessibilityRole="link"
+                  >
+                    <Text style={styles.exploreMoreBtnText}>Explore More</Text>
+                    <ArrowRight size={16} color="#4F46E5" />
+                  </TouchableOpacity>
+                </Link>
               </View>
             </View>
 
@@ -1295,14 +1307,16 @@ export default function WebHomePage() {
                                 </View>
                               ))}
                             </View>
-                            <TouchableOpacity
-                              style={styles.subCategoryAction}
-                              onPress={handleLoginPress}
-                              activeOpacity={0.8}
-                            >
-                              <Text style={styles.subCategoryActionText}>Browse Tutors & Swaps</Text>
-                              <ChevronRight size={15} color="#4F46E5" />
-                            </TouchableOpacity>
+                            <Link href={(isAuthenticated ? '/(tabs)/home' : '/login') as any} asChild>
+                              <TouchableOpacity
+                                style={styles.subCategoryAction}
+                                activeOpacity={0.8}
+                                accessibilityRole="link"
+                              >
+                                <Text style={styles.subCategoryActionText}>Browse Tutors & Swaps</Text>
+                                <ChevronRight size={15} color="#4F46E5" />
+                              </TouchableOpacity>
+                            </Link>
                           </View>
                         </View>
                       ))}
@@ -1368,10 +1382,12 @@ export default function WebHomePage() {
                 </View>
               </View>
 
-              <TouchableOpacity style={styles.ctaBannerBtn} onPress={handleLoginPress} activeOpacity={0.85}>
-                <Text style={styles.ctaBannerBtnText}>Get Started & Post Your First Skill</Text>
-                <ArrowRight size={18} color="#FFFFFF" />
-              </TouchableOpacity>
+              <Link href={(isAuthenticated ? '/(tabs)/home' : '/login') as any} asChild>
+                <TouchableOpacity style={styles.ctaBannerBtn} activeOpacity={0.85} accessibilityRole="link">
+                  <Text style={styles.ctaBannerBtnText}>Get Started & Post Your First Skill</Text>
+                  <ArrowRight size={18} color="#FFFFFF" />
+                </TouchableOpacity>
+              </Link>
 
               <Text style={styles.howItWorksClosingTagline}>Leteski — teach what you know. Learn what you love.</Text>
             </View>
@@ -1571,30 +1587,26 @@ export default function WebHomePage() {
 
                   {/* Social Media Icons (Sheet Item 1: Social Media Icons: FB, Insta, YouTube, LinkedIn) */}
                   <View style={styles.footerSocialRow}>
-                    <TouchableOpacity
-                      style={styles.footerSocialBtn}
-                      onPress={() => Linking.openURL(SOCIAL_LINKS.facebook)}
-                    >
-                      <Facebook size={18} color="#FFFFFF" />
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.footerSocialBtn}
-                      onPress={() => Linking.openURL(SOCIAL_LINKS.instagram)}
-                    >
-                      <Instagram size={18} color="#FFFFFF" />
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.footerSocialBtn}
-                      onPress={() => Linking.openURL(SOCIAL_LINKS.linkedin)}
-                    >
-                      <Linkedin size={18} color="#FFFFFF" />
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.footerSocialBtn}
-                      onPress={() => Linking.openURL(SOCIAL_LINKS.youtube)}
-                    >
-                      <Youtube size={18} color="#FFFFFF" />
-                    </TouchableOpacity>
+                    <Link href={SOCIAL_LINKS.facebook as any} target="_blank" asChild>
+                      <TouchableOpacity style={styles.footerSocialBtn} accessibilityRole="link">
+                        <Facebook size={18} color="#FFFFFF" />
+                      </TouchableOpacity>
+                    </Link>
+                    <Link href={SOCIAL_LINKS.instagram as any} target="_blank" asChild>
+                      <TouchableOpacity style={styles.footerSocialBtn} accessibilityRole="link">
+                        <Instagram size={18} color="#FFFFFF" />
+                      </TouchableOpacity>
+                    </Link>
+                    <Link href={SOCIAL_LINKS.linkedin as any} target="_blank" asChild>
+                      <TouchableOpacity style={styles.footerSocialBtn} accessibilityRole="link">
+                        <Linkedin size={18} color="#FFFFFF" />
+                      </TouchableOpacity>
+                    </Link>
+                    <Link href={SOCIAL_LINKS.youtube as any} target="_blank" asChild>
+                      <TouchableOpacity style={styles.footerSocialBtn} accessibilityRole="link">
+                        <Youtube size={18} color="#FFFFFF" />
+                      </TouchableOpacity>
+                    </Link>
                   </View>
                 </View>
 

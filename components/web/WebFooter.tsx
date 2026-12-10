@@ -64,38 +64,42 @@ export function WebFooter() {
 
           {/* Social Media Icons: FB, Insta, YouTube, LinkedIn */}
           <View style={styles.footerSocialRow}>
-            <TouchableOpacity
-              style={styles.footerSocialBtn}
-              onPress={() => Linking.openURL(SOCIAL_LINKS.facebook)}
-              accessibilityRole="link"
-              accessibilityLabel="Visit Leteski on Facebook"
-            >
-              <Facebook size={18} color="#FFFFFF" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.footerSocialBtn}
-              onPress={() => Linking.openURL(SOCIAL_LINKS.instagram)}
-              accessibilityRole="link"
-              accessibilityLabel="Visit Leteski on Instagram"
-            >
-              <Instagram size={18} color="#FFFFFF" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.footerSocialBtn}
-              onPress={() => Linking.openURL(SOCIAL_LINKS.linkedin)}
-              accessibilityRole="link"
-              accessibilityLabel="Visit Leteski on LinkedIn"
-            >
-              <Linkedin size={18} color="#FFFFFF" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.footerSocialBtn}
-              onPress={() => Linking.openURL(SOCIAL_LINKS.youtube)}
-              accessibilityRole="link"
-              accessibilityLabel="Visit Leteski on YouTube"
-            >
-              <Youtube size={18} color="#FFFFFF" />
-            </TouchableOpacity>
+            <Link href={SOCIAL_LINKS.facebook as any} target="_blank" asChild>
+              <TouchableOpacity
+                style={styles.footerSocialBtn}
+                accessibilityRole="link"
+                accessibilityLabel="Visit Leteski on Facebook"
+              >
+                <Facebook size={18} color="#FFFFFF" />
+              </TouchableOpacity>
+            </Link>
+            <Link href={SOCIAL_LINKS.instagram as any} target="_blank" asChild>
+              <TouchableOpacity
+                style={styles.footerSocialBtn}
+                accessibilityRole="link"
+                accessibilityLabel="Visit Leteski on Instagram"
+              >
+                <Instagram size={18} color="#FFFFFF" />
+              </TouchableOpacity>
+            </Link>
+            <Link href={SOCIAL_LINKS.linkedin as any} target="_blank" asChild>
+              <TouchableOpacity
+                style={styles.footerSocialBtn}
+                accessibilityRole="link"
+                accessibilityLabel="Visit Leteski on LinkedIn"
+              >
+                <Linkedin size={18} color="#FFFFFF" />
+              </TouchableOpacity>
+            </Link>
+            <Link href={SOCIAL_LINKS.youtube as any} target="_blank" asChild>
+              <TouchableOpacity
+                style={styles.footerSocialBtn}
+                accessibilityRole="link"
+                accessibilityLabel="Visit Leteski on YouTube"
+              >
+                <Youtube size={18} color="#FFFFFF" />
+              </TouchableOpacity>
+            </Link>
           </View>
         </View>
 

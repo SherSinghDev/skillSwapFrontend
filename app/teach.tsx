@@ -200,14 +200,16 @@ export default function TeachScreen() {
             </Text>
 
             <View style={styles.heroBtnRow}>
-              <TouchableOpacity
-                style={styles.heroPrimaryBtn}
-                onPress={handleStartTeaching}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.heroPrimaryBtnText}>Start Teaching Today</Text>
-                <ArrowRight size={18} color="#FFFFFF" />
-              </TouchableOpacity>
+              <Link href={(isAuthenticated ? '/add-skill' : '/login') as any} asChild>
+                <TouchableOpacity
+                  style={styles.heroPrimaryBtn}
+                  activeOpacity={0.85}
+                  accessibilityRole="link"
+                >
+                  <Text style={styles.heroPrimaryBtnText}>Start Teaching Today</Text>
+                  <ArrowRight size={18} color="#FFFFFF" />
+                </TouchableOpacity>
+              </Link>
               <Link href="/swap" asChild>
                 <TouchableOpacity
                   style={styles.heroSecondaryBtn}
