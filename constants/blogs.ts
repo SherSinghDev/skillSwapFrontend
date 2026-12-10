@@ -18,6 +18,7 @@ export interface BlogPost {
   id: string;
   slug: string;
   title: string;
+  coverAlt?: string;
   excerpt: string;
   category: 'Skill Exchange' | 'Teaching Tips' | 'Tech & Coding' | 'Career Growth' | 'Languages' | 'Platform Guides';
   categoryColor: string;

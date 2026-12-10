@@ -569,7 +569,7 @@ export default function ProfileScreen() {
             testID="switch-role-button"
           >
             <Text style={{ color: '#FFFFFF', fontSize: isSmallScreen ? 12 : 13, fontWeight: '600' }}>
-              Switch Role ({activeRole === 'teacher' ? 'Teacher' : activeRole === 'learner' ? 'Learner' : 'Skill Exchanger'})
+              Switch Role ({currentUserContext?.activeRole === 'teacher' ? 'Teacher' : currentUserContext?.activeRole === 'learner' ? 'Learner' : 'Skill Exchanger'})
             </Text>
           </TouchableOpacity>
           {verifications && verifications.trustScore > 0 && (
