@@ -552,6 +552,26 @@ export default function ProfileScreen() {
             <MapPin size={isSmallScreen ? 13 : 16} color="rgba(255,255,255,0.9)" />
             <Text style={[styles.location, isSmallScreen && styles.locationMobile]}>{currentUser?.location || 'Location not set'}</Text>
           </View>
+          <TouchableOpacity
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              backgroundColor: 'rgba(255,255,255,0.2)',
+              paddingHorizontal: 12,
+              paddingVertical: 6,
+              borderRadius: 20,
+              marginTop: 8,
+              alignSelf: 'flex-start',
+            }}
+            onPress={() => router.push('/select-role' as any)}
+            activeOpacity={0.8}
+            testID="switch-role-button"
+          >
+            <Text style={{ color: '#FFFFFF', fontSize: isSmallScreen ? 12 : 13, fontWeight: '600' }}>
+              Switch Role ({activeRole === 'teacher' ? 'Teacher' : activeRole === 'learner' ? 'Learner' : 'Skill Exchanger'})
+            </Text>
+          </TouchableOpacity>
           {verifications && verifications.trustScore > 0 && (
             <TouchableOpacity
               style={[styles.trustScoreContainer, isSmallScreen && styles.trustScoreContainerMobile]}

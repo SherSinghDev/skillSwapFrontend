@@ -436,7 +436,7 @@ export const [CurrentUserProvider, useCurrentUser] = createContextHook<CurrentUs
       .catch(() => {});
   }, []);
 
-  const activeRole: OnboardingRole = activeRoleOverride || userRole;
+  const activeRole: OnboardingRole = activeRoleOverride || 'learner';
 
   const setActiveRole = useCallback(async (role: OnboardingRole) => {
     setActiveRoleOverride(role);

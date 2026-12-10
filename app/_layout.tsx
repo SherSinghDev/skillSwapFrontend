@@ -151,6 +151,14 @@ function RootLayoutNav() {
     // CASE 4: USER IS LOGGED IN ON PROTECTED PAGES
     // Check onboarding only for non-public platform features
     // -------------------------------------------------------------
+    // If user is on /login and still needs to complete their Create Account profile
+    // (e.g. after Google Sign-In or Phone OTP, before setting username / verifying phone/email),
+    // keep them on /login so they don't get redirected to /onboarding prematurely.
+    const needsProfileCompletion = !authUser?.username || !authUser?.emailVerified || !authUser?.phoneVerified;
+    if (isLogin && needsProfileCompletion) {
+      return;
+    }
+
     if (!hasCompletedOnboarding) {
       if (!isOnboarding) {
         router.replace('/onboarding' as any);
@@ -162,7 +170,7 @@ function RootLayoutNav() {
     if (isLogin || isOnboarding || isBannedRoute) {
       const isDemo = authUser?.isDemo === true || authUser?.email === 'guest@skillswap.com' || user?.isDemo === true || user?.id === '1';
       if (!isDemo || !isLogin) {
-        router.replace('/select-role' as any);
+        router.replace('/(tabs)/home' as any);
       }
       return;
     }

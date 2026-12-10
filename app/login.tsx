@@ -264,7 +264,7 @@ export default function LoginScreen() {
         return;
       }
 
-      router.replace('/select-role' as any);
+      router.replace('/(tabs)/home' as any);
     } catch (e: any) {
       console.warn('[Login] verify mobile otp error', e?.message || e);
       const errorMsg = e?.message || 'Invalid or expired OTP. Please try again.';
@@ -428,7 +428,7 @@ export default function LoginScreen() {
         throw new Error(data.message || 'Failed to complete profile');
       }
       showAlert('Profile Completed 🎉', 'Your account is verified and ready!');
-      router.replace('/select-role' as any);
+      router.replace('/(tabs)/home' as any);
     } catch (e: any) {
       setError(e?.message || 'Could not complete profile');
     } finally {
@@ -445,7 +445,7 @@ export default function LoginScreen() {
     }
     try {
       await auth.signIn(identifier, password);
-      router.replace('/select-role' as any);
+      router.replace('/(tabs)/home' as any);
     } catch (e: any) {
       console.error('[Login] sign in error', e);
       setError(e.message || 'Invalid email or password');
@@ -528,7 +528,7 @@ export default function LoginScreen() {
         otpCode: cleanOtp,
       });
       showAlert('Welcome 🎉', 'Your account has been created and your email is verified!');
-      router.replace('/select-role' as any);
+      router.replace('/(tabs)/home' as any);
     } catch (e: any) {
       console.error('[Login] verify signup otp error', e);
       setError(e.message || 'Invalid or expired verification code');
@@ -805,7 +805,7 @@ export default function LoginScreen() {
                 return;
               }
 
-              router.replace('/select-role' as any);
+              router.replace('/(tabs)/home' as any);
             }
           },
         });
@@ -854,7 +854,7 @@ export default function LoginScreen() {
           return;
         }
 
-        router.replace('/select-role' as any);
+        router.replace('/(tabs)/home' as any);
       }
     } catch (error: any) {
       console.error('[Login] Google sign-in error', JSON.stringify(error, null, 2));
