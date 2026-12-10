@@ -84,10 +84,10 @@ export default function LoginScreen() {
   const [completingUserId, setCompletingUserId] = useState<string>('');
 
   useEffect(() => {
-    if (mode === 'signup' && isAuthenticated && authUser?.id && !completingUserId) {
-      setCompletingUserId(String(authUser.id));
+    if (mode === 'signup' && auth.isAuthenticated && auth.user?.id && !completingUserId) {
+      setCompletingUserId(String(auth.user.id));
     }
-  }, [mode, isAuthenticated, authUser?.id, completingUserId]);
+  }, [mode, auth.isAuthenticated, auth.user?.id, completingUserId]);
   const [signupPhone, setSignupPhone] = useState<string>('');
   const [signupPhoneOtp, setSignupPhoneOtp] = useState<string>('');
   const [signupPhoneStep, setSignupPhoneStep] = useState<'enter' | 'verify'>('enter');
