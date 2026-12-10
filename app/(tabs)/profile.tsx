@@ -439,9 +439,16 @@ export default function ProfileScreen() {
 
     if (socket) {
       const handleReviewCreated = () => fetchReviews(true);
+      const handleVerificationUpdated = () => fetchVerifications();
       socket.on('review_created', handleReviewCreated);
+      socket.on('verification_approved', handleVerificationUpdated);
+      socket.on('verification_rejected', handleVerificationUpdated);
+      socket.on('verification_updated', handleVerificationUpdated);
       return () => {
         socket.off('review_created', handleReviewCreated);
+        socket.off('verification_approved', handleVerificationUpdated);
+        socket.off('verification_rejected', handleVerificationUpdated);
+        socket.off('verification_updated', handleVerificationUpdated);
       };
     }
   }, [loadUser, fetchReviews, fetchVerifications, socket]);

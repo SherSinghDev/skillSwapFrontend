@@ -941,7 +941,7 @@ router.post('/intro-video', introVideoUpload.single('video'), async (req, res) =
         const baseUrl = `${req.protocol}://${req.get('host')}`;
         const videoUrl = `${baseUrl}${uploaded.url}`;
 
-        await VerificationRequest.findOneAndUpdate(
+        const savedDoc = await VerificationRequest.findOneAndUpdate(
             { userId: new mongoose.Types.ObjectId(userId), type: 'introVideo' },
             {
                 $set: {
@@ -953,6 +953,11 @@ router.post('/intro-video', introVideoUpload.single('video'), async (req, res) =
             },
             { upsert: true, new: true }
         );
+
+        if (broadcastEvent) {
+            broadcastEvent('new_verification_request', savedDoc);
+            broadcastEvent('intro_video_uploaded', savedDoc);
+        }
 
         return res.json({ success: true, videoUrl, status: 'pending' });
     } catch (err) {
@@ -994,9 +999,16 @@ router.patch('/intro-videos/:id', async (req, res) => {
         if (!['verified', 'rejected', 'pending'].includes(status)) {
             return res.status(400).json({ success: false, message: 'Invalid status' });
         }
-        await VerificationRequest.findByIdAndUpdate(req.params.id, {
-            $set: { status, moderatedAt: new Date() },
-        });
+        const updatedDoc = await VerificationRequest.findByIdAndUpdate(
+            req.params.id,
+            { $set: { status, moderatedAt: new Date() } },
+            { new: true }
+        );
+        if (broadcastEvent && updatedDoc) {
+            broadcastEvent('verification_updated', updatedDoc);
+            if (status === 'verified') broadcastEvent('verification_approved', updatedDoc);
+            if (status === 'rejected') broadcastEvent('verification_rejected', updatedDoc);
+        }
         return res.json({ success: true, status });
     } catch (err) {
         console.error('[Update Intro Video Status Error]', err);

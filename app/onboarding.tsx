@@ -76,6 +76,7 @@ import { generateSkillDescription } from '@/lib/ai';
 import { requestCameraPermissionsSafely, requestMediaLibraryPermissionsSafely } from '@/lib/imagePickerPermissions';
 import { formatPrice } from '@/constants/locale';
 import url from '@/constants/backurl';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const ONBOARDING_CATEGORY_ICONS: Record<string, typeof Sparkles> = {
   'Arts & Crafts': Palette,
@@ -157,7 +158,7 @@ export default function OnboardingScreen() {
   const isSmallScreen = windowWidth < 600;
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
   const { updateOnboardingData, completeOnboarding } = useOnboarding();
-  const { applyOnboardingData } = useCurrentUser();
+  const { applyOnboardingData, currentUser } = useCurrentUser();
 
   const [role, setRole] = useState<OnboardingRole | null>(null);
   const [stepIndex, setStepIndex] = useState<number>(0);

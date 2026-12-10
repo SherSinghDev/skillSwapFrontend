@@ -13,6 +13,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, Video, CheckCircle, XCircle, Clock, RefreshCw } from 'lucide-react-native';
 import url from '@/constants/backurl';
+import { useSocket } from '@/providers/socket';
 
 interface TeacherIntroVideoItem {
   id: string;
@@ -27,6 +28,7 @@ interface TeacherIntroVideoItem {
 
 export default function AdminIntroVideosPage() {
   const router = useRouter();
+  const { socket } = useSocket();
   const [items, setItems] = useState<TeacherIntroVideoItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'pending' | 'verified' | 'rejected'>('pending');
@@ -62,6 +64,19 @@ export default function AdminIntroVideosPage() {
   useEffect(() => {
     loadVideos();
   }, [loadVideos]);
+
+  useEffect(() => {
+    if (!socket) return;
+    const onRealtimeUpdate = () => loadVideos();
+    socket.on('new_verification_request', onRealtimeUpdate);
+    socket.on('intro_video_uploaded', onRealtimeUpdate);
+    socket.on('verification_updated', onRealtimeUpdate);
+    return () => {
+      socket.off('new_verification_request', onRealtimeUpdate);
+      socket.off('intro_video_uploaded', onRealtimeUpdate);
+      socket.off('verification_updated', onRealtimeUpdate);
+    };
+  }, [socket, loadVideos]);
 
   const handleUpdateStatus = async (id: string, status: 'verified' | 'rejected') => {
     try {
