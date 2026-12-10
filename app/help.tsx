@@ -305,7 +305,7 @@ export default function HelpScreen() {
 
           <View style={styles.companyInfoCard}>
             <Text style={styles.companyNameText}>Gizmoverse Private Limited</Text>
-            <Text style={styles.companyProductText}>leteski is a product of Gizmoverse Private Limited</Text>
+            <Text style={styles.companyProductText}>Leteski is a product of Gizmoverse Private Limited</Text>
           </View>
 
           <View style={styles.bottomSpacer} />

@@ -59,7 +59,7 @@ export function WebFooter() {
 
           {/* What we do in 25 to 40 Words */}
           <Text style={styles.footerWhatWeDo}>
-            leteski is a skill-exchange platform where people teach what they know and learn what they don't — trading skills with each other and earning real money while they teach.
+            Leteski is a skill-exchange platform where people teach what they know and learn what they don't — trading skills with each other and earning real money while they teach.
           </Text>
 
           {/* Social Media Icons: FB, Insta, YouTube, LinkedIn */}

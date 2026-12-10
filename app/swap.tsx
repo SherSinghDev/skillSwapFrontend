@@ -152,7 +152,7 @@ export default function SwapScreen() {
         />
         <meta
           name="keywords"
-          content="exchange skills, skill exchange, learn together, peer to peer learning, cashless skill exchange, coding exchange, language exchange, leteski"
+          content="exchange skills, skill exchange, learn together, peer to peer learning, cashless skill exchange, coding exchange, language exchange, Leteski"
         />
         <link rel="canonical" href="https://leteski.com/swap" />
         <script

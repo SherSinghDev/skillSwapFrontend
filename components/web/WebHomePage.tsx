@@ -507,7 +507,7 @@ export default function WebHomePage() {
 
         // 130 characters: within ideal 120-160 char range for SEO green check
         setMeta('description', 'Leteski is a peer-to-peer skill exchange platform where people teach what they know, join live classes, and learn what they love.');
-        setMeta('keywords', 'skill exchange, peer to peer learning, skill swap, teach skills, learn skills, live classes, online tutoring, credit economy, leteski');
+        setMeta('keywords', 'skill exchange, peer to peer learning, skill swap, teach skills, learn skills, live classes, online tutoring, credit economy, Leteski');
         setMeta('robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
         setMeta('author', 'Leteski');
         setMeta('publisher', 'Gizmoverse Private Limited');
@@ -967,7 +967,7 @@ export default function WebHomePage() {
         <View style={[styles.heroSection, isMobile && styles.heroSectionMobile]}>
           <View style={styles.heroBadge}>
             <Sparkles size={14} color="#6366F1" />
-            <Text style={styles.heroBadgeText}>Trade Skills, Not Money • leteski</Text>
+            <Text style={styles.heroBadgeText}>Trade Skills, Not Money • Leteski</Text>
           </View>
 
           <WebH1 style={[styles.heroTitle, isMobile && styles.heroTitleMobile]}>
@@ -976,7 +976,7 @@ export default function WebHomePage() {
           </WebH1>
 
           <Text style={[styles.heroSubtitle, isMobile && styles.heroSubtitleMobile]}>
-            leteski is a skill-exchange platform where people teach what they know and learn what they don't — trading skills with each other, joining live group classes, and earning real money while they teach. Powered by a simple credit economy.
+            Leteski is a skill-exchange platform where people teach what they know and learn what they don't — trading skills with each other, joining live group classes, and earning real money while they teach. Powered by a simple credit economy.
           </Text>
 
           {/* Quick Hero Actions */}
@@ -1569,7 +1569,7 @@ export default function WebHomePage() {
 
               {/* What we do in 25 to 40 Words (Sheet Item 1: "What we do in 25 to 40 Words") */}
               <Text style={styles.footerWhatWeDo}>
-                leteski is a skill-exchange platform where people teach what they know and learn what they don't — trading skills with each other and earning real money while they teach.
+                Leteski is a skill-exchange platform where people teach what they know and learn what they don't — trading skills with each other and earning real money while they teach.
               </Text>
 
               {/* Social Media Icons (Sheet Item 1: Social Media Icons: FB, Insta, YouTube, LinkedIn) */}
