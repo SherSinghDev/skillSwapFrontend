@@ -7,7 +7,7 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    if: github.repository == 'gizmoverseprivatelimited-svg/skillswap_app'
+    if: github.repository == 'SherSinghDev/skillSwapFrontend'
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -54,14 +54,18 @@ jobs:
               npm install --legacy-peer-deps
               npx expo export --platform web
 
-              echo "🧹 Syncing build to $FRONTEND_WEB_DIR..."
-              sudo rm -rf "$FRONTEND_WEB_DIR"/*
-              sudo cp -r dist/* "$FRONTEND_WEB_DIR"/
+              if [ ! -f "dist/index.html" ] || [ ! -d "dist/_expo" ]; then
+                echo "❌ Build output incomplete (missing dist/index.html or dist/_expo). Aborting sync."
+                exit 1
+              fi
+
+              echo "🧹 Syncing verified build to $FRONTEND_WEB_DIR..."
+              sudo rsync -av --delete dist/ "$FRONTEND_WEB_DIR"/
               sudo chown -R www-data:www-data "$FRONTEND_WEB_DIR"
               sudo chmod -R 755 "$FRONTEND_WEB_DIR"
 
               if command -v nginx > /dev/null; then
-                sudo systemctl reload nginx || true
+                sudo nginx -t && sudo systemctl reload nginx
               fi
               echo "✅ Frontend updated & deployed successfully"
             else
