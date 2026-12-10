@@ -302,11 +302,11 @@ export default function VerificationScreen() {
         );
       }
 
-      // simple trust score calculation
-      const verifiedCount = Object.values(structured)
+      // simple trust score calculation (2 factors: aadhaar + identity = 50% each)
+      const verifiedCount = [structured.aadhaar, structured.identity]
         .filter((v: any) => v?.status === 'verified').length;
 
-      structured.trustScore = verifiedCount * 20;
+      structured.trustScore = verifiedCount * 50;
 
       setVerifications(structured);
 
