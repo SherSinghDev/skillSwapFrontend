@@ -581,14 +581,16 @@ export default function TeachScreen() {
           <Text style={styles.ctaBannerSubtitle}>
             Join thousands of verified teachers on Leteski. Create your first listing in under 2 minutes.
           </Text>
-          <TouchableOpacity
-            style={styles.ctaBannerBtn}
-            onPress={handleStartTeaching}
-            activeOpacity={0.9}
-          >
-            <Text style={styles.ctaBannerBtnText}>Get Started as a Teacher</Text>
-            <ArrowRight size={18} color="#4F46E5" />
-          </TouchableOpacity>
+          <Link href={(isAuthenticated ? '/add-skill' : '/login') as any} asChild>
+            <TouchableOpacity
+              style={styles.ctaBannerBtn}
+              activeOpacity={0.9}
+              accessibilityRole="link"
+            >
+              <Text style={styles.ctaBannerBtnText}>Get Started as a Teacher</Text>
+              <ArrowRight size={18} color="#4F46E5" />
+            </TouchableOpacity>
+          </Link>
         </View>
 
         {/* FOOTER */}

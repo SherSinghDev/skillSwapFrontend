@@ -363,10 +363,12 @@ export default function BlogsPage() {
                   Join thousands of learners, teachers, and professionals exchanging knowledge through 1-on-1 swaps and live group classes.
                 </Text>
               </View>
-              <TouchableOpacity style={styles.ctaBannerBtn} onPress={handleLoginPress} activeOpacity={0.88}>
-                <Text style={styles.ctaBannerBtnText}>Get Started Now</Text>
-                <ArrowRight size={16} color="#FFFFFF" />
-              </TouchableOpacity>
+              <Link href="/login" asChild>
+                <TouchableOpacity style={styles.ctaBannerBtn} activeOpacity={0.88} accessibilityRole="link">
+                  <Text style={styles.ctaBannerBtnText}>Get Started Now</Text>
+                  <ArrowRight size={16} color="#FFFFFF" />
+                </TouchableOpacity>
+              </Link>
             </View>
           </View>
 

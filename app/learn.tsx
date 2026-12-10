@@ -626,14 +626,16 @@ export default function LearnScreen() {
           <Text style={styles.ctaBannerSubtitle}>
             Join thousands of curious learners on Leteski today. Find your ideal tutor or skill exchange partner in minutes.
           </Text>
-          <TouchableOpacity
-            style={styles.ctaBannerBtn}
-            onPress={handleStartLearning}
-            activeOpacity={0.9}
-          >
-            <Text style={[styles.ctaBannerBtnText, { color: '#059669' }]}>Browse Learning Topics</Text>
-            <ArrowRight size={18} color="#059669" />
-          </TouchableOpacity>
+          <Link href={(isAuthenticated ? '/(tabs)/explore' : '/login') as any} asChild>
+            <TouchableOpacity
+              style={styles.ctaBannerBtn}
+              activeOpacity={0.9}
+              accessibilityRole="link"
+            >
+              <Text style={[styles.ctaBannerBtnText, { color: '#059669' }]}>Browse Learning Topics</Text>
+              <ArrowRight size={18} color="#059669" />
+            </TouchableOpacity>
+          </Link>
         </View>
 
         {/* FOOTER */}

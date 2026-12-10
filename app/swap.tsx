@@ -685,14 +685,16 @@ export default function SwapScreen() {
           <Text style={styles.ctaBannerSubtitle}>
             Join thousands of active learners trading knowledge worldwide. Post your skill offer and start learning today.
           </Text>
-          <TouchableOpacity
-            style={styles.ctaBannerBtn}
-            onPress={handleStartSwap}
-            activeOpacity={0.9}
-          >
-            <Text style={styles.ctaBannerBtnText}>Start Skill Exchange Now</Text>
-            <ArrowRight size={18} color="#6366F1" />
-          </TouchableOpacity>
+          <Link href={(isAuthenticated ? '/(tabs)/swaps' : '/login') as any} asChild>
+            <TouchableOpacity
+              style={styles.ctaBannerBtn}
+              activeOpacity={0.9}
+              accessibilityRole="link"
+            >
+              <Text style={styles.ctaBannerBtnText}>Start Skill Exchange Now</Text>
+              <ArrowRight size={18} color="#6366F1" />
+            </TouchableOpacity>
+          </Link>
         </View>
 
         {/* FOOTER */}
