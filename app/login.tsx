@@ -421,7 +421,7 @@ export default function LoginScreen() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          userId: completingUserId,
+          userId: completingUserId || (auth.user?.id ? String(auth.user.id) : ''),
           name: name.trim(),
           username: username.trim().toLowerCase(),
           email: (verifiedEmail || identifier).trim().toLowerCase(),
@@ -440,7 +440,7 @@ export default function LoginScreen() {
     } finally {
       setIsPending(false);
     }
-  }, [name, username, verifiedEmail, identifier, verifiedPhone, completingUserId, phoneToken, router, showAlert]);
+  }, [name, username, verifiedEmail, identifier, verifiedPhone, completingUserId, auth.user?.id, phoneToken, router, showAlert]);
 
   const onEmailSignIn = useCallback(async () => {
     console.log('[Login] Email sign in');
