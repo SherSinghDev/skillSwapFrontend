@@ -436,7 +436,20 @@ export default function LoginScreen() {
       showAlert('Profile Completed 🎉', 'Your account is verified and ready!');
       router.replace('/(tabs)/home' as any);
     } catch (e: any) {
-      setError(e?.message || 'Could not complete profile');
+      const msg = String(e?.message || '');
+      if (msg.includes('E11000') || msg.includes('dup key')) {
+        if (msg.includes('phone')) {
+          setError('This mobile number is already linked to another account. Please use a different number.');
+        } else if (msg.includes('username')) {
+          setError('This username is already taken. Please choose another one.');
+        } else if (msg.includes('email')) {
+          setError('This email is already linked to another account.');
+        } else {
+          setError('An account with these details already exists.');
+        }
+      } else {
+        setError(msg || 'Could not complete profile');
+      }
     } finally {
       setIsPending(false);
     }
