@@ -154,7 +154,10 @@ function RootLayoutNav() {
     // If user is on /login and still needs to complete their Create Account profile
     // (e.g. after Google Sign-In or Phone OTP, before setting username / verifying phone/email),
     // keep them on /login so they don't get redirected to /onboarding prematurely.
-    const needsProfileCompletion = !authUser?.username || !authUser?.emailVerified || !authUser?.phoneVerified;
+    const needsProfileCompletion =
+      !authUser?.username ||
+      !(authUser?.emailVerified || (authUser as any)?.isEmailVerified) ||
+      !(authUser?.phoneVerified || (authUser as any)?.isPhoneVerified);
     if (isLogin && needsProfileCompletion) {
       return;
     }
