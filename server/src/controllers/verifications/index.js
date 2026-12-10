@@ -916,9 +916,7 @@ router.post('/aadhaar/verify-otp', async (req, res) => {
     }
 });
 
-const multer = require('multer');
 const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
-const User = require('../../models/User');
 
 const introVideoUpload = multer({
     storage: multer.memoryStorage(),
