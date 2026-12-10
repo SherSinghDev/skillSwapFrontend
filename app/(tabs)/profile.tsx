@@ -419,9 +419,9 @@ export default function ProfileScreen() {
         });
       }
 
-      const verifiedCount = Object.values(structured)
-        .filter((v: any) => v && typeof v === 'object' && v.status === 'verified').length;
-      structured.trustScore = verifiedCount * 20;
+      const verifiedCount = [structured.aadhaar, structured.identity]
+        .filter((v: any) => v?.status === 'verified').length;
+      structured.trustScore = verifiedCount * 50;
 
       setVerifications(structured);
     } catch (error) {
@@ -710,13 +710,10 @@ export default function ProfileScreen() {
               <Text style={[styles.verificationTitle, isSmallScreen && styles.verificationTitleMobile]}>Account Verification</Text>
               <Text style={[styles.verificationSubtitle, isSmallScreen && styles.verificationSubtitleMobile]}>
                 {verifications ?
-                  `${[
+                  `${Math.round(([
                     verifications.aadhaar,
                     verifications.identity,
-                    verifications.email,
-                    verifications.phone,
-                    verifications.linkedIn,
-                  ].filter((v) => v?.status === 'verified').length}/5 verifications completed` :
+                  ].filter((v) => v?.status === 'verified').length / 2) * 100)}% verified` :
                   'Build your trust score'}
               </Text>
             </View>
