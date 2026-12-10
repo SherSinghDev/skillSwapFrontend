@@ -29,8 +29,8 @@ import {
   Award,
   Coins,
   BookOpen,
-  Video,
   Search,
+  Video,
 } from 'lucide-react-native';
 import { useAdmin } from '../../providers/admin';
 import { useEarnings } from '@/providers/earnings';
@@ -135,6 +135,14 @@ export default function AdminDashboard() {
       bg: '#E0F2FE',
       route: '/admin/certifications',
       badge: stats.pendingCertifications > 0 ? stats.pendingCertifications : undefined,
+    },
+    {
+      title: 'Teacher Intro Videos',
+      subtitle: 'Review & approve teacher intro video uploads',
+      icon: Video,
+      color: '#7C3AED',
+      bg: '#F5F3FF',
+      route: '/admin/intro-videos',
     },
     {
       title: 'Payout Approvals',
