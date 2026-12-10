@@ -466,7 +466,7 @@ export default function WebHomePage() {
         if (isMounted && stored && stored.length > 0) {
           setHomeBlogs(stored);
         }
-      } catch (e) {}
+      } catch (e) { }
     };
 
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -572,10 +572,10 @@ export default function WebHomePage() {
             const tag = s.promoted
               ? 'Featured'
               : author.isVerified
-              ? 'Verified'
-              : idx % 2 === 0
-              ? 'Trending'
-              : 'Popular';
+                ? 'Verified'
+                : idx % 2 === 0
+                  ? 'Trending'
+                  : 'Popular';
 
             return {
               id: String(s.id || s._id || `skill-${idx}`),
@@ -710,7 +710,7 @@ export default function WebHomePage() {
             {isMobile ? (
               'Trade skills & learn, 100% peer-to-peer!'
             ) : (
-              <>Welcome to <Text style={styles.boldText}>Leteski.com</Text> — Trade your skills, grow together, 100% peer-to-peer!</>
+              <>Welcome to <Text style={styles.boldText}>Leteski</Text> — Trade your skills, grow together, 100% peer-to-peer!</>
             )}
           </Text>
           <TouchableOpacity onPress={handleLoginPress} style={[styles.announcementLink, isMobile && styles.announcementLinkMobile]}>
@@ -1021,647 +1021,647 @@ export default function WebHomePage() {
             {/* WHAT YOU CAN DO ON LETESKI (Full Description & Features) */}
             {/* ------------------------------------------------------------- */}
             <View style={styles.featuresSectionContainer}>
-          <View style={styles.sectionHeaderCenter}>
-            <View style={styles.sectionBadgeIndigo}>
-              <Sparkles size={14} color="#6366F1" />
-              <Text style={styles.sectionBadgeIndigoText}>Peer-to-Peer Learning Marketplace</Text>
-            </View>
-            <WebH2 style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>What You Can Do on Leteski</WebH2>
-            <Text style={styles.sectionSubtitleCenter}>
-              Leteski is a peer-to-peer learning marketplace where everyone is both a teacher and a learner. Instead of paying heavy course fees, you trade: offer a skill you're good at — photography, coding, Spanish, yoga — and learn a skill you want, from a real person, in a live session.{'\n\n'}Create your Leteski account, become a teacher or learner, share your expertise, explore new opportunities, and grow through learning and teaching with Leteski.
-            </Text>
-          </View>
-
-          <View style={styles.featuresGrid}>
-            <View style={styles.featureCard}>
-              <View style={[styles.featureIconBadge, { backgroundColor: '#EEF2FF' }]}>
-                <Users size={22} color="#6366F1" />
+              <View style={styles.sectionHeaderCenter}>
+                <View style={styles.sectionBadgeIndigo}>
+                  <Sparkles size={14} color="#6366F1" />
+                  <Text style={styles.sectionBadgeIndigoText}>Peer-to-Peer Learning Marketplace</Text>
+                </View>
+                <WebH2 style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>What You Can Do on Leteski</WebH2>
+                <Text style={styles.sectionSubtitleCenter}>
+                  Leteski is a peer-to-peer learning marketplace where everyone is both a teacher and a learner. Instead of paying heavy course fees, you trade: offer a skill you're good at — photography, coding, Spanish, yoga — and learn a skill you want, from a real person, in a live session.{'\n\n'}Create your Leteski account, become a teacher or learner, share your expertise, explore new opportunities, and grow through learning and teaching with Leteski.
+                </Text>
               </View>
-              <Text style={styles.featureTitle}>1-on-1 Skill Swaps</Text>
-              <Text style={styles.featureDesc}>
-                Get matched with compatible partners by shared interests, categories, and what you each want to learn. Chat, agree on a time, and jump into an in-app call.
-              </Text>
-            </View>
 
-            <View style={styles.featureCard}>
-              <View style={[styles.featureIconBadge, { backgroundColor: '#FDF2F8' }]}>
-                <Video size={22} color="#EC4899" />
-              </View>
-              <Text style={styles.featureTitle}>Group Classes</Text>
-              <Text style={styles.featureDesc}>
-                Teach or join live classes with multiple students: single sessions, or recurring daily/weekly courses. Class recordings, assignments, and quizzes keep learners engaged.
-              </Text>
-            </View>
-
-            <View style={styles.featureCard}>
-              <View style={[styles.featureIconBadge, { backgroundColor: '#FFFBEB' }]}>
-                <MessageCircle size={22} color="#F59E0B" />
-              </View>
-              <Text style={styles.featureTitle}>Community Wall</Text>
-              <Text style={styles.featureDesc}>
-                Post wins, ask questions, comment, and discover inspiring teachers through the live interactive social feed.
-              </Text>
-            </View>
-
-            <View style={styles.featureCard}>
-              <View style={[styles.featureIconBadge, { backgroundColor: '#ECFDF5' }]}>
-                <BookOpen size={22} color="#10B981" />
-              </View>
-              <Text style={styles.featureTitle}>Resource Library</Text>
-              <Text style={styles.featureDesc}>
-                Share and discover articles, videos, and documents curated by the community, with endorsements and trending tags.
-              </Text>
-            </View>
-
-            <View style={styles.featureCard}>
-              <View style={[styles.featureIconBadge, { backgroundColor: '#F5F3FF' }]}>
-                <Zap size={22} color="#8B5CF6" />
-              </View>
-              <Text style={styles.featureTitle}>Credit Economy (1 Credit = ₹1)</Text>
-              <Text style={styles.featureDesc}>
-                One simple currency: 1 Credit = ₹1. Earn credits by teaching and by completing swaps; spend them to unlock classes and premium sessions.
-              </Text>
-            </View>
-
-            <View style={styles.featureCard}>
-              <View style={[styles.featureIconBadge, { backgroundColor: '#ECFDF5' }]}>
-                <TrendingUp size={22} color="#059669" />
-              </View>
-              <Text style={styles.featureTitle}>Real Earnings</Text>
-              <Text style={styles.featureDesc}>
-                Earn real money as you teach classes and mentor learners, with a transparent earnings dashboard, clear tracking, and fast payout requests.
-              </Text>
-            </View>
-
-            <View style={styles.featureCard}>
-              <View style={[styles.featureIconBadge, { backgroundColor: '#EFF6FF' }]}>
-                <Shield size={22} color="#2563EB" />
-              </View>
-              <Text style={styles.featureTitle}>Trust & Safety</Text>
-              <Text style={styles.featureDesc}>
-                Profile verification, reviews and ratings, five-star rewards, report/block tools, and a full admin moderation console.
-              </Text>
-            </View>
-
-            <View style={styles.featureCard}>
-              <View style={[styles.featureIconBadge, { backgroundColor: '#FEF3C7' }]}>
-                <Sparkles size={22} color="#D97706" />
-              </View>
-              <Text style={styles.featureTitle}>Built for Momentum</Text>
-              <Text style={styles.featureDesc}>
-                Notifications, streaks of matched recommendations, certificates, practice tests, and an AI assistant that helps you find your next swap.
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        {/* ------------------------------------------------------------- */}
-        {/* LATEST POST SECTION (Sheet Item 3: Latest Post Section) */}
-        {/* ------------------------------------------------------------- */}
-        <View style={styles.sectionContainer}>
-          <View style={[styles.sectionHeader, isMobile && styles.sectionHeaderMobile]}>
-            <View style={[styles.sectionHeaderLeft, isMobile && styles.sectionHeaderLeftMobile]}>
-              <View style={styles.sectionBadge}>
-                <Zap size={14} color="#EA580C" />
-                <Text style={styles.sectionBadgeText}>Live Community Feed</Text>
-              </View>
-              <WebH2 style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>Leteski Posts &amp; Skill Exchanges</WebH2>
-              <Text style={[styles.sectionSubtitle, isMobile && styles.sectionSubtitleMobile]}>
-                Explore Leteski Posts &amp; Skill Exchanges to find skills people want to teach, subjects they want to learn, and opportunities to connect with other members. Browse shared posts, discover interesting skills, find potential learning partners, and see how people exchange knowledge through Leteski.
-              </Text>
-            </View>
-
-            {/* Category Filter Pills */}
-            <View style={styles.filterPillGroup}>
-              {['All', 'Tech', 'Design', 'Languages'].map((cat) => (
-                <TouchableOpacity
-                  key={cat}
-                  style={[
-                    styles.filterPill,
-                    selectedCategoryFilter === cat && styles.filterPillActive,
-                  ]}
-                  onPress={() => setSelectedCategoryFilter(cat)}
-                >
-                  <Text
-                    style={[
-                      styles.filterPillText,
-                      selectedCategoryFilter === cat && styles.filterPillTextActive,
-                    ]}
-                  >
-                    {cat}
+              <View style={styles.featuresGrid}>
+                <View style={styles.featureCard}>
+                  <View style={[styles.featureIconBadge, { backgroundColor: '#EEF2FF' }]}>
+                    <Users size={22} color="#6366F1" />
+                  </View>
+                  <Text style={styles.featureTitle}>1-on-1 Skill Swaps</Text>
+                  <Text style={styles.featureDesc}>
+                    Get matched with compatible partners by shared interests, categories, and what you each want to learn. Chat, agree on a time, and jump into an in-app call.
                   </Text>
-                </TouchableOpacity>
-              ))}
+                </View>
+
+                <View style={styles.featureCard}>
+                  <View style={[styles.featureIconBadge, { backgroundColor: '#FDF2F8' }]}>
+                    <Video size={22} color="#EC4899" />
+                  </View>
+                  <Text style={styles.featureTitle}>Group Classes</Text>
+                  <Text style={styles.featureDesc}>
+                    Teach or join live classes with multiple students: single sessions, or recurring daily/weekly courses. Class recordings, assignments, and quizzes keep learners engaged.
+                  </Text>
+                </View>
+
+                <View style={styles.featureCard}>
+                  <View style={[styles.featureIconBadge, { backgroundColor: '#FFFBEB' }]}>
+                    <MessageCircle size={22} color="#F59E0B" />
+                  </View>
+                  <Text style={styles.featureTitle}>Community Wall</Text>
+                  <Text style={styles.featureDesc}>
+                    Post wins, ask questions, comment, and discover inspiring teachers through the live interactive social feed.
+                  </Text>
+                </View>
+
+                <View style={styles.featureCard}>
+                  <View style={[styles.featureIconBadge, { backgroundColor: '#ECFDF5' }]}>
+                    <BookOpen size={22} color="#10B981" />
+                  </View>
+                  <Text style={styles.featureTitle}>Resource Library</Text>
+                  <Text style={styles.featureDesc}>
+                    Share and discover articles, videos, and documents curated by the community, with endorsements and trending tags.
+                  </Text>
+                </View>
+
+                <View style={styles.featureCard}>
+                  <View style={[styles.featureIconBadge, { backgroundColor: '#F5F3FF' }]}>
+                    <Zap size={22} color="#8B5CF6" />
+                  </View>
+                  <Text style={styles.featureTitle}>Credit Economy (1 Credit = ₹1)</Text>
+                  <Text style={styles.featureDesc}>
+                    One simple currency: 1 Credit = ₹1. Earn credits by teaching and by completing swaps; spend them to unlock classes and premium sessions.
+                  </Text>
+                </View>
+
+                <View style={styles.featureCard}>
+                  <View style={[styles.featureIconBadge, { backgroundColor: '#ECFDF5' }]}>
+                    <TrendingUp size={22} color="#059669" />
+                  </View>
+                  <Text style={styles.featureTitle}>Real Earnings</Text>
+                  <Text style={styles.featureDesc}>
+                    Earn real money as you teach classes and mentor learners, with a transparent earnings dashboard, clear tracking, and fast payout requests.
+                  </Text>
+                </View>
+
+                <View style={styles.featureCard}>
+                  <View style={[styles.featureIconBadge, { backgroundColor: '#EFF6FF' }]}>
+                    <Shield size={22} color="#2563EB" />
+                  </View>
+                  <Text style={styles.featureTitle}>Trust & Safety</Text>
+                  <Text style={styles.featureDesc}>
+                    Profile verification, reviews and ratings, five-star rewards, report/block tools, and a full admin moderation console.
+                  </Text>
+                </View>
+
+                <View style={styles.featureCard}>
+                  <View style={[styles.featureIconBadge, { backgroundColor: '#FEF3C7' }]}>
+                    <Sparkles size={22} color="#D97706" />
+                  </View>
+                  <Text style={styles.featureTitle}>Built for Momentum</Text>
+                  <Text style={styles.featureDesc}>
+                    Notifications, streaks of matched recommendations, certificates, practice tests, and an AI assistant that helps you find your next swap.
+                  </Text>
+                </View>
+              </View>
             </View>
-          </View>
 
-          {/* Cards Grid (8 cards at a time) */}
-          <View style={styles.cardsGrid}>
-            {filteredPosts.slice(0, 8).map((post) => (
-              <TouchableOpacity
-                key={post.id}
-                style={styles.postCard}
-                onPress={() => handleSwapCardPress(post.id)}
-                activeOpacity={0.92}
-              >
-                <View style={styles.postHeader}>
-                  <CardAvatar uri={post.avatar} name={post.authorName} style={styles.postAvatar} />
-                  <View style={styles.postAuthorInfo}>
-                    <View style={styles.postAuthorTop}>
-                      <Text style={styles.postAuthorName}>{post.authorName}</Text>
-                      <View style={styles.postTagBadge}>
-                        <Text style={styles.postTagBadgeText}>{post.tag}</Text>
-                      </View>
-                    </View>
-                    <Text style={styles.postAuthorRole}>{post.authorRole}</Text>
+            {/* ------------------------------------------------------------- */}
+            {/* LATEST POST SECTION (Sheet Item 3: Latest Post Section) */}
+            {/* ------------------------------------------------------------- */}
+            <View style={styles.sectionContainer}>
+              <View style={[styles.sectionHeader, isMobile && styles.sectionHeaderMobile]}>
+                <View style={[styles.sectionHeaderLeft, isMobile && styles.sectionHeaderLeftMobile]}>
+                  <View style={styles.sectionBadge}>
+                    <Zap size={14} color="#EA580C" />
+                    <Text style={styles.sectionBadgeText}>Live Community Feed</Text>
                   </View>
-                  <Text style={styles.postTime}>{post.timeAgo}</Text>
+                  <WebH2 style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>Leteski Posts &amp; Skill Exchanges</WebH2>
+                  <Text style={[styles.sectionSubtitle, isMobile && styles.sectionSubtitleMobile]}>
+                    Explore Leteski Posts &amp; Skill Exchanges to find skills people want to teach, subjects they want to learn, and opportunities to connect with other members. Browse shared posts, discover interesting skills, find potential learning partners, and see how people exchange knowledge through Leteski.
+                  </Text>
                 </View>
 
-                {/* Offering Box */}
-                <View style={styles.swapBoxOffering}>
-                  <View style={styles.swapBoxLabelRow}>
-                    <Text style={styles.swapOfferingLabel}>TEACHING / OFFERING</Text>
-                    <Text style={styles.swapBadgeTech}>{post.offeringCategory}</Text>
-                  </View>
-                  <Text style={styles.swapOfferingTitle}>{post.offering}</Text>
-                </View>
-
-                {/* Swap Icon Divider */}
-                <View style={styles.swapDividerRow}>
-                  <View style={styles.swapDividerLine} />
-                  <View style={styles.swapDividerCircle}>
-                    <Zap size={14} color="#6366F1" />
-                  </View>
-                  <View style={styles.swapDividerLine} />
-                </View>
-
-                {/* Wanting Box */}
-                <View style={styles.swapBoxWants}>
-                  <View style={styles.swapBoxLabelRow}>
-                    <Text style={styles.swapWantsLabel}>LOOKING TO LEARN</Text>
-                    <Text style={styles.swapBadgeLang}>{post.wantsCategory}</Text>
-                  </View>
-                  <Text style={styles.swapWantsTitle}>{post.wants}</Text>
-                </View>
-
-                {/* Card Footer */}
-                <View style={styles.postCardFooter}>
-                  <View style={styles.postRatingRow}>
-                    <Star size={14} color="#F59E0B" fill="#F59E0B" />
-                    <Text style={styles.postRatingText}>
-                      {post.rating} <Text style={styles.postReviewsText}>({post.reviewsCount})</Text>
-                    </Text>
-                  </View>
-                  <TouchableOpacity
-                    style={styles.postSwapBtn}
-                    onPress={() => handleSwapCardPress(post.id)}
-                    activeOpacity={0.85}
-                  >
-                    <Text style={styles.postSwapBtnText}>Request Swap</Text>
-                    <ArrowRight size={13} color="#4F46E5" />
-                  </TouchableOpacity>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {/* Explore More Button */}
-          <View style={styles.exploreMoreWrapper}>
-            <TouchableOpacity
-              style={styles.exploreMoreBtn}
-              onPress={handleExploreMorePress}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.exploreMoreBtnText}>Explore More</Text>
-              <ArrowRight size={16} color="#4F46E5" />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* ------------------------------------------------------------- */}
-        {/* 3 MAIN CATEGORIES & SUB-CATEGORIES (Sheet Item 3 & 4) */}
-        {/* ------------------------------------------------------------- */}
-        <View
-          nativeID="core-categories"
-          id="core-categories"
-          onLayout={(e) => {
-            const y = e.nativeEvent.layout.y;
-            if (y > 0) setCategoriesY(y);
-          }}
-          style={styles.sectionContainerDark}
-        >
-          <View style={styles.sectionHeaderCenter}>
-            <View style={styles.sectionBadgePurple}>
-              <Layers size={14} color="#818CF8" />
-              <Text style={styles.sectionBadgePurpleText}>Structured Learning Paths</Text>
-            </View>
-            <WebH2 style={[styles.sectionTitleWhite, isMobile && styles.sectionTitleWhiteMobile]}>Explore 3 Core Categories of Leteski</WebH2>
-            <Text style={styles.sectionSubtitleMuted}>
-              Every category features dedicated sub-specialties with verified peer tutors ready to exchange knowledge.
-            </Text>
-          </View>
-
-          {/* Loop over the 3 Main Categories */}
-          {MAIN_CATEGORIES.map((mainCat, index) => {
-            const IconComp = mainCat.icon;
-            return (
-              <View key={mainCat.id} style={styles.mainCategoryBlock}>
-                <View style={styles.mainCategoryHeader}>
-                  <View style={[styles.mainCategoryIconBadge, { backgroundColor: mainCat.color }]}>
-                    <IconComp size={22} color="#FFFFFF" />
-                  </View>
-                  <View style={styles.mainCategoryTitleGroup}>
-                    <Text style={styles.mainCategoryNumber}>CATEGORY {index + 1}</Text>
-                    <WebH3 style={[styles.mainCategoryTitle, isMobile && styles.mainCategoryTitleMobile]}>{mainCat.title}</WebH3>
-                    <Text style={styles.mainCategoryTagline}>{mainCat.tagline}</Text>
-                  </View>
-                </View>
-
-                {/* Sub-categories grid (1 or 2 sub-categories as per sheet) */}
-                <View style={styles.subCategoryGrid}>
-                  {mainCat.subCategories.map((sub) => (
-                    <View key={sub.id} style={styles.subCategoryCard}>
-                      <Image
-                        source={typeof sub.image === 'string' ? { uri: sub.image } : sub.image}
-                        style={styles.subCategoryImage}
-                        accessibilityLabel={sub.alt}
-                        {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async', alt: sub.alt } : {})}
-                      />
-                      <View style={styles.subCategoryContent}>
-                        <View style={styles.subCategoryTop}>
-                          <Text style={styles.subCategoryTitle}>{sub.title}</Text>
-                          <Text style={styles.subCategoryCount}>{sub.count}</Text>
-                        </View>
-                        <View style={styles.subCategorySkillsWrap}>
-                          {sub.skills.map((skill) => (
-                            <View key={skill} style={styles.subCategorySkillPill}>
-                              <Check size={11} color="#10B981" />
-                              <Text style={styles.subCategorySkillText}>{skill}</Text>
-                            </View>
-                          ))}
-                        </View>
-                        <TouchableOpacity
-                          style={styles.subCategoryAction}
-                          onPress={handleLoginPress}
-                          activeOpacity={0.8}
-                        >
-                          <Text style={styles.subCategoryActionText}>Browse Tutors & Swaps</Text>
-                          <ChevronRight size={15} color="#4F46E5" />
-                        </TouchableOpacity>
-                      </View>
-                    </View>
+                {/* Category Filter Pills */}
+                <View style={styles.filterPillGroup}>
+                  {['All', 'Tech', 'Design', 'Languages'].map((cat) => (
+                    <TouchableOpacity
+                      key={cat}
+                      style={[
+                        styles.filterPill,
+                        selectedCategoryFilter === cat && styles.filterPillActive,
+                      ]}
+                      onPress={() => setSelectedCategoryFilter(cat)}
+                    >
+                      <Text
+                        style={[
+                          styles.filterPillText,
+                          selectedCategoryFilter === cat && styles.filterPillTextActive,
+                        ]}
+                      >
+                        {cat}
+                      </Text>
+                    </TouchableOpacity>
                   ))}
                 </View>
               </View>
-            );
-          })}
-        </View>
 
-        {/* ------------------------------------------------------------- */}
-        {/* HOW IT WORKS SECTION */}
-        {/* ------------------------------------------------------------- */}
-        <View style={styles.howItWorksSection}>
-          <Text style={styles.howItWorksPre}>Simple. Seamless. Collaborative.</Text>
-          <WebH2 style={[styles.howItWorksTitle, isMobile && styles.howItWorksTitleMobile]}>How Leteski Skill Exchange Works in 3 Steps</WebH2>
-          <Text style={[styles.sectionSubtitleCenter, { marginBottom: 28 }]}>
-            Leteski makes skill exchange simple, seamless, and collaborative. First, list the skills you can teach, from coding and UI design to languages and music. Next, discover skills you want to learn and find compatible members. Finally, connect through live 1-on-1 video sessions with screen sharing and real-time chat.
-          </Text>
-          <View style={[styles.howStepsRow, isMobile && styles.howStepsRowMobile]}>
-            <View style={[styles.howStepCard, isMobile && styles.howStepCardMobile]}>
-              <View style={styles.howStepNumberBadge}>
-                <Text style={styles.howStepNumberText}>1</Text>
-              </View>
-              <Code size={28} color="#6366F1" />
-              <Text style={styles.howStepTitle}>Post What You Teach</Text>
-              <Text style={styles.howStepDesc}>
-                List skills you excel at — whether coding, conversational French, UI design, or guitar playing.
-              </Text>
-            </View>
-
-            {!isMobile && (
-              <View style={styles.howStepArrow}>
-                <ArrowRight size={22} color="#CBD5E1" />
-              </View>
-            )}
-
-            <View style={[styles.howStepCard, isMobile && styles.howStepCardMobile]}>
-              <View style={styles.howStepNumberBadge}>
-                <Text style={styles.howStepNumberText}>2</Text>
-              </View>
-              <Compass size={28} color="#EC4899" />
-              <Text style={styles.howStepTitle}>Pick What You Want</Text>
-              <Text style={styles.howStepDesc}>
-                Browse members seeking what you offer. Filter by skill, schedule, and match compatibility.
-              </Text>
-            </View>
-
-            {!isMobile && (
-              <View style={styles.howStepArrow}>
-                <ArrowRight size={22} color="#CBD5E1" />
-              </View>
-            )}
-
-            <View style={[styles.howStepCard, isMobile && styles.howStepCardMobile]}>
-              <View style={styles.howStepNumberBadge}>
-                <Text style={styles.howStepNumberText}>3</Text>
-              </View>
-              <Video size={28} color="#10B981" />
-              <Text style={styles.howStepTitle}>Connect & Video Swap</Text>
-              <Text style={styles.howStepDesc}>
-                Hop into live, built-in 1-on-1 video sessions with screen-sharing and real-time chat.
-              </Text>
-            </View>
-          </View>
-
-          <TouchableOpacity style={styles.ctaBannerBtn} onPress={handleLoginPress} activeOpacity={0.85}>
-            <Text style={styles.ctaBannerBtnText}>Get Started & Post Your First Skill</Text>
-            <ArrowRight size={18} color="#FFFFFF" />
-          </TouchableOpacity>
-
-          <Text style={styles.howItWorksClosingTagline}>Leteski — teach what you know. Learn what you love.</Text>
-        </View>
-
-        {/* ------------------------------------------------------------- */}
-        {/* FEATURED BLOGS & GUIDES SECTION (Web only) */}
-        {/* ------------------------------------------------------------- */}
-        <View style={styles.homeBlogsSection}>
-          <View style={styles.sectionHeaderCenter}>
-            <View style={styles.sectionBadgeIndigo}>
-              <BookOpen size={14} color="#6366F1" />
-              <Text style={styles.sectionBadgeIndigoText}>Leteski Knowledge Hub</Text>
-            </View>
-            <WebH2 style={styles.sectionTitle}>Leteski Blog &amp; Guides</WebH2>
-            <Text style={styles.sectionSubtitleCenter}>
-              Explore the Leteski Blog &amp; Guides for expert insights, practical tips, and helpful resources on learning new skills, teaching, and skill exchange. Discover trending skills, educational guides, teaching opportunities, and ways to grow your knowledge with Leteski. Learn something new, share what you know, and make every skill count.
-            </Text>
-          </View>
-
-          <View style={styles.homeBlogsGrid}>
-            {homeBlogs.slice(0, 3).map((post) => (
-              <TouchableOpacity
-                key={post.id}
-                style={[
-                  styles.homeBlogCard,
-                  isDesktop ? styles.homeBlogCard3Col : isTablet ? styles.homeBlogCard2Col : styles.homeBlogCard1Col,
-                ]}
-                onPress={() => router.push(`/blogs/${post.slug}` as any)}
-                activeOpacity={0.88}
-              >
-                <View style={styles.homeBlogCoverWrap}>
-                  <Image
-                    source={{ uri: post.coverImage }}
-                    style={styles.homeBlogCover}
-                    resizeMode="cover"
-                    {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
-                  />
-                  <View style={styles.homeBlogBadgeWrap}>
-                    <View style={[styles.categoryBadge, { backgroundColor: '#FFFFFF' }]}>
-                      <Text style={[styles.categoryBadgeText, { color: post.categoryColor }]}>
-                        {post.category}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-
-                <View style={styles.homeBlogBody}>
-                  <View style={styles.homeBlogMetaRow}>
-                    <View style={styles.metaItem}>
-                      <Clock size={12} color="#64748B" />
-                      <Text style={styles.metaText}>{post.readTime}</Text>
-                    </View>
-                    <Text style={styles.metaDot}>•</Text>
-                    <Text style={styles.metaDateText}>{post.publishedAt}</Text>
-                  </View>
-
-                  <Text style={styles.homeBlogTitle} numberOfLines={2}>
-                    {post.title}
-                  </Text>
-                  <Text style={styles.homeBlogExcerpt} numberOfLines={3}>
-                    {post.excerpt}
-                  </Text>
-
-                  <View style={styles.homeBlogFooter}>
-                    <View style={styles.authorRowSmall}>
-                      <Image
-                        source={{ uri: post.author.avatar }}
-                        style={styles.authorAvatarSmall}
-                        resizeMode="cover"
-                        {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
-                      />
-                      <Text style={styles.authorNameSmall} numberOfLines={1}>
-                        {post.author.name}
-                      </Text>
-                    </View>
-
-                    <View style={styles.cardReadLink}>
-                      <Text style={styles.cardReadLinkText}>Read Guide</Text>
-                      <ArrowRight size={14} color="#4F46E5" />
-                    </View>
-                  </View>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {/* View All Blogs Button */}
-          <View style={styles.viewAllBlogsWrapper}>
-            <TouchableOpacity
-              style={styles.viewAllBlogsBtn}
-              onPress={() => router.push('/blogs')}
-              activeOpacity={0.88}
-            >
-              <BookOpen size={18} color="#FFFFFF" />
-              <Text style={styles.viewAllBlogsBtnText}>View All Blogs & Guides</Text>
-              <ArrowRight size={18} color="#FFFFFF" />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* ------------------------------------------------------------- */}
-        {/* FREQUENTLY ASKED QUESTIONS (FAQ Section) */}
-        {/* ------------------------------------------------------------- */}
-        <View style={styles.faqSectionContainer}>
-          <View style={styles.faqInnerContainer}>
-            <View style={styles.sectionHeaderCenter}>
-              <View style={styles.sectionBadgeIndigo}>
-                <HelpCircle size={14} color="#6366F1" />
-                <Text style={styles.sectionBadgeIndigoText}>Got Questions?</Text>
-              </View>
-              <WebH2 style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>
-                Frequently Asked Questions
-              </WebH2>
-              <Text style={styles.sectionSubtitleCenter}>
-                Learn how skill exchange works without spending money, and explore all possibilities on Leteski.{'\n\n'}Find answers to common questions about Leteski, how skill exchange works, creating learner and teacher accounts, sharing your skills, discovering new things to learn, and connecting with people to teach and learn. Explore our FAQs to understand how to get started with Leteski.
-              </Text>
-            </View>
-
-            <View style={styles.faqList}>
-              {HOMEPAGE_FAQS.map((faq, index) => {
-                const isExpanded = Boolean(expandedFaqs[faq.id]);
-                return (
-                  <View
-                    key={faq.id}
-                    style={[styles.faqCard, isExpanded && styles.faqCardExpanded]}
+              {/* Cards Grid (8 cards at a time) */}
+              <View style={styles.cardsGrid}>
+                {filteredPosts.slice(0, 8).map((post) => (
+                  <TouchableOpacity
+                    key={post.id}
+                    style={styles.postCard}
+                    onPress={() => handleSwapCardPress(post.id)}
+                    activeOpacity={0.92}
                   >
-                    <TouchableOpacity
-                      style={styles.faqHeaderBtn}
-                      onPress={() => toggleFaq(faq.id)}
-                      activeOpacity={0.85}
-                      accessibilityRole="button"
-                      accessibilityState={{ expanded: isExpanded }}
-                    >
-                      <View style={styles.faqQuestionRow}>
-                        <View style={[styles.faqNumberBadge, isExpanded && styles.faqNumberBadgeActive]}>
-                          <Text style={[styles.faqNumberText, isExpanded && styles.faqNumberTextActive]}>
-                            {index + 1}
-                          </Text>
+                    <View style={styles.postHeader}>
+                      <CardAvatar uri={post.avatar} name={post.authorName} style={styles.postAvatar} />
+                      <View style={styles.postAuthorInfo}>
+                        <View style={styles.postAuthorTop}>
+                          <Text style={styles.postAuthorName}>{post.authorName}</Text>
+                          <View style={styles.postTagBadge}>
+                            <Text style={styles.postTagBadgeText}>{post.tag}</Text>
+                          </View>
                         </View>
-                        <Text style={[styles.faqQuestionText, isExpanded && styles.faqQuestionTextExpanded]}>
-                          {faq.question}
+                        <Text style={styles.postAuthorRole}>{post.authorRole}</Text>
+                      </View>
+                      <Text style={styles.postTime}>{post.timeAgo}</Text>
+                    </View>
+
+                    {/* Offering Box */}
+                    <View style={styles.swapBoxOffering}>
+                      <View style={styles.swapBoxLabelRow}>
+                        <Text style={styles.swapOfferingLabel}>TEACHING / OFFERING</Text>
+                        <Text style={styles.swapBadgeTech}>{post.offeringCategory}</Text>
+                      </View>
+                      <Text style={styles.swapOfferingTitle}>{post.offering}</Text>
+                    </View>
+
+                    {/* Swap Icon Divider */}
+                    <View style={styles.swapDividerRow}>
+                      <View style={styles.swapDividerLine} />
+                      <View style={styles.swapDividerCircle}>
+                        <Zap size={14} color="#6366F1" />
+                      </View>
+                      <View style={styles.swapDividerLine} />
+                    </View>
+
+                    {/* Wanting Box */}
+                    <View style={styles.swapBoxWants}>
+                      <View style={styles.swapBoxLabelRow}>
+                        <Text style={styles.swapWantsLabel}>LOOKING TO LEARN</Text>
+                        <Text style={styles.swapBadgeLang}>{post.wantsCategory}</Text>
+                      </View>
+                      <Text style={styles.swapWantsTitle}>{post.wants}</Text>
+                    </View>
+
+                    {/* Card Footer */}
+                    <View style={styles.postCardFooter}>
+                      <View style={styles.postRatingRow}>
+                        <Star size={14} color="#F59E0B" fill="#F59E0B" />
+                        <Text style={styles.postRatingText}>
+                          {post.rating} <Text style={styles.postReviewsText}>({post.reviewsCount})</Text>
                         </Text>
                       </View>
-                      <View style={[styles.faqIconCircle, isExpanded && styles.faqIconCircleActive]}>
-                        {isExpanded ? (
-                          <ChevronUp size={18} color="#4F46E5" />
-                        ) : (
-                          <ChevronDown size={18} color="#64748B" />
-                        )}
-                      </View>
-                    </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.postSwapBtn}
+                        onPress={() => handleSwapCardPress(post.id)}
+                        activeOpacity={0.85}
+                      >
+                        <Text style={styles.postSwapBtnText}>Request Swap</Text>
+                        <ArrowRight size={13} color="#4F46E5" />
+                      </TouchableOpacity>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </View>
 
-                    {isExpanded && (
-                      <View style={styles.faqAnswerContainer}>
-                        {faq.answer.split('\n\n').map((paragraph, pIdx) => (
-                          <Text key={pIdx} style={styles.faqParagraph}>
-                            {paragraph}
-                          </Text>
-                        ))}
+              {/* Explore More Button */}
+              <View style={styles.exploreMoreWrapper}>
+                <TouchableOpacity
+                  style={styles.exploreMoreBtn}
+                  onPress={handleExploreMorePress}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.exploreMoreBtnText}>Explore More</Text>
+                  <ArrowRight size={16} color="#4F46E5" />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* ------------------------------------------------------------- */}
+            {/* 3 MAIN CATEGORIES & SUB-CATEGORIES (Sheet Item 3 & 4) */}
+            {/* ------------------------------------------------------------- */}
+            <View
+              nativeID="core-categories"
+              id="core-categories"
+              onLayout={(e) => {
+                const y = e.nativeEvent.layout.y;
+                if (y > 0) setCategoriesY(y);
+              }}
+              style={styles.sectionContainerDark}
+            >
+              <View style={styles.sectionHeaderCenter}>
+                <View style={styles.sectionBadgePurple}>
+                  <Layers size={14} color="#818CF8" />
+                  <Text style={styles.sectionBadgePurpleText}>Structured Learning Paths</Text>
+                </View>
+                <WebH2 style={[styles.sectionTitleWhite, isMobile && styles.sectionTitleWhiteMobile]}>Explore 3 Core Categories of Leteski</WebH2>
+                <Text style={styles.sectionSubtitleMuted}>
+                  Every category features dedicated sub-specialties with verified peer tutors ready to exchange knowledge.
+                </Text>
+              </View>
+
+              {/* Loop over the 3 Main Categories */}
+              {MAIN_CATEGORIES.map((mainCat, index) => {
+                const IconComp = mainCat.icon;
+                return (
+                  <View key={mainCat.id} style={styles.mainCategoryBlock}>
+                    <View style={styles.mainCategoryHeader}>
+                      <View style={[styles.mainCategoryIconBadge, { backgroundColor: mainCat.color }]}>
+                        <IconComp size={22} color="#FFFFFF" />
                       </View>
-                    )}
+                      <View style={styles.mainCategoryTitleGroup}>
+                        <Text style={styles.mainCategoryNumber}>CATEGORY {index + 1}</Text>
+                        <WebH3 style={[styles.mainCategoryTitle, isMobile && styles.mainCategoryTitleMobile]}>{mainCat.title}</WebH3>
+                        <Text style={styles.mainCategoryTagline}>{mainCat.tagline}</Text>
+                      </View>
+                    </View>
+
+                    {/* Sub-categories grid (1 or 2 sub-categories as per sheet) */}
+                    <View style={styles.subCategoryGrid}>
+                      {mainCat.subCategories.map((sub) => (
+                        <View key={sub.id} style={styles.subCategoryCard}>
+                          <Image
+                            source={typeof sub.image === 'string' ? { uri: sub.image } : sub.image}
+                            style={styles.subCategoryImage}
+                            accessibilityLabel={sub.alt}
+                            {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async', alt: sub.alt } : {})}
+                          />
+                          <View style={styles.subCategoryContent}>
+                            <View style={styles.subCategoryTop}>
+                              <Text style={styles.subCategoryTitle}>{sub.title}</Text>
+                              <Text style={styles.subCategoryCount}>{sub.count}</Text>
+                            </View>
+                            <View style={styles.subCategorySkillsWrap}>
+                              {sub.skills.map((skill) => (
+                                <View key={skill} style={styles.subCategorySkillPill}>
+                                  <Check size={11} color="#10B981" />
+                                  <Text style={styles.subCategorySkillText}>{skill}</Text>
+                                </View>
+                              ))}
+                            </View>
+                            <TouchableOpacity
+                              style={styles.subCategoryAction}
+                              onPress={handleLoginPress}
+                              activeOpacity={0.8}
+                            >
+                              <Text style={styles.subCategoryActionText}>Browse Tutors & Swaps</Text>
+                              <ChevronRight size={15} color="#4F46E5" />
+                            </TouchableOpacity>
+                          </View>
+                        </View>
+                      ))}
+                    </View>
                   </View>
                 );
               })}
             </View>
-          </View>
-        </View>
 
-        {/* ------------------------------------------------------------- */}
-        {/* FOOTER (Sheet Item 1: Footer) */}
-        {/* ------------------------------------------------------------- */}
-        <footer style={footerHtmlStyle}>
-          <View style={styles.footerInner}>
-            <View style={styles.footerMainCol}>
-              {/* Logo */}
-              <View style={styles.footerLogoRow}>
-                <View style={styles.footerLogoImageWrapper}>
-                  <Image
-                    source={APP_LOGO}
-                    style={styles.footerLogoImage}
-                    resizeMode="contain"
-                    {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
-                  />
+            {/* ------------------------------------------------------------- */}
+            {/* HOW IT WORKS SECTION */}
+            {/* ------------------------------------------------------------- */}
+            <View style={styles.howItWorksSection}>
+              <Text style={styles.howItWorksPre}>Simple. Seamless. Collaborative.</Text>
+              <WebH2 style={[styles.howItWorksTitle, isMobile && styles.howItWorksTitleMobile]}>How Leteski Skill Exchange Works in 3 Steps</WebH2>
+              <Text style={[styles.sectionSubtitleCenter, { marginBottom: 28 }]}>
+                Leteski makes skill exchange simple, seamless, and collaborative. First, list the skills you can teach, from coding and UI design to languages and music. Next, discover skills you want to learn and find compatible members. Finally, connect through live 1-on-1 video sessions with screen sharing and real-time chat.
+              </Text>
+              <View style={[styles.howStepsRow, isMobile && styles.howStepsRowMobile]}>
+                <View style={[styles.howStepCard, isMobile && styles.howStepCardMobile]}>
+                  <View style={styles.howStepNumberBadge}>
+                    <Text style={styles.howStepNumberText}>1</Text>
+                  </View>
+                  <Code size={28} color="#6366F1" />
+                  <Text style={styles.howStepTitle}>Post What You Teach</Text>
+                  <Text style={styles.howStepDesc}>
+                    List skills you excel at — whether coding, conversational French, UI design, or guitar playing.
+                  </Text>
                 </View>
-                <Text style={styles.footerLogoText}>
-                  Leteski<Text style={styles.logoHighlight}>.com</Text>
+
+                {!isMobile && (
+                  <View style={styles.howStepArrow}>
+                    <ArrowRight size={22} color="#CBD5E1" />
+                  </View>
+                )}
+
+                <View style={[styles.howStepCard, isMobile && styles.howStepCardMobile]}>
+                  <View style={styles.howStepNumberBadge}>
+                    <Text style={styles.howStepNumberText}>2</Text>
+                  </View>
+                  <Compass size={28} color="#EC4899" />
+                  <Text style={styles.howStepTitle}>Pick What You Want</Text>
+                  <Text style={styles.howStepDesc}>
+                    Browse members seeking what you offer. Filter by skill, schedule, and match compatibility.
+                  </Text>
+                </View>
+
+                {!isMobile && (
+                  <View style={styles.howStepArrow}>
+                    <ArrowRight size={22} color="#CBD5E1" />
+                  </View>
+                )}
+
+                <View style={[styles.howStepCard, isMobile && styles.howStepCardMobile]}>
+                  <View style={styles.howStepNumberBadge}>
+                    <Text style={styles.howStepNumberText}>3</Text>
+                  </View>
+                  <Video size={28} color="#10B981" />
+                  <Text style={styles.howStepTitle}>Connect & Video Swap</Text>
+                  <Text style={styles.howStepDesc}>
+                    Hop into live, built-in 1-on-1 video sessions with screen-sharing and real-time chat.
+                  </Text>
+                </View>
+              </View>
+
+              <TouchableOpacity style={styles.ctaBannerBtn} onPress={handleLoginPress} activeOpacity={0.85}>
+                <Text style={styles.ctaBannerBtnText}>Get Started & Post Your First Skill</Text>
+                <ArrowRight size={18} color="#FFFFFF" />
+              </TouchableOpacity>
+
+              <Text style={styles.howItWorksClosingTagline}>Leteski — teach what you know. Learn what you love.</Text>
+            </View>
+
+            {/* ------------------------------------------------------------- */}
+            {/* FEATURED BLOGS & GUIDES SECTION (Web only) */}
+            {/* ------------------------------------------------------------- */}
+            <View style={styles.homeBlogsSection}>
+              <View style={styles.sectionHeaderCenter}>
+                <View style={styles.sectionBadgeIndigo}>
+                  <BookOpen size={14} color="#6366F1" />
+                  <Text style={styles.sectionBadgeIndigoText}>Leteski Knowledge Hub</Text>
+                </View>
+                <WebH2 style={styles.sectionTitle}>Leteski Blog &amp; Guides</WebH2>
+                <Text style={styles.sectionSubtitleCenter}>
+                  Explore the Leteski Blog &amp; Guides for expert insights, practical tips, and helpful resources on learning new skills, teaching, and skill exchange. Discover trending skills, educational guides, teaching opportunities, and ways to grow your knowledge with Leteski. Learn something new, share what you know, and make every skill count.
                 </Text>
               </View>
 
-              {/* What we do in 25 to 40 Words (Sheet Item 1: "What we do in 25 to 40 Words") */}
-              <Text style={styles.footerWhatWeDo}>
-                Leteski is a skill-exchange platform where people teach what they know and learn what they don't — trading skills with each other and earning real money while they teach.
-              </Text>
+              <View style={styles.homeBlogsGrid}>
+                {homeBlogs.slice(0, 3).map((post) => (
+                  <TouchableOpacity
+                    key={post.id}
+                    style={[
+                      styles.homeBlogCard,
+                      isDesktop ? styles.homeBlogCard3Col : isTablet ? styles.homeBlogCard2Col : styles.homeBlogCard1Col,
+                    ]}
+                    onPress={() => router.push(`/blogs/${post.slug}` as any)}
+                    activeOpacity={0.88}
+                  >
+                    <View style={styles.homeBlogCoverWrap}>
+                      <Image
+                        source={{ uri: post.coverImage }}
+                        style={styles.homeBlogCover}
+                        resizeMode="cover"
+                        {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
+                      />
+                      <View style={styles.homeBlogBadgeWrap}>
+                        <View style={[styles.categoryBadge, { backgroundColor: '#FFFFFF' }]}>
+                          <Text style={[styles.categoryBadgeText, { color: post.categoryColor }]}>
+                            {post.category}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
 
-              {/* Social Media Icons (Sheet Item 1: Social Media Icons: FB, Insta, YouTube, LinkedIn) */}
-              <View style={styles.footerSocialRow}>
+                    <View style={styles.homeBlogBody}>
+                      <View style={styles.homeBlogMetaRow}>
+                        <View style={styles.metaItem}>
+                          <Clock size={12} color="#64748B" />
+                          <Text style={styles.metaText}>{post.readTime}</Text>
+                        </View>
+                        <Text style={styles.metaDot}>•</Text>
+                        <Text style={styles.metaDateText}>{post.publishedAt}</Text>
+                      </View>
+
+                      <Text style={styles.homeBlogTitle} numberOfLines={2}>
+                        {post.title}
+                      </Text>
+                      <Text style={styles.homeBlogExcerpt} numberOfLines={3}>
+                        {post.excerpt}
+                      </Text>
+
+                      <View style={styles.homeBlogFooter}>
+                        <View style={styles.authorRowSmall}>
+                          <Image
+                            source={{ uri: post.author.avatar }}
+                            style={styles.authorAvatarSmall}
+                            resizeMode="cover"
+                            {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
+                          />
+                          <Text style={styles.authorNameSmall} numberOfLines={1}>
+                            {post.author.name}
+                          </Text>
+                        </View>
+
+                        <View style={styles.cardReadLink}>
+                          <Text style={styles.cardReadLinkText}>Read Guide</Text>
+                          <ArrowRight size={14} color="#4F46E5" />
+                        </View>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* View All Blogs Button */}
+              <View style={styles.viewAllBlogsWrapper}>
                 <TouchableOpacity
-                  style={styles.footerSocialBtn}
-                  onPress={() => Linking.openURL(SOCIAL_LINKS.facebook)}
+                  style={styles.viewAllBlogsBtn}
+                  onPress={() => router.push('/blogs')}
+                  activeOpacity={0.88}
                 >
-                  <Facebook size={18} color="#FFFFFF" />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.footerSocialBtn}
-                  onPress={() => Linking.openURL(SOCIAL_LINKS.instagram)}
-                >
-                  <Instagram size={18} color="#FFFFFF" />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.footerSocialBtn}
-                  onPress={() => Linking.openURL(SOCIAL_LINKS.linkedin)}
-                >
-                  <Linkedin size={18} color="#FFFFFF" />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.footerSocialBtn}
-                  onPress={() => Linking.openURL(SOCIAL_LINKS.youtube)}
-                >
-                  <Youtube size={18} color="#FFFFFF" />
+                  <BookOpen size={18} color="#FFFFFF" />
+                  <Text style={styles.viewAllBlogsBtnText}>View All Blogs & Guides</Text>
+                  <ArrowRight size={18} color="#FFFFFF" />
                 </TouchableOpacity>
               </View>
             </View>
 
-            {/* Quick Links Column (Sheet Item 1: Page -> Blogs & Guides, About Us, Contact Us) */}
-            <View style={styles.footerNavCol}>
-              <Text style={styles.footerNavHeading}>Platform Pages</Text>
-              <TouchableOpacity onPress={() => router.push('/blogs')} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkText}>Blogs & Guides</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push('/about')} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkText}>About Us</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push('/contact')} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkText}>Contact Us</Text>
-              </TouchableOpacity>
+            {/* ------------------------------------------------------------- */}
+            {/* FREQUENTLY ASKED QUESTIONS (FAQ Section) */}
+            {/* ------------------------------------------------------------- */}
+            <View style={styles.faqSectionContainer}>
+              <View style={styles.faqInnerContainer}>
+                <View style={styles.sectionHeaderCenter}>
+                  <View style={styles.sectionBadgeIndigo}>
+                    <HelpCircle size={14} color="#6366F1" />
+                    <Text style={styles.sectionBadgeIndigoText}>Got Questions?</Text>
+                  </View>
+                  <WebH2 style={[styles.sectionTitle, isMobile && styles.sectionTitleMobile]}>
+                    Frequently Asked Questions
+                  </WebH2>
+                  <Text style={styles.sectionSubtitleCenter}>
+                    Learn how skill exchange works without spending money, and explore all possibilities on Leteski.{'\n\n'}Find answers to common questions about Leteski, how skill exchange works, creating learner and teacher accounts, sharing your skills, discovering new things to learn, and connecting with people to teach and learn. Explore our FAQs to understand how to get started with Leteski.
+                  </Text>
+                </View>
+
+                <View style={styles.faqList}>
+                  {HOMEPAGE_FAQS.map((faq, index) => {
+                    const isExpanded = Boolean(expandedFaqs[faq.id]);
+                    return (
+                      <View
+                        key={faq.id}
+                        style={[styles.faqCard, isExpanded && styles.faqCardExpanded]}
+                      >
+                        <TouchableOpacity
+                          style={styles.faqHeaderBtn}
+                          onPress={() => toggleFaq(faq.id)}
+                          activeOpacity={0.85}
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: isExpanded }}
+                        >
+                          <View style={styles.faqQuestionRow}>
+                            <View style={[styles.faqNumberBadge, isExpanded && styles.faqNumberBadgeActive]}>
+                              <Text style={[styles.faqNumberText, isExpanded && styles.faqNumberTextActive]}>
+                                {index + 1}
+                              </Text>
+                            </View>
+                            <Text style={[styles.faqQuestionText, isExpanded && styles.faqQuestionTextExpanded]}>
+                              {faq.question}
+                            </Text>
+                          </View>
+                          <View style={[styles.faqIconCircle, isExpanded && styles.faqIconCircleActive]}>
+                            {isExpanded ? (
+                              <ChevronUp size={18} color="#4F46E5" />
+                            ) : (
+                              <ChevronDown size={18} color="#64748B" />
+                            )}
+                          </View>
+                        </TouchableOpacity>
+
+                        {isExpanded && (
+                          <View style={styles.faqAnswerContainer}>
+                            {faq.answer.split('\n\n').map((paragraph, pIdx) => (
+                              <Text key={pIdx} style={styles.faqParagraph}>
+                                {paragraph}
+                              </Text>
+                            ))}
+                          </View>
+                        )}
+                      </View>
+                    );
+                  })}
+                </View>
+              </View>
             </View>
 
-            {/* Most Active Categories Footer Col */}
-            <View style={styles.footerNavCol}>
-              <Text style={styles.footerNavHeading}>Core Categories</Text>
-              <TouchableOpacity onPress={() => router.push('/teach' as any)} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkTextHighlight}>Teach (Earn & Share)</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push('/learn' as any)} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkTextHighlight}>Learn (Explore Skills)</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push('/swap' as any)} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkTextHighlight}>Swap (Skill Exchange)</Text>
-              </TouchableOpacity>
-            </View>
+            {/* ------------------------------------------------------------- */}
+            {/* FOOTER (Sheet Item 1: Footer) */}
+            {/* ------------------------------------------------------------- */}
+            <footer style={footerHtmlStyle}>
+              <View style={styles.footerInner}>
+                <View style={styles.footerMainCol}>
+                  {/* Logo */}
+                  <View style={styles.footerLogoRow}>
+                    <View style={styles.footerLogoImageWrapper}>
+                      <Image
+                        source={APP_LOGO}
+                        style={styles.footerLogoImage}
+                        resizeMode="contain"
+                        {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
+                      />
+                    </View>
+                    <Text style={styles.footerLogoText}>
+                      Leteski<Text style={styles.logoHighlight}>.com</Text>
+                    </Text>
+                  </View>
 
-            {/* App / Web Access Col */}
-            <View style={styles.footerNavCol}>
-              <Text style={styles.footerNavHeading}>Get Started</Text>
-              <TouchableOpacity onPress={handleLoginPress} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkTextHighlight}>Sign In to Leteski</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => router.push('/login?flow=signup' as any)} style={styles.footerNavLink}>
-                <Text style={styles.footerNavLinkText}>Create Account</Text>
-              </TouchableOpacity>
-              <PlayStoreButton variant="footer" />
-            </View>
-          </View>
+                  {/* What we do in 25 to 40 Words (Sheet Item 1: "What we do in 25 to 40 Words") */}
+                  <Text style={styles.footerWhatWeDo}>
+                    Leteski is a skill-exchange platform where people teach what they know and learn what they don't — trading skills with each other and earning real money while they teach.
+                  </Text>
 
-          {/* Copyright bar (Sheet Item 1: © 2026 Unted News Desk / Leteski) */}
-          <View style={styles.footerBottomBar}>
-            <Text style={styles.footerCopyrightText}>
-              © 2026 Leteski. All rights reserved. • Powered by Gizmoverse Private Limited
-            </Text>
-            <View style={styles.footerLegalLinks}>
-              <TouchableOpacity onPress={() => router.push('/privacy')}>
-                <Text style={styles.footerLegalText}>Privacy</Text>
-              </TouchableOpacity>
-              <Text style={styles.footerLegalDot}>•</Text>
-              <TouchableOpacity onPress={() => router.push('/terms')}>
-                <Text style={styles.footerLegalText}>Terms</Text>
-              </TouchableOpacity>
-              <Text style={styles.footerLegalDot}>•</Text>
-              <TouchableOpacity onPress={() => router.push('/contact')}>
-                <Text style={styles.footerLegalText}>Support</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </footer>
+                  {/* Social Media Icons (Sheet Item 1: Social Media Icons: FB, Insta, YouTube, LinkedIn) */}
+                  <View style={styles.footerSocialRow}>
+                    <TouchableOpacity
+                      style={styles.footerSocialBtn}
+                      onPress={() => Linking.openURL(SOCIAL_LINKS.facebook)}
+                    >
+                      <Facebook size={18} color="#FFFFFF" />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.footerSocialBtn}
+                      onPress={() => Linking.openURL(SOCIAL_LINKS.instagram)}
+                    >
+                      <Instagram size={18} color="#FFFFFF" />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.footerSocialBtn}
+                      onPress={() => Linking.openURL(SOCIAL_LINKS.linkedin)}
+                    >
+                      <Linkedin size={18} color="#FFFFFF" />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.footerSocialBtn}
+                      onPress={() => Linking.openURL(SOCIAL_LINKS.youtube)}
+                    >
+                      <Youtube size={18} color="#FFFFFF" />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* Quick Links Column (Sheet Item 1: Page -> Blogs & Guides, About Us, Contact Us) */}
+                <View style={styles.footerNavCol}>
+                  <Text style={styles.footerNavHeading}>Platform Pages</Text>
+                  <TouchableOpacity onPress={() => router.push('/blogs')} style={styles.footerNavLink}>
+                    <Text style={styles.footerNavLinkText}>Blogs & Guides</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => router.push('/about')} style={styles.footerNavLink}>
+                    <Text style={styles.footerNavLinkText}>About Us</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => router.push('/contact')} style={styles.footerNavLink}>
+                    <Text style={styles.footerNavLinkText}>Contact Us</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Most Active Categories Footer Col */}
+                <View style={styles.footerNavCol}>
+                  <Text style={styles.footerNavHeading}>Core Categories</Text>
+                  <TouchableOpacity onPress={() => router.push('/teach' as any)} style={styles.footerNavLink}>
+                    <Text style={styles.footerNavLinkTextHighlight}>Teach (Earn & Share)</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => router.push('/learn' as any)} style={styles.footerNavLink}>
+                    <Text style={styles.footerNavLinkTextHighlight}>Learn (Explore Skills)</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => router.push('/swap' as any)} style={styles.footerNavLink}>
+                    <Text style={styles.footerNavLinkTextHighlight}>Swap (Skill Exchange)</Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* App / Web Access Col */}
+                <View style={styles.footerNavCol}>
+                  <Text style={styles.footerNavHeading}>Get Started</Text>
+                  <TouchableOpacity onPress={handleLoginPress} style={styles.footerNavLink}>
+                    <Text style={styles.footerNavLinkTextHighlight}>Sign In to Leteski</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => router.push('/login?flow=signup' as any)} style={styles.footerNavLink}>
+                    <Text style={styles.footerNavLinkText}>Create Account</Text>
+                  </TouchableOpacity>
+                  <PlayStoreButton variant="footer" />
+                </View>
+              </View>
+
+              {/* Copyright bar (Sheet Item 1: © 2026 Unted News Desk / Leteski) */}
+              <View style={styles.footerBottomBar}>
+                <Text style={styles.footerCopyrightText}>
+                  © 2026 Leteski. All rights reserved. • Powered by Gizmoverse Private Limited
+                </Text>
+                <View style={styles.footerLegalLinks}>
+                  <TouchableOpacity onPress={() => router.push('/privacy')}>
+                    <Text style={styles.footerLegalText}>Privacy</Text>
+                  </TouchableOpacity>
+                  <Text style={styles.footerLegalDot}>•</Text>
+                  <TouchableOpacity onPress={() => router.push('/terms')}>
+                    <Text style={styles.footerLegalText}>Terms</Text>
+                  </TouchableOpacity>
+                  <Text style={styles.footerLegalDot}>•</Text>
+                  <TouchableOpacity onPress={() => router.push('/contact')}>
+                    <Text style={styles.footerLegalText}>Support</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </footer>
           </>
         )}
       </ScrollView>
