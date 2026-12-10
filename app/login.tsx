@@ -287,7 +287,8 @@ export default function LoginScreen() {
       const isPhoneVerified = Boolean(
         loggedUser?.verifications?.phone?.status === 'verified' ||
           loggedUser?.isPhoneVerified ||
-          (fromMethod === 'otp' && loggedUser?.phone)
+          loggedUser?.phoneVerified ||
+          loggedUser?.phone
       );
       const isEmailVerified = Boolean(
         loggedUser?.verifications?.email?.status === 'verified' ||
