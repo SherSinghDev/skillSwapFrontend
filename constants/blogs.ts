@@ -58,7 +58,7 @@ export const BLOG_POSTS: BlogPost[] = [
       'Discover how peer-to-peer barter is democratizing education. Learn the exact framework for structuring balanced 1-on-1 swaps and getting the most out of every exchange.',
     category: 'Skill Exchange',
     categoryColor: '#6366F1',
-    coverImage: require('../assets/images/home/Art of Skill Swap on Leteski.avif'),
+    coverImage: '/images/home/Art of Skill Swap on Leteski.avif',
     coverImageAlt: 'Leteski Skill Swap',
     author: {
       name: 'Alex Morgan',
@@ -107,7 +107,8 @@ export const BLOG_POSTS: BlogPost[] = [
       'Step-by-step blueprint from crafting an engaging curriculum and scheduling group workshops to managing interactive video calls and unlocking creator earnings.',
     category: 'Teaching Tips',
     categoryColor: '#EC4899',
-    coverImage: 'https://images.unsplash.com/photo-1531482615713-2afd69097998?fit=crop&w=800&h=450&q=80&auto=format',
+    coverImage: '/images/home/How to Teach on Leteski.avif',
+    coverAlt: 'How to Teach Your First Live Group Class on Leteski',
     author: {
       name: 'Priya Sharma',
       role: 'Creative Director & Design Instructor',
