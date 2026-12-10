@@ -12,7 +12,7 @@ import {
   Linking,
 } from 'react-native';
 import Head from 'expo-router/head';
-import { useRouter, useLocalSearchParams, Stack } from 'expo-router';
+import { Link, useRouter, useLocalSearchParams, Stack } from 'expo-router';
 import {
   ArrowLeft,
   ArrowRight,
@@ -181,14 +181,16 @@ export default function BlogPostDetailScreen() {
           <Text style={styles.notFoundSubtitle}>
             The guide or article you're looking for doesn't exist or may have been moved.
           </Text>
-          <TouchableOpacity
-            style={styles.backToBlogsBtn}
-            onPress={() => router.push('/blogs')}
-            activeOpacity={0.88}
-          >
-            <ArrowLeft size={16} color="#FFFFFF" />
-            <Text style={styles.backToBlogsBtnText}>Back to All Articles</Text>
-          </TouchableOpacity>
+          <Link href="/blogs" asChild>
+            <TouchableOpacity
+              style={styles.backToBlogsBtn}
+              activeOpacity={0.88}
+              accessibilityRole="link"
+            >
+              <ArrowLeft size={16} color="#FFFFFF" />
+              <Text style={styles.backToBlogsBtnText}>Back to All Articles</Text>
+            </TouchableOpacity>
+          </Link>
         </View>
         <WebFooter />
       </View>
@@ -275,23 +277,29 @@ export default function BlogPostDetailScreen() {
           {/* BREADCRUMB & BACK ROW */}
           <View style={styles.topNavWrap}>
             <View style={styles.topNavInner}>
-              <TouchableOpacity
-                style={styles.backBtn}
-                onPress={() => router.push('/blogs')}
-                activeOpacity={0.8}
-              >
-                <ArrowLeft size={16} color="#6366F1" />
-                <Text style={styles.backBtnText}>All Articles</Text>
-              </TouchableOpacity>
+              <Link href="/blogs" asChild>
+                <TouchableOpacity
+                  style={styles.backBtn}
+                  activeOpacity={0.8}
+                  accessibilityRole="link"
+                >
+                  <ArrowLeft size={16} color="#6366F1" />
+                  <Text style={styles.backBtnText}>All Articles</Text>
+                </TouchableOpacity>
+              </Link>
 
               <View style={styles.breadcrumbWrap}>
-                <TouchableOpacity onPress={() => router.push('/')}>
-                  <Text style={styles.breadcrumbLink}>Home</Text>
-                </TouchableOpacity>
+                <Link href="/" asChild>
+                  <TouchableOpacity accessibilityRole="link">
+                    <Text style={styles.breadcrumbLink}>Home</Text>
+                  </TouchableOpacity>
+                </Link>
                 <ChevronRight size={13} color="#94A3B8" />
-                <TouchableOpacity onPress={() => router.push('/blogs')}>
-                  <Text style={styles.breadcrumbLink}>Blogs</Text>
-                </TouchableOpacity>
+                <Link href="/blogs" asChild>
+                  <TouchableOpacity accessibilityRole="link">
+                    <Text style={styles.breadcrumbLink}>Blogs</Text>
+                  </TouchableOpacity>
+                </Link>
                 <ChevronRight size={13} color="#94A3B8" />
                 <Text style={styles.breadcrumbCurrent} numberOfLines={1}>
                   {post.category}
@@ -445,14 +453,16 @@ export default function BlogPostDetailScreen() {
                 <Text style={styles.articleFooterCtaSub}>
                   Connect with peer learners or teach a live class to earn credits today.
                 </Text>
-                <TouchableOpacity
-                  style={styles.articleFooterBtn}
-                  onPress={() => router.push('/login')}
-                  activeOpacity={0.88}
-                >
-                  <Text style={styles.articleFooterBtnText}>Start Swapping Now</Text>
-                  <ArrowRight size={16} color="#FFFFFF" />
-                </TouchableOpacity>
+                <Link href="/login" asChild>
+                  <TouchableOpacity
+                    style={styles.articleFooterBtn}
+                    activeOpacity={0.88}
+                    accessibilityRole="link"
+                  >
+                    <Text style={styles.articleFooterBtnText}>Start Swapping Now</Text>
+                    <ArrowRight size={16} color="#FFFFFF" />
+                  </TouchableOpacity>
+                </Link>
               </View>
             </View>
           </View>
@@ -477,12 +487,12 @@ export default function BlogPostDetailScreen() {
                   ]}
                 >
                   {relatedArticles.map((item) => (
-                    <TouchableOpacity
-                      key={item.id}
-                      style={styles.relatedCard}
-                      onPress={() => router.push(`/blogs/${item.slug}` as any)}
-                      activeOpacity={0.9}
-                    >
+                    <Link key={item.id} href={`/blogs/${item.slug}` as any} asChild>
+                      <TouchableOpacity
+                        style={styles.relatedCard}
+                        activeOpacity={0.9}
+                        accessibilityRole="link"
+                      >
                       <Image
                         source={{ uri: item.coverImage }}
                         style={styles.relatedCardImage}
@@ -510,7 +520,8 @@ export default function BlogPostDetailScreen() {
                           <ArrowRight size={13} color="#6366F1" />
                         </View>
                       </View>
-                    </TouchableOpacity>
+                      </TouchableOpacity>
+                    </Link>
                   ))}
                 </View>
               </View>

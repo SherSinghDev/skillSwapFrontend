@@ -12,7 +12,7 @@ import {
   Linking,
   ActivityIndicator,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { PlayStoreButton } from '@/components/web/PlayStoreButton';
 import {
   Search,
@@ -753,42 +753,36 @@ export default function WebHomePage() {
           {/* Platform Pages Navigation Links (Teach, Learn, Swap, About Us, Privacy Policy, Contact Us) */}
           {!isMobile && (
             <View style={styles.navLinks}>
-              <TouchableOpacity
-                style={styles.navLinkItem}
-                onPress={() => router.push('/teach' as any)}
-              >
-                <Text style={styles.navLinkText}>Teach</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.navLinkItem}
-                onPress={() => router.push('/learn' as any)}
-              >
-                <Text style={styles.navLinkText}>Learn</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.navLinkItem}
-                onPress={() => router.push('/swap' as any)}
-              >
-                <Text style={styles.navLinkText}>Swap</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.navLinkItem}
-                onPress={() => router.push('/about')}
-              >
-                <Text style={styles.navLinkText}>About Us</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.navLinkItem}
-                onPress={() => router.push('/privacy')}
-              >
-                <Text style={styles.navLinkText}>Privacy Policy</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.navLinkItem}
-                onPress={() => router.push('/contact')}
-              >
-                <Text style={styles.navLinkText}>Contact Us</Text>
-              </TouchableOpacity>
+              <Link href="/teach" asChild>
+                <TouchableOpacity style={styles.navLinkItem} accessibilityRole="link">
+                  <Text style={styles.navLinkText}>Teach</Text>
+                </TouchableOpacity>
+              </Link>
+              <Link href="/learn" asChild>
+                <TouchableOpacity style={styles.navLinkItem} accessibilityRole="link">
+                  <Text style={styles.navLinkText}>Learn</Text>
+                </TouchableOpacity>
+              </Link>
+              <Link href="/swap" asChild>
+                <TouchableOpacity style={styles.navLinkItem} accessibilityRole="link">
+                  <Text style={styles.navLinkText}>Swap</Text>
+                </TouchableOpacity>
+              </Link>
+              <Link href="/about" asChild>
+                <TouchableOpacity style={styles.navLinkItem} accessibilityRole="link">
+                  <Text style={styles.navLinkText}>About Us</Text>
+                </TouchableOpacity>
+              </Link>
+              <Link href="/privacy" asChild>
+                <TouchableOpacity style={styles.navLinkItem} accessibilityRole="link">
+                  <Text style={styles.navLinkText}>Privacy Policy</Text>
+                </TouchableOpacity>
+              </Link>
+              <Link href="/contact" asChild>
+                <TouchableOpacity style={styles.navLinkItem} accessibilityRole="link">
+                  <Text style={styles.navLinkText}>Contact Us</Text>
+                </TouchableOpacity>
+              </Link>
             </View>
           )}
 
@@ -1399,15 +1393,15 @@ export default function WebHomePage() {
 
               <View style={styles.homeBlogsGrid}>
                 {homeBlogs.slice(0, 3).map((post) => (
-                  <TouchableOpacity
-                    key={post.id}
-                    style={[
-                      styles.homeBlogCard,
-                      isDesktop ? styles.homeBlogCard3Col : isTablet ? styles.homeBlogCard2Col : styles.homeBlogCard1Col,
-                    ]}
-                    onPress={() => router.push(`/blogs/${post.slug}` as any)}
-                    activeOpacity={0.88}
-                  >
+                  <Link key={post.id} href={`/blogs/${post.slug}` as any} asChild>
+                    <TouchableOpacity
+                      style={[
+                        styles.homeBlogCard,
+                        isDesktop ? styles.homeBlogCard3Col : isTablet ? styles.homeBlogCard2Col : styles.homeBlogCard1Col,
+                      ]}
+                      activeOpacity={0.88}
+                      accessibilityRole="link"
+                    >
                     <View style={styles.homeBlogCoverWrap}>
                       <Image
                         source={{ uri: post.coverImage }}
@@ -1460,21 +1454,24 @@ export default function WebHomePage() {
                         </View>
                       </View>
                     </View>
-                  </TouchableOpacity>
+                    </TouchableOpacity>
+                  </Link>
                 ))}
               </View>
 
               {/* View All Blogs Button */}
               <View style={styles.viewAllBlogsWrapper}>
-                <TouchableOpacity
-                  style={styles.viewAllBlogsBtn}
-                  onPress={() => router.push('/blogs')}
-                  activeOpacity={0.88}
-                >
-                  <BookOpen size={18} color="#FFFFFF" />
-                  <Text style={styles.viewAllBlogsBtnText}>View All Blogs & Guides</Text>
-                  <ArrowRight size={18} color="#FFFFFF" />
-                </TouchableOpacity>
+                <Link href="/blogs" asChild>
+                  <TouchableOpacity
+                    style={styles.viewAllBlogsBtn}
+                    activeOpacity={0.88}
+                    accessibilityRole="link"
+                  >
+                    <BookOpen size={18} color="#FFFFFF" />
+                    <Text style={styles.viewAllBlogsBtnText}>View All Blogs & Guides</Text>
+                    <ArrowRight size={18} color="#FFFFFF" />
+                  </TouchableOpacity>
+                </Link>
               </View>
             </View>
 
@@ -1604,40 +1601,56 @@ export default function WebHomePage() {
                 {/* Quick Links Column (Sheet Item 1: Page -> Blogs & Guides, About Us, Contact Us) */}
                 <View style={styles.footerNavCol}>
                   <Text style={styles.footerNavHeading}>Platform Pages</Text>
-                  <TouchableOpacity onPress={() => router.push('/blogs')} style={styles.footerNavLink}>
-                    <Text style={styles.footerNavLinkText}>Blogs & Guides</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => router.push('/about')} style={styles.footerNavLink}>
-                    <Text style={styles.footerNavLinkText}>About Us</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => router.push('/contact')} style={styles.footerNavLink}>
-                    <Text style={styles.footerNavLinkText}>Contact Us</Text>
-                  </TouchableOpacity>
+                  <Link href="/blogs" asChild>
+                    <TouchableOpacity style={styles.footerNavLink} accessibilityRole="link">
+                      <Text style={styles.footerNavLinkText}>Blogs & Guides</Text>
+                    </TouchableOpacity>
+                  </Link>
+                  <Link href="/about" asChild>
+                    <TouchableOpacity style={styles.footerNavLink} accessibilityRole="link">
+                      <Text style={styles.footerNavLinkText}>About Us</Text>
+                    </TouchableOpacity>
+                  </Link>
+                  <Link href="/contact" asChild>
+                    <TouchableOpacity style={styles.footerNavLink} accessibilityRole="link">
+                      <Text style={styles.footerNavLinkText}>Contact Us</Text>
+                    </TouchableOpacity>
+                  </Link>
                 </View>
 
                 {/* Most Active Categories Footer Col */}
                 <View style={styles.footerNavCol}>
                   <Text style={styles.footerNavHeading}>Core Categories</Text>
-                  <TouchableOpacity onPress={() => router.push('/teach' as any)} style={styles.footerNavLink}>
-                    <Text style={styles.footerNavLinkTextHighlight}>Teach (Earn & Share)</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => router.push('/learn' as any)} style={styles.footerNavLink}>
-                    <Text style={styles.footerNavLinkTextHighlight}>Learn (Explore Skills)</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => router.push('/swap' as any)} style={styles.footerNavLink}>
-                    <Text style={styles.footerNavLinkTextHighlight}>Swap (Skill Exchange)</Text>
-                  </TouchableOpacity>
+                  <Link href="/teach" asChild>
+                    <TouchableOpacity style={styles.footerNavLink} accessibilityRole="link">
+                      <Text style={styles.footerNavLinkTextHighlight}>Teach (Earn & Share)</Text>
+                    </TouchableOpacity>
+                  </Link>
+                  <Link href="/learn" asChild>
+                    <TouchableOpacity style={styles.footerNavLink} accessibilityRole="link">
+                      <Text style={styles.footerNavLinkTextHighlight}>Learn (Explore Skills)</Text>
+                    </TouchableOpacity>
+                  </Link>
+                  <Link href="/swap" asChild>
+                    <TouchableOpacity style={styles.footerNavLink} accessibilityRole="link">
+                      <Text style={styles.footerNavLinkTextHighlight}>Swap (Skill Exchange)</Text>
+                    </TouchableOpacity>
+                  </Link>
                 </View>
 
                 {/* App / Web Access Col */}
                 <View style={styles.footerNavCol}>
                   <Text style={styles.footerNavHeading}>Get Started</Text>
-                  <TouchableOpacity onPress={handleLoginPress} style={styles.footerNavLink}>
-                    <Text style={styles.footerNavLinkTextHighlight}>Sign In to Leteski</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => router.push('/login?flow=signup' as any)} style={styles.footerNavLink}>
-                    <Text style={styles.footerNavLinkText}>Create Account</Text>
-                  </TouchableOpacity>
+                  <Link href="/login" asChild>
+                    <TouchableOpacity style={styles.footerNavLink} accessibilityRole="link">
+                      <Text style={styles.footerNavLinkTextHighlight}>Sign In to Leteski</Text>
+                    </TouchableOpacity>
+                  </Link>
+                  <Link href="/login?flow=signup" asChild>
+                    <TouchableOpacity style={styles.footerNavLink} accessibilityRole="link">
+                      <Text style={styles.footerNavLinkText}>Create Account</Text>
+                    </TouchableOpacity>
+                  </Link>
                   <PlayStoreButton variant="footer" />
                 </View>
               </View>
@@ -1648,17 +1661,23 @@ export default function WebHomePage() {
                   © 2026 Leteski. All rights reserved. • Powered by Gizmoverse Private Limited
                 </Text>
                 <View style={styles.footerLegalLinks}>
-                  <TouchableOpacity onPress={() => router.push('/privacy')}>
-                    <Text style={styles.footerLegalText}>Privacy</Text>
-                  </TouchableOpacity>
+                  <Link href="/privacy" asChild>
+                    <TouchableOpacity accessibilityRole="link">
+                      <Text style={styles.footerLegalText}>Privacy</Text>
+                    </TouchableOpacity>
+                  </Link>
                   <Text style={styles.footerLegalDot}>•</Text>
-                  <TouchableOpacity onPress={() => router.push('/terms')}>
-                    <Text style={styles.footerLegalText}>Terms</Text>
-                  </TouchableOpacity>
+                  <Link href="/terms" asChild>
+                    <TouchableOpacity accessibilityRole="link">
+                      <Text style={styles.footerLegalText}>Terms</Text>
+                    </TouchableOpacity>
+                  </Link>
                   <Text style={styles.footerLegalDot}>•</Text>
-                  <TouchableOpacity onPress={() => router.push('/contact')}>
-                    <Text style={styles.footerLegalText}>Support</Text>
-                  </TouchableOpacity>
+                  <Link href="/contact" asChild>
+                    <TouchableOpacity accessibilityRole="link">
+                      <Text style={styles.footerLegalText}>Support</Text>
+                    </TouchableOpacity>
+                  </Link>
                 </View>
               </View>
             </footer>

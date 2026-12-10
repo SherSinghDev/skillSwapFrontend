@@ -11,7 +11,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import Head from 'expo-router/head';
-import { useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import {
   Search,
   BookOpen,
@@ -221,11 +221,12 @@ export default function BlogsPage() {
                 <Text style={styles.featuredSectionTitle}>Editor's Pick</Text>
               </View>
 
-              <TouchableOpacity
-                style={[styles.featuredCard, isMobile && styles.featuredCardMobile]}
-                onPress={() => handleOpenBlog(featuredPost)}
-                activeOpacity={0.92}
-              >
+              <Link href={`/blogs/${featuredPost.slug}` as any} asChild>
+                <TouchableOpacity
+                  style={[styles.featuredCard, isMobile && styles.featuredCardMobile]}
+                  activeOpacity={0.92}
+                  accessibilityRole="link"
+                >
                 <Image source={{ uri: featuredPost.coverImage }} style={[styles.featuredImage, isMobile && styles.featuredImageMobile]} resizeMode="cover" />
 
                 <View style={[styles.featuredContent, isMobile && styles.featuredContentMobile]}>
@@ -256,7 +257,8 @@ export default function BlogsPage() {
                     </View>
                   </View>
                 </View>
-              </TouchableOpacity>
+                </TouchableOpacity>
+              </Link>
             </View>
           )}
 
@@ -293,12 +295,12 @@ export default function BlogsPage() {
             ) : (
               <View style={[styles.blogGrid, isDesktop ? styles.blogGrid3Col : isTablet ? styles.blogGrid2Col : styles.blogGrid1Col]}>
                 {filteredPosts.map((post) => (
-                  <TouchableOpacity
-                    key={post.id}
-                    style={styles.blogCard}
-                    onPress={() => handleOpenBlog(post)}
-                    activeOpacity={0.9}
-                  >
+                  <Link key={post.id} href={`/blogs/${post.slug}` as any} asChild>
+                    <TouchableOpacity
+                      style={styles.blogCard}
+                      activeOpacity={0.9}
+                      accessibilityRole="link"
+                    >
                     <View style={styles.blogCardImageWrap}>
                       <Image source={{ uri: post.coverImage }} style={styles.blogCardImage} resizeMode="cover" />
                       <View style={[styles.cardBadge, { backgroundColor: '#FFFFFF' }]}>
@@ -339,7 +341,8 @@ export default function BlogsPage() {
                         </View>
                       </View>
                     </View>
-                  </TouchableOpacity>
+                    </TouchableOpacity>
+                  </Link>
                 ))}
               </View>
             )}

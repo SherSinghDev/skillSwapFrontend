@@ -8,7 +8,7 @@ import {
   Linking,
   Platform,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { Facebook, Instagram, Linkedin, Youtube } from 'lucide-react-native';
 import { PlayStoreButton } from '@/components/web/PlayStoreButton';
 
@@ -102,80 +102,88 @@ export function WebFooter() {
         {/* Quick Links Column */}
         <View style={styles.footerNavCol}>
           <Text style={styles.footerNavHeading}>Platform Pages</Text>
-          <TouchableOpacity
-            onPress={() => router.push('/blogs')}
-            style={styles.footerNavLink}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerNavLinkText}>Blogs &amp; Guides</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push('/about')}
-            style={styles.footerNavLink}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerNavLinkText}>About Us</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push('/contact')}
-            style={styles.footerNavLink}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerNavLinkText}>Contact Us</Text>
-          </TouchableOpacity>
+          <Link href="/blogs" asChild>
+            <TouchableOpacity
+              style={styles.footerNavLink}
+              accessibilityRole="link"
+            >
+              <Text style={styles.footerNavLinkText}>Blogs &amp; Guides</Text>
+            </TouchableOpacity>
+          </Link>
+          <Link href="/about" asChild>
+            <TouchableOpacity
+              style={styles.footerNavLink}
+              accessibilityRole="link"
+            >
+              <Text style={styles.footerNavLinkText}>About Us</Text>
+            </TouchableOpacity>
+          </Link>
+          <Link href="/contact" asChild>
+            <TouchableOpacity
+              style={styles.footerNavLink}
+              accessibilityRole="link"
+            >
+              <Text style={styles.footerNavLinkText}>Contact Us</Text>
+            </TouchableOpacity>
+          </Link>
         </View>
 
         {/* Core Categories Footer Col */}
         <View style={styles.footerNavCol}>
           <Text style={styles.footerNavHeading}>Core Categories</Text>
-          <TouchableOpacity
-            onPress={() => router.push('/teach' as any)}
-            style={styles.footerNavLink}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerNavLinkTextHighlight}>
-              Teach (Earn &amp; Share)
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push('/learn' as any)}
-            style={styles.footerNavLink}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerNavLinkTextHighlight}>
-              Learn (Explore Skills)
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push('/swap' as any)}
-            style={styles.footerNavLink}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerNavLinkTextHighlight}>
-              Swap (Skill Exchange)
-            </Text>
-          </TouchableOpacity>
+          <Link href="/teach" asChild>
+            <TouchableOpacity
+              style={styles.footerNavLink}
+              accessibilityRole="link"
+            >
+              <Text style={styles.footerNavLinkTextHighlight}>
+                Teach (Earn &amp; Share)
+              </Text>
+            </TouchableOpacity>
+          </Link>
+          <Link href="/learn" asChild>
+            <TouchableOpacity
+              style={styles.footerNavLink}
+              accessibilityRole="link"
+            >
+              <Text style={styles.footerNavLinkTextHighlight}>
+                Learn (Explore Skills)
+              </Text>
+            </TouchableOpacity>
+          </Link>
+          <Link href="/swap" asChild>
+            <TouchableOpacity
+              style={styles.footerNavLink}
+              accessibilityRole="link"
+            >
+              <Text style={styles.footerNavLinkTextHighlight}>
+                Swap (Skill Exchange)
+              </Text>
+            </TouchableOpacity>
+          </Link>
         </View>
 
         {/* App / Web Access Col */}
         <View style={styles.footerNavCol}>
           <Text style={styles.footerNavHeading}>Get Started</Text>
-          <TouchableOpacity
-            onPress={handleLoginPress}
-            style={styles.footerNavLink}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerNavLinkTextHighlight}>
-              Sign In to Leteski
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => router.push('/login?flow=signup' as any)}
-            style={styles.footerNavLink}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerNavLinkText}>Create Account</Text>
-          </TouchableOpacity>
+          <Link href="/login" asChild>
+            <TouchableOpacity
+              style={styles.footerNavLink}
+              accessibilityRole="link"
+            >
+              <Text style={styles.footerNavLinkTextHighlight}>
+                Sign In to Leteski
+              </Text>
+            </TouchableOpacity>
+          </Link>
+          <Link href="/login?flow=signup" asChild>
+            <TouchableOpacity
+              style={styles.footerNavLink}
+              accessibilityRole="link"
+            >
+              <Text style={styles.footerNavLinkText}>Create Account</Text>
+            </TouchableOpacity>
+          </Link>
           <PlayStoreButton variant="footer" />
         </View>
       </View>
@@ -186,26 +194,23 @@ export function WebFooter() {
           © 2026 Leteski. All rights reserved. • Powered by Gizmoverse Private Limited
         </Text>
         <View style={styles.footerLegalLinks}>
-          <TouchableOpacity
-            onPress={() => router.push('/privacy')}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerLegalText}>Privacy</Text>
-          </TouchableOpacity>
+          <Link href="/privacy" asChild>
+            <TouchableOpacity accessibilityRole="link">
+              <Text style={styles.footerLegalText}>Privacy</Text>
+            </TouchableOpacity>
+          </Link>
           <Text style={styles.footerLegalDot}>•</Text>
-          <TouchableOpacity
-            onPress={() => router.push('/terms')}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerLegalText}>Terms</Text>
-          </TouchableOpacity>
+          <Link href="/terms" asChild>
+            <TouchableOpacity accessibilityRole="link">
+              <Text style={styles.footerLegalText}>Terms</Text>
+            </TouchableOpacity>
+          </Link>
           <Text style={styles.footerLegalDot}>•</Text>
-          <TouchableOpacity
-            onPress={() => router.push('/contact')}
-            accessibilityRole="link"
-          >
-            <Text style={styles.footerLegalText}>Support</Text>
-          </TouchableOpacity>
+          <Link href="/contact" asChild>
+            <TouchableOpacity accessibilityRole="link">
+              <Text style={styles.footerLegalText}>Support</Text>
+            </TouchableOpacity>
+          </Link>
         </View>
       </View>
     </>

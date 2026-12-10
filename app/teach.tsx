@@ -10,7 +10,7 @@ import {
   Platform,
   Linking,
 } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Link, Stack, useRouter } from 'expo-router';
 import Head from 'expo-router/head';
 import {
   Code,
@@ -208,13 +208,15 @@ export default function TeachScreen() {
                 <Text style={styles.heroPrimaryBtnText}>Start Teaching Today</Text>
                 <ArrowRight size={18} color="#FFFFFF" />
               </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.heroSecondaryBtn}
-                onPress={() => router.push('/swap' as any)}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.heroSecondaryBtnText}>Explore Skill Exchange</Text>
-              </TouchableOpacity>
+              <Link href="/swap" asChild>
+                <TouchableOpacity
+                  style={styles.heroSecondaryBtn}
+                  activeOpacity={0.85}
+                  accessibilityRole="link"
+                >
+                  <Text style={styles.heroSecondaryBtnText}>Explore Skill Exchange</Text>
+                </TouchableOpacity>
+              </Link>
             </View>
 
             {/* Stats row */}

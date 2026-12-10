@@ -8,7 +8,7 @@ import {
   useWindowDimensions,
   Platform,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { Compass, LogIn, ArrowRight, Menu, X } from 'lucide-react-native';
 import { useAuth } from '@/providers/auth';
 import { PlayStoreButton } from '@/components/web/PlayStoreButton';
@@ -50,13 +50,13 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
   const content = (
     <View style={[styles.headerInner, isMobile && styles.headerInnerMobile]}>
       {/* Logo with homepage link */}
-      <TouchableOpacity
-        style={[styles.logoContainer, isMobile && styles.logoContainerMobile]}
-        onPress={() => router.push('/')}
-        activeOpacity={0.8}
-        accessibilityRole="link"
-        accessibilityLabel="Go to Leteski Homepage"
-      >
+      <Link href="/" asChild>
+        <TouchableOpacity
+          style={[styles.logoContainer, isMobile && styles.logoContainerMobile]}
+          activeOpacity={0.8}
+          accessibilityRole="link"
+          accessibilityLabel="Go to Leteski Homepage"
+        >
         <View style={[styles.logoImageWrapper, isMobile && styles.logoImageWrapperMobile]}>
           <Image
             source={{ uri: APP_LOGO }}
@@ -75,7 +75,8 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
             <Text style={styles.logoTagline} className="logo-tagline">SKILL EXCHANGE PLATFORM</Text>
           )}
         </View>
-      </TouchableOpacity>
+        </TouchableOpacity>
+      </Link>
 
       {/* Platform Pages Navigation Links */}
       {!isMobile && (
@@ -83,23 +84,23 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
           {navLinks.map((item) => {
             const isActive = activeRoute === item.route;
             return (
-              <TouchableOpacity
-                key={item.route}
-                style={styles.navLinkItem}
-                onPress={() => router.push(item.route as any)}
-                accessibilityRole="link"
-                accessibilityLabel={`Navigate to ${item.label}`}
-              >
-                <Text
-                  style={[
-                    styles.navLinkText,
-                    isActive && styles.navLinkTextActive,
-                  ]}
+              <Link key={item.route} href={item.route as any} asChild>
+                <TouchableOpacity
+                  style={styles.navLinkItem}
+                  accessibilityRole="link"
+                  accessibilityLabel={`Navigate to ${item.label}`}
                 >
-                  {item.label}
-                </Text>
-                {isActive && <View style={styles.activeIndicator} />}
-              </TouchableOpacity>
+                  <Text
+                    style={[
+                      styles.navLinkText,
+                      isActive && styles.navLinkTextActive,
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+                  {isActive && <View style={styles.activeIndicator} />}
+                </TouchableOpacity>
+              </Link>
             );
           })}
         </View>
@@ -109,38 +110,41 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
       <View style={[styles.headerAuth, isMobile && styles.headerAuthMobile]}>
         <PlayStoreButton variant="header" compact={isMobile} />
         {isAuthenticated ? (
-          <TouchableOpacity
-            style={[styles.dashboardBtn, isMobile && styles.dashboardBtnMobile]}
-            onPress={handleDashboardPress}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-          >
-            <Compass size={isMobile ? 14 : 16} color="#FFFFFF" />
-            <Text style={[styles.dashboardBtnText, isMobile && styles.dashboardBtnTextMobile]}>
-              {isMobile ? 'Open' : 'Open Platform'}
-            </Text>
-          </TouchableOpacity>
+          <Link href="/(tabs)/home" asChild>
+            <TouchableOpacity
+              style={[styles.dashboardBtn, isMobile && styles.dashboardBtnMobile]}
+              activeOpacity={0.85}
+              accessibilityRole="link"
+            >
+              <Compass size={isMobile ? 14 : 16} color="#FFFFFF" />
+              <Text style={[styles.dashboardBtnText, isMobile && styles.dashboardBtnTextMobile]}>
+                {isMobile ? 'Open' : 'Open Platform'}
+              </Text>
+            </TouchableOpacity>
+          </Link>
         ) : (
           <View style={styles.authBtnGroup}>
-            <TouchableOpacity
-              style={[styles.loginBtn, isMobile && styles.loginBtnMobile]}
-              onPress={handleLoginPress}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-            >
-              <LogIn size={isMobile ? 13 : 15} color="#4F46E5" />
-              <Text style={[styles.loginBtnText, isMobile && styles.loginBtnTextMobile]}>Log In</Text>
-            </TouchableOpacity>
-            {!isMobile && (
+            <Link href="/login" asChild>
               <TouchableOpacity
-                style={styles.signupBtn}
-                onPress={handleSignUpPress}
+                style={[styles.loginBtn, isMobile && styles.loginBtnMobile]}
                 activeOpacity={0.85}
-                accessibilityRole="button"
+                accessibilityRole="link"
               >
-                <Text style={styles.signupBtnText}>Get Started</Text>
-                <ArrowRight size={14} color="#FFFFFF" />
+                <LogIn size={isMobile ? 13 : 15} color="#4F46E5" />
+                <Text style={[styles.loginBtnText, isMobile && styles.loginBtnTextMobile]}>Log In</Text>
               </TouchableOpacity>
+            </Link>
+            {!isMobile && (
+              <Link href={"/register" as any} asChild>
+                <TouchableOpacity
+                  style={styles.signupBtn}
+                  activeOpacity={0.85}
+                  accessibilityRole="link"
+                >
+                  <Text style={styles.signupBtnText}>Get Started</Text>
+                  <ArrowRight size={14} color="#FFFFFF" />
+                </TouchableOpacity>
+              </Link>
             )}
           </View>
         )}

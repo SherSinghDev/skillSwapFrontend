@@ -9,7 +9,7 @@ import {
   useWindowDimensions,
   Platform,
 } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Link, Stack, useRouter } from 'expo-router';
 import Head from 'expo-router/head';
 import {
   Code,
@@ -200,13 +200,15 @@ export default function LearnScreen() {
                 <Text style={styles.heroPrimaryBtnText}>Explore All Courses</Text>
                 <ArrowRight size={18} color="#FFFFFF" />
               </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.heroSecondaryBtn}
-                onPress={() => router.push('/swap' as any)}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.heroSecondaryBtnText}>Trade Skills Free (Skill Exchange)</Text>
-              </TouchableOpacity>
+              <Link href="/swap" asChild>
+                <TouchableOpacity
+                  style={styles.heroSecondaryBtn}
+                  activeOpacity={0.85}
+                  accessibilityRole="link"
+                >
+                  <Text style={styles.heroSecondaryBtnText}>Trade Skills Free (Skill Exchange)</Text>
+                </TouchableOpacity>
+              </Link>
             </View>
 
             {/* Feature Highlights */}

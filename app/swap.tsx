@@ -9,7 +9,7 @@ import {
   useWindowDimensions,
   Platform,
 } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Link, Stack, useRouter } from 'expo-router';
 import Head from 'expo-router/head';
 import {
   Zap,
@@ -202,13 +202,15 @@ export default function SwapScreen() {
                 <Text style={styles.heroPrimaryBtnText}>Start a Skill Swap</Text>
                 <ArrowRight size={18} color="#FFFFFF" />
               </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.heroSecondaryBtn}
-                onPress={() => router.push('/(tabs)/explore' as any)}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.heroSecondaryBtnText}>Explore Available Skills</Text>
-              </TouchableOpacity>
+              <Link href="/(tabs)/explore" asChild>
+                <TouchableOpacity
+                  style={styles.heroSecondaryBtn}
+                  activeOpacity={0.85}
+                  accessibilityRole="link"
+                >
+                  <Text style={styles.heroSecondaryBtnText}>Explore Available Skills</Text>
+                </TouchableOpacity>
+              </Link>
             </View>
 
             {/* Quick Stats */}
