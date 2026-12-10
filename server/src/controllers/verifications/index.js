@@ -916,15 +916,11 @@ router.post('/aadhaar/verify-otp', async (req, res) => {
     }
 });
 
-const { S3Client, PutObjectCommand } = require('@aws-sdk/client-s3');
+const { uploadMulterFileToS3 } = require('../../utils/s3Storage');
 
 const introVideoUpload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: 50 * 1024 * 1024 },
-});
-
-const s3Client = new S3Client({
-    region: process.env.AWS_REGION || 'ap-south-1',
 });
 
 // Upload Teacher Intro Video to S3
@@ -937,23 +933,15 @@ router.post('/intro-video', introVideoUpload.single('video'), async (req, res) =
         if (!userId) {
             return res.status(400).json({ success: false, message: 'userId is required' });
         }
-        const bucket = process.env.AWS_S3_BUCKET || process.env.S3_BUCKET;
-        const region = process.env.AWS_REGION || 'ap-south-1';
-        if (!bucket) {
-            return res.status(500).json({ success: false, message: 'AWS_S3_BUCKET is not configured' });
-        }
 
-        const key = `intro-videos/${userId}-${Date.now()}.mp4`;
-        await s3Client.send(
-            new PutObjectCommand({
-                Bucket: bucket,
-                Key: key,
-                Body: req.file.buffer,
-                ContentType: req.file.mimetype || 'video/mp4',
-            })
-        );
+        const uploaded = await uploadMulterFileToS3(req.file, {
+            folder: 'verifications',
+            prefix: `intro-${userId}`,
+            fallbackExt: '.mp4',
+        });
 
-        const videoUrl = `https://${bucket}.s3.${region}.amazonaws.com/${key}`;
+        const baseUrl = `${req.protocol}://${req.get('host')}`;
+        const videoUrl = `${baseUrl}${uploaded.url}`;
 
         await User.findByIdAndUpdate(userId, {
             $set: {
