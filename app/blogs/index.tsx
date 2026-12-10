@@ -223,7 +223,7 @@ export default function BlogsPage() {
 
               <Link href={`/blogs/${featuredPost.slug}` as any} asChild>
                 <TouchableOpacity
-                  style={[styles.featuredCard, isMobile && styles.featuredCardMobile]}
+                  style={StyleSheet.flatten([styles.featuredCard, isMobile && styles.featuredCardMobile])}
                   activeOpacity={0.92}
                   accessibilityRole="link"
                 >

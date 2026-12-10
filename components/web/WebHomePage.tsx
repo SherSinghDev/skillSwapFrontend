@@ -1395,10 +1395,10 @@ export default function WebHomePage() {
                 {homeBlogs.slice(0, 3).map((post) => (
                   <Link key={post.id} href={`/blogs/${post.slug}` as any} asChild>
                     <TouchableOpacity
-                      style={[
+                      style={StyleSheet.flatten([
                         styles.homeBlogCard,
                         isDesktop ? styles.homeBlogCard3Col : isTablet ? styles.homeBlogCard2Col : styles.homeBlogCard1Col,
-                      ]}
+                      ])}
                       activeOpacity={0.88}
                       accessibilityRole="link"
                     >

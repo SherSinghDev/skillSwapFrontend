@@ -52,7 +52,7 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
       {/* Logo with homepage link */}
       <Link href="/" asChild>
         <TouchableOpacity
-          style={[styles.logoContainer, isMobile && styles.logoContainerMobile]}
+          style={StyleSheet.flatten([styles.logoContainer, isMobile && styles.logoContainerMobile])}
           activeOpacity={0.8}
           accessibilityRole="link"
           accessibilityLabel="Go to Leteski Homepage"
@@ -112,7 +112,7 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
         {isAuthenticated ? (
           <Link href="/(tabs)/home" asChild>
             <TouchableOpacity
-              style={[styles.dashboardBtn, isMobile && styles.dashboardBtnMobile]}
+              style={StyleSheet.flatten([styles.dashboardBtn, isMobile && styles.dashboardBtnMobile])}
               activeOpacity={0.85}
               accessibilityRole="link"
             >
@@ -126,7 +126,7 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
           <View style={styles.authBtnGroup}>
             <Link href="/login" asChild>
               <TouchableOpacity
-                style={[styles.loginBtn, isMobile && styles.loginBtnMobile]}
+                style={StyleSheet.flatten([styles.loginBtn, isMobile && styles.loginBtnMobile])}
                 activeOpacity={0.85}
                 accessibilityRole="link"
               >
