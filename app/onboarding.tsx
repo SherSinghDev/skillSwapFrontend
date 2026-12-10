@@ -209,8 +209,34 @@ export default function OnboardingScreen() {
         quality: 0.8,
       });
       if (!result.canceled && result.assets?.[0]?.uri) {
-        setIntroVideoUri(result.assets[0].uri);
+        const localUri = result.assets[0].uri;
+        setIntroVideoUri(localUri);
         setIntroVideoSkipped(false);
+        let finalUrl = localUri;
+        try {
+          const formData = new FormData();
+          if (Platform.OS === 'web') {
+            const resp = await fetch(localUri);
+            const blob = await resp.blob();
+            formData.append('video', blob, `intro-${Date.now()}.mp4`);
+          } else {
+            formData.append('video', {
+              uri: localUri,
+              name: `intro-${Date.now()}.mp4`,
+              type: 'video/mp4',
+            } as any);
+          }
+          formData.append('userId', String(currentUser?.id || ''));
+          const uploadRes = await fetch(`${url}/verifications/intro-video`, {
+            method: 'POST',
+            body: formData,
+          });
+          if (uploadRes.ok) {
+            const data = await uploadRes.json().catch(() => ({}));
+            if (data.videoUrl) finalUrl = data.videoUrl;
+          }
+        } catch {}
+
         const raw = await AsyncStorage.getItem('@leteski/teacher_intro_videos');
         const list = raw ? JSON.parse(raw) : [];
         list.unshift({
@@ -219,7 +245,7 @@ export default function OnboardingScreen() {
           teacherName: currentUser?.name || 'Teacher',
           teacherEmail: currentUser?.email || '',
           teacherAvatar: currentUser?.avatarUrl || '',
-          videoUri: result.assets[0].uri,
+          videoUri: finalUrl,
           status: 'pending',
           submittedAt: new Date().toISOString(),
         });

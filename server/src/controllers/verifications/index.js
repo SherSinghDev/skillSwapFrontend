@@ -941,15 +941,18 @@ router.post('/intro-video', introVideoUpload.single('video'), async (req, res) =
         const baseUrl = `${req.protocol}://${req.get('host')}`;
         const videoUrl = `${baseUrl}${uploaded.url}`;
 
-        await User.findByIdAndUpdate(userId, {
-            $set: {
-                'verifications.introVideo': {
+        await VerificationRequest.findOneAndUpdate(
+            { userId: new mongoose.Types.ObjectId(userId), type: 'introVideo' },
+            {
+                $set: {
                     status: 'pending',
-                    videoUrl,
-                    submittedAt: new Date(),
+                    details: videoUrl,
+                    documentUrl: videoUrl,
+                    moderatedAt: null,
                 },
             },
-        });
+            { upsert: true, new: true }
+        );
 
         return res.json({ success: true, videoUrl, status: 'pending' });
     } catch (err) {
@@ -961,19 +964,20 @@ router.post('/intro-video', introVideoUpload.single('video'), async (req, res) =
 // Admin: Get all Teacher Intro Videos
 router.get('/intro-videos', async (req, res) => {
     try {
-        const users = await User.find({ 'verifications.introVideo.videoUrl': { $exists: true } })
-            .select('name email avatarUrl verifications.introVideo')
+        const requests = await VerificationRequest.find({ type: 'introVideo' })
+            .populate('userId', 'name email avatarUrl')
+            .sort({ updatedAt: -1 })
             .lean();
 
-        const videos = users.map((u) => ({
-            id: String(u._id),
-            userId: String(u._id),
-            teacherName: u.name || 'Teacher',
-            teacherEmail: u.email || '',
-            teacherAvatar: u.avatarUrl || '',
-            videoUri: u.verifications?.introVideo?.videoUrl || '',
-            status: u.verifications?.introVideo?.status || 'pending',
-            submittedAt: u.verifications?.introVideo?.submittedAt || new Date().toISOString(),
+        const videos = requests.map((r) => ({
+            id: String(r._id),
+            userId: String(r.userId?._id || r.userId || ''),
+            teacherName: r.userId?.name || 'Teacher',
+            teacherEmail: r.userId?.email || '',
+            teacherAvatar: r.userId?.avatarUrl || '',
+            videoUri: r.documentUrl || r.details || '',
+            status: r.status || 'pending',
+            submittedAt: r.updatedAt || r.createdAt || new Date().toISOString(),
         }));
 
         return res.json({ success: true, videos });
@@ -990,8 +994,8 @@ router.patch('/intro-videos/:id', async (req, res) => {
         if (!['verified', 'rejected', 'pending'].includes(status)) {
             return res.status(400).json({ success: false, message: 'Invalid status' });
         }
-        await User.findByIdAndUpdate(req.params.id, {
-            $set: { 'verifications.introVideo.status': status },
+        await VerificationRequest.findByIdAndUpdate(req.params.id, {
+            $set: { status, moderatedAt: new Date() },
         });
         return res.json({ success: true, status });
     } catch (err) {
