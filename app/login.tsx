@@ -1285,7 +1285,7 @@ export default function LoginScreen() {
                       <TouchableOpacity
                         testID="signup-btn"
                         style={[styles.primaryBtn, isPending && styles.primaryBtnDisabled]}
-                        onPress={completingUserId ? onCompleteProfileSubmit : onEmailSignUp}
+                        onPress={(completingUserId || (verifiedEmail && verifiedPhone)) ? onCompleteProfileSubmit : onEmailSignUp}
                         disabled={isPending}
                         activeOpacity={0.8}
                       >
@@ -1299,7 +1299,7 @@ export default function LoginScreen() {
                             <ActivityIndicator color="#fff" />
                           ) : (
                             <Text style={styles.primaryBtnText}>
-                              {completingUserId ? 'Complete Profile & Continue' : 'Continue to Verification'}
+                              {(completingUserId || (verifiedEmail && verifiedPhone)) ? 'Complete Profile & Continue' : 'Continue to Verification'}
                             </Text>
                           )}
                         </LinearGradient>
