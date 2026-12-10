@@ -16,7 +16,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ShieldCheck,
   Mail,
@@ -39,27 +38,17 @@ import {
   RefreshCw,
   Video as VideoIcon,
 } from 'lucide-react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState, useMemo } from 'react';
-// import AsyncStorage from '@react-native-async-storage/async-storage';
 import { trpc } from '@/lib/trpc';
 import Colors from '@/constants/colors';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { VerificationCard } from '@/components/VerificationCard';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TrustScoreBadge } from '@/components/TrustScoreBadge';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SkillBadge } from '@/components/SkillBadge';
 import url from '@/constants/backurl';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { sendAadhaarOtp, verifyAadhaarOtp } from '@/constants/ekyc';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCurrentUser } from '@/providers/current-user';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '@/providers/auth';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAlert } from '@/providers/alert';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSocket } from '@/providers/socket';
 
 type VerificationType =
