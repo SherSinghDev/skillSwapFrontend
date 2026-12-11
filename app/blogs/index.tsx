@@ -25,6 +25,28 @@ import { WebHeader } from '@/components/web/WebHeader';
 import UserAvatar from '@/components/UserAvatar';
 import { WebFooter } from '@/components/web/WebFooter';
 
+const WebH1 = ({ style, children, ...props }: any) => (
+  <Text
+    style={style}
+    accessibilityRole="header"
+    {...(Platform.OS === 'web' ? { role: 'heading', 'aria-level': 1 } : {})}
+    {...props}
+  >
+    {children}
+  </Text>
+);
+
+const WebH2 = ({ style, children, ...props }: any) => (
+  <Text
+    style={style}
+    accessibilityRole="header"
+    {...(Platform.OS === 'web' ? { role: 'heading', 'aria-level': 2 } : {})}
+    {...props}
+  >
+    {children}
+  </Text>
+);
+
 export default function BlogsPage() {
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -122,17 +144,17 @@ export default function BlogsPage() {
   return (
     <>
       <Head>
-        <title>Leteski Blogs – Learn, Teach &amp; Exchange Skills</title>
+        <title>Leteski Blogs – Learn Skills, Tips &amp; Guides</title>
         <meta
           name="description"
-          content="Explore the Leteski blog for insights, tips, and guides on technology, creative arts, languages, and personal growth. Learn new skills and share your knowledge."
+          content="Explore Leteski Blogs for helpful guides, tips, and insights on learning new skills, teaching, skill exchange, personal growth, and discovering new opportunities."
         />
         <meta name="keywords" content="skill swap blog, peer learning guides, live online teaching, credit economy, skill exchange education tutorials" />
         <link rel="canonical" href="https://leteski.com/blogs" />
-        <meta property="og:title" content="Leteski Blogs – Learn, Teach &amp; Exchange Skills" />
+        <meta property="og:title" content="Leteski Blogs – Learn Skills, Tips &amp; Guides" />
         <meta
           property="og:description"
-          content="Explore the Leteski blog for insights, tips, and guides on technology, creative arts, languages, and personal growth. Learn new skills and share your knowledge."
+          content="Explore Leteski Blogs for helpful guides, tips, and insights on learning new skills, teaching, skill exchange, personal growth, and discovering new opportunities."
         />
         <meta property="og:image" content="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?fit=crop&w=1200&h=630&q=85&auto=format" />
         <meta property="og:url" content="https://leteski.com/blogs" />
@@ -170,7 +192,7 @@ export default function BlogsPage() {
               <Sparkles size={14} color="#6366F1" />
               <Text style={styles.heroBadgeText}>Leteski Knowledge Hub</Text>
             </View>
-            <Text style={[styles.heroTitle, isMobile && styles.heroTitleMobile]}>Stories, Guides &amp; Insights for Skill Swappers</Text>
+            <WebH1 style={[styles.heroTitle, isMobile && styles.heroTitleMobile]}>Stories, Guides &amp; Insights for Skill Swappers</WebH1>
             <Text style={[styles.heroSubtitle, isMobile && styles.heroSubtitleMobile]}>
               Learn how to exchange your skills, teach live classes, maximize your credit balance, and grow your personal economy without spending a rupee.
             </Text>
@@ -220,7 +242,7 @@ export default function BlogsPage() {
             <View style={styles.featuredSection}>
               <View style={styles.featuredSectionHeader}>
                 <Sparkles size={16} color="#6366F1" />
-                <Text style={styles.featuredSectionTitle}>Editor's Pick</Text>
+                <WebH2 style={styles.featuredSectionTitle}>Editor's Pick</WebH2>
               </View>
 
               <Link href={`/blogs/${featuredPost.slug}` as any} asChild>
@@ -268,9 +290,9 @@ export default function BlogsPage() {
           <View style={styles.articlesSection}>
             <View style={styles.articlesSectionHeader}>
               <View>
-                <Text style={styles.articlesSectionTitle}>
+                <WebH2 style={styles.articlesSectionTitle}>
                   {selectedCategory === 'All' ? 'Latest Guides & Articles' : `${selectedCategory} Articles`}
-                </Text>
+                </WebH2>
                 <Text style={styles.articlesSectionCount}>
                   Showing {filteredPosts.length} {filteredPosts.length === 1 ? 'article' : 'articles'}
                 </Text>
@@ -358,7 +380,7 @@ export default function BlogsPage() {
                   <Tag size={13} color="#818CF8" />
                   <Text style={styles.ctaBadgeText}>Ready to apply your knowledge?</Text>
                 </View>
-                <Text style={styles.ctaBannerTitle}>Start Trading Skills on Leteski Today</Text>
+                <WebH2 style={styles.ctaBannerTitle}>Start Trading Skills on Leteski Today</WebH2>
                 <Text style={styles.ctaBannerText}>
                   Join thousands of learners, teachers, and professionals exchanging knowledge through 1-on-1 swaps and live group classes.
                 </Text>

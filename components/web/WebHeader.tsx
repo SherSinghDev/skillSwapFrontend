@@ -135,7 +135,7 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
               </TouchableOpacity>
             </Link>
             {!isMobile && (
-              <Link href={"/register" as any} asChild>
+              <Link href={"/login?flow=signup" as any} asChild>
                 <TouchableOpacity
                   style={styles.signupBtn}
                   activeOpacity={0.85}

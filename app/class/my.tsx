@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View, FlatList, TouchableOpacity, Image, ScrollView, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Calendar, Clock, Users, Coins, Plus, CheckCircle2, XCircle, Sparkles, Repeat, CreditCard, Video } from 'lucide-react-native';
@@ -115,9 +115,16 @@ export default function MyClassesScreen() {
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const { getMyTeachingClasses, getMyEnrolledClasses } = useClasses();
-  const { currentUser } = useCurrentUser();
+  const { currentUser, activeRole } = useCurrentUser();
+  const isLearner = activeRole === 'learner';
   const { showAlert } = useAlert();
-  const [segment, setSegment] = useState<Segment>('teaching');
+  const [segment, setSegment] = useState<Segment>(isLearner ? 'enrolled' : 'teaching');
+
+  useEffect(() => {
+    if (isLearner && segment !== 'enrolled') {
+      setSegment('enrolled');
+    }
+  }, [isLearner, segment]);
 
   const isDemoUser = !currentUser || currentUser.id === '1' || (currentUser as any)?.isDemo;
 
@@ -152,17 +159,22 @@ export default function MyClassesScreen() {
         style={[s.header, isSmallScreen && s.headerMobile, { paddingTop: insets.top + (isSmallScreen ? 12 : 16) }]}
       >
         <Text style={[s.headerTitle, isSmallScreen && s.headerTitleMobile]}>My Classes</Text>
-        <Text style={[s.headerSub, isSmallScreen && s.headerSubMobile]}>Manage your teaching and enrolled classes</Text>
-        <TouchableOpacity
-          style={[s.createBtn, isSmallScreen && s.createBtnMobile]}
-          onPress={handleCreateClassPress}
-          activeOpacity={0.8}
-        >
-          <Plus size={isSmallScreen ? 15 : 18} color="#FFFFFF" />
-          <Text style={[s.createBtnText, isSmallScreen && s.createBtnTextMobile]}>Create Class</Text>
-        </TouchableOpacity>
+        <Text style={[s.headerSub, isSmallScreen && s.headerSubMobile]}>
+          {isLearner ? 'View your enrolled classes' : 'Manage your teaching and enrolled classes'}
+        </Text>
+        {!isLearner && (
+          <TouchableOpacity
+            style={[s.createBtn, isSmallScreen && s.createBtnMobile]}
+            onPress={handleCreateClassPress}
+            activeOpacity={0.8}
+          >
+            <Plus size={isSmallScreen ? 15 : 18} color="#FFFFFF" />
+            <Text style={[s.createBtnText, isSmallScreen && s.createBtnTextMobile]}>Create Class</Text>
+          </TouchableOpacity>
+        )}
       </LinearGradient>
 
+      {!isLearner && (
       <View style={[s.segmentRow, isSmallScreen && s.segmentRowMobile]}>
         <TouchableOpacity
           style={[s.segment, isSmallScreen && s.segmentMobile, segment === 'teaching' && s.segmentActive]}
@@ -179,6 +191,7 @@ export default function MyClassesScreen() {
           <Text style={[s.segmentText, isSmallScreen && s.segmentTextMobile, segment === 'enrolled' && s.segmentTextActive]}>Enrolled ({enrolledClasses.length})</Text>
         </TouchableOpacity>
       </View>
+      )}
 
       <FlatList
         data={displayClasses}

@@ -65,7 +65,8 @@ const genId = (prefix: string): string =>
 export default function EditProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { currentUser, loadUser } = useCurrentUser();
+  const { currentUser, loadUser, activeRole } = useCurrentUser();
+  const isLearnerMode = activeRole === 'learner';
   const { showAlert } = useAlert();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
@@ -838,6 +839,7 @@ export default function EditProfileScreen() {
           </View>
 
           {/* TEACHER CREDENTIALS & DETAILS SECTION */}
+          {!isLearnerMode && (
           <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
             <View style={styles.sectionHeaderWrap}>
               <GraduationCap size={isSmallScreen ? 16 : 20} color="#10B981" />
@@ -1086,9 +1088,10 @@ export default function EditProfileScreen() {
               </View>
             </View>
           </View>
+          )}
 
           {/* TEACHER PRICING & PROMOTION SECTION */}
-          {teachSkills.length > 0 && (
+          {!isLearnerMode && teachSkills.length > 0 && (
             <View style={styles.section}>
               <View style={styles.pricingSectionHeader}>
                 <TrendingUp size={isSmallScreen ? 15 : 18} color="#10B981" />

@@ -820,7 +820,7 @@ export default function WebHomePage() {
                   </TouchableOpacity>
                 </Link>
                 {!isMobile && (
-                  <Link href="/login" asChild>
+                  <Link href={"/login?flow=signup" as any} asChild>
                     <TouchableOpacity style={styles.signupBtn} activeOpacity={0.85} accessibilityRole="link">
                       <Text style={styles.signupBtnText}>Get Started</Text>
                       <ArrowRight size={14} color="#FFFFFF" />

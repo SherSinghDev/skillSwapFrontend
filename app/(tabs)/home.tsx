@@ -45,6 +45,8 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
+  const contentMaxWidth = windowWidth;
   const safeTopInset = useSafeTopInset(isSmallScreen ? 14 : 24);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('All');
@@ -115,20 +117,21 @@ export default function HomeScreen() {
   };
 
   const numSkillColumns = useMemo(() => {
+    if (windowWidth >= 1280) return 5;
     if (windowWidth >= 840) return 4;
     if (windowWidth >= 600) return 3;
     return 2; // In mobile devices, always show 2 cards in a row
   }, [windowWidth]);
 
-  const skillGridPadding = isSmallScreen ? (windowWidth < 360 ? 12 : 16) : 20;
-  const skillGridGap = isSmallScreen ? (windowWidth < 360 ? 8 : 12) : 16;
+  const skillGridPadding = isSmallScreen ? (windowWidth < 360 ? 12 : 16) : (isDesktop ? 28 : 20);
+  const skillGridGap = isSmallScreen ? (windowWidth < 360 ? 8 : 12) : (isDesktop ? 18 : 16);
 
   const skillCardWidth = useMemo(() => {
     const totalPadding = skillGridPadding * 2;
     const totalGap = (numSkillColumns - 1) * skillGridGap;
-    const availableWidth = windowWidth - totalPadding - totalGap;
+    const availableWidth = contentMaxWidth - totalPadding - totalGap;
     return Math.floor(availableWidth / numSkillColumns);
-  }, [windowWidth, numSkillColumns, skillGridPadding, skillGridGap]);
+  }, [contentMaxWidth, numSkillColumns, skillGridPadding, skillGridGap]);
 
   // Horizontal carousel metrics for mobile (2 visible cards in a row with horizontal scroll)
   const horizontalScrollPadding = isSmallScreen ? (windowWidth < 360 ? 12 : 16) : 20;
@@ -633,12 +636,39 @@ export default function HomeScreen() {
           colors={['#6366F1', '#818CF8']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={[styles.header, isSmallScreen && styles.headerSmall, { paddingTop: safeTopInset }]}
+          style={[styles.header, isSmallScreen && styles.headerSmall, isDesktop && { paddingHorizontal: 28, paddingBottom: 24 }, { paddingTop: safeTopInset }]}
         >
           <View style={styles.headerContent}>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.greeting, isSmallScreen && styles.greetingSmall]}>Hi, {userDisplayName}</Text>
-              <Text style={[styles.subtitle, isSmallScreen && styles.subtitleSmall]}>Curated exchanges to accelerate your growth</Text>
+              <Text style={[styles.greeting, isSmallScreen && styles.greetingSmall, isDesktop && { fontSize: 28 }]}>Hi, {userDisplayName}</Text>
+              <Text style={[styles.subtitle, isSmallScreen && styles.subtitleSmall, isDesktop && { fontSize: 15, marginTop: 4 }]}>
+                {activeRole === 'learner' ? 'Discover live classes and expert teachers tailored for you' : 'Curated exchanges to accelerate your growth'}
+              </Text>
+              {isDesktop && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
+                  <TouchableOpacity
+                    style={{ backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 }}
+                    onPress={() => router.push('/(tabs)/explore' as any)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>Explore Skills</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={{ backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 }}
+                    onPress={() => router.push('/(tabs)/classes' as any)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>Group Classes</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={{ backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 }}
+                    onPress={() => router.push('/assistant' as any)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 }}>AI Assistant</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
             </View>
             <TouchableOpacity
               style={[styles.bellButton, isSmallScreen && styles.bellButtonSmall]}
@@ -658,10 +688,10 @@ export default function HomeScreen() {
           </View>
         </LinearGradient>
 
-        <View style={[styles.content, isSmallScreen && styles.contentSmall]}>
+        <View style={[styles.content, isSmallScreen && styles.contentSmall, isDesktop && { paddingTop: 20 }]}>
           {promotedSkills.length > 0 && (
             <View style={[styles.promotedSection, isSmallScreen && styles.promotedSectionSmall]} testID="promoted-teachers-section">
-              <View style={[styles.matchesHeader, isSmallScreen && styles.matchesHeaderSmall]}>
+              <View style={[styles.matchesHeader, isSmallScreen && styles.matchesHeaderSmall, isDesktop && { paddingHorizontal: 28 }]}>
                 <View style={[styles.matchesTitleGroup, isSmallScreen && styles.matchesTitleGroupSmall]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: isSmallScreen ? 4 : 6 }}>
                     <Sparkles size={isSmallScreen ? 15 : 18} color="#F59E0B" />
@@ -762,6 +792,149 @@ export default function HomeScreen() {
             </View>
           )}
 
+          {activeRole === 'learner' ? (
+            <View style={[styles.section, isSmallScreen && styles.sectionSmall]} testID="learner-classes-section">
+              <View style={[styles.matchesHeader, isSmallScreen && styles.matchesHeaderSmall, isDesktop && { paddingHorizontal: 28 }]}>
+                <View style={[styles.matchesTitleGroup, isSmallScreen && styles.matchesTitleGroupSmall]}>
+                  <Text style={[styles.matchesTitle, isSmallScreen && styles.matchesTitleSmall]}>Teacher Classes</Text>
+                  <Text style={[styles.matchesSubtitle, isSmallScreen && styles.matchesSubtitleSmall]}>
+                    Explore all live &amp; upcoming classes from verified teachers
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={[styles.refreshButton, isSmallScreen && styles.refreshButtonSmall]}
+                  onPress={() => router.push('/(tabs)/classes' as any)}
+                  activeOpacity={0.85}
+                >
+                  <Text style={[styles.refreshText, isSmallScreen && styles.refreshTextSmall]}>View All →</Text>
+                </TouchableOpacity>
+              </View>
+
+              {(() => {
+                const allClasses = getClassesWithTeachers?.() || [];
+                if (allClasses.length === 0) {
+                  return (
+                    <View style={[styles.emptyMatchesCard, isSmallScreen && styles.emptyMatchesCardSmall]}>
+                      <Users size={isSmallScreen ? 18 : 22} color={Colors.light.textSecondary} />
+                      <Text style={[styles.emptyMatchesTitle, isSmallScreen && styles.emptyMatchesTitleSmall]}>
+                        No classes available yet
+                      </Text>
+                      <Text style={[styles.emptyMatchesSubtitle, isSmallScreen && styles.emptyMatchesSubtitleSmall]}>
+                        Check back soon for upcoming teacher classes.
+                      </Text>
+                    </View>
+                  );
+                }
+
+                const learnerCols = windowWidth >= 1200 ? 4 : windowWidth >= 840 ? 3 : windowWidth >= 600 ? 2 : 1;
+                const learnerCardWidth = learnerCols === 1
+                  ? '100%'
+                  : Math.floor((contentMaxWidth - skillGridPadding * 2 - (learnerCols - 1) * skillGridGap) / learnerCols);
+
+                return (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      flexWrap: 'wrap',
+                      justifyContent: 'flex-start',
+                      gap: skillGridGap,
+                      width: '100%',
+                      paddingHorizontal: skillGridPadding,
+                    }}
+                  >
+                    {allClasses.map((cls: any) => {
+                      const statusRaw = String(cls.status || 'upcoming').toLowerCase();
+                      const isLive = statusRaw === 'live' || statusRaw === 'ongoing';
+                      const isCompleted = statusRaw === 'completed';
+                      const isCancelled = statusRaw === 'cancelled';
+                      const statusBg = isLive ? '#DCFCE7' : isCompleted ? '#F1F5F9' : isCancelled ? '#FEE2E2' : '#EEF2FF';
+                      const statusColor = isLive ? '#15803D' : isCompleted ? '#475569' : isCancelled ? '#B91C1C' : '#4F46E5';
+                      const statusLabel = statusRaw.charAt(0).toUpperCase() + statusRaw.slice(1);
+                      const dateStr = cls.startISO
+                        ? `${new Date(cls.startISO).toLocaleDateString('en-IN', {
+                            weekday: 'short',
+                            day: 'numeric',
+                            month: 'short',
+                          })} • ${new Date(cls.startISO).toLocaleTimeString('en-IN', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}`
+                        : 'Flexible schedule';
+                      const coverUri = resolveImageUrl(cls.coverImageUrl, DEFAULT_SKILL_IMAGE) || DEFAULT_SKILL_IMAGE;
+
+                      return (
+                        <TouchableOpacity
+                          key={cls.id}
+                          style={{
+                            width: learnerCardWidth as any,
+                            backgroundColor: '#FFFFFF',
+                            borderRadius: 16,
+                            overflow: 'hidden',
+                            borderWidth: 1,
+                            borderColor: '#E2E8F0',
+                          }}
+                          onPress={() => router.push(`/class/${cls.id}` as any)}
+                          activeOpacity={0.85}
+                        >
+                          <Image
+                            source={{ uri: coverUri }}
+                            style={{ width: '100%', height: isDesktop ? 136 : 155, backgroundColor: '#F1F5F9' }}
+                            resizeMode="cover"
+                          />
+                          <View style={{ padding: isDesktop ? 14 : 16, gap: isDesktop ? 8 : 10 }}>
+                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+                            <View style={{ flex: 1, gap: 4 }}>
+                              {!!cls.category && (
+                                <Text style={{ fontSize: 11, fontWeight: '700', color: '#4F46E5', textTransform: 'uppercase' }}>
+                                  {cls.category}
+                                </Text>
+                              )}
+                              <Text style={{ fontSize: isDesktop ? 15 : 16, fontWeight: '800', color: '#0F172A' }} numberOfLines={2}>
+                                {cls.title}
+                              </Text>
+                            </View>
+                            <View style={{ backgroundColor: statusBg, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
+                              <Text style={{ fontSize: 11, fontWeight: '700', color: statusColor }}>{statusLabel}</Text>
+                            </View>
+                          </View>
+
+                          {!!cls.description && (
+                            <Text style={{ fontSize: 13, color: '#475569', lineHeight: 18 }} numberOfLines={2}>
+                              {cls.description}
+                            </Text>
+                          )}
+
+                          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, paddingTop: 4 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                              <UserAvatar uri={cls.teacher?.avatarUrl} style={{ width: 26, height: 26, borderRadius: 13 }} />
+                              <Text style={{ fontSize: 13, fontWeight: '600', color: '#1E293B' }}>
+                                {cls.teacher?.name || 'Teacher'}
+                              </Text>
+                            </View>
+                            <Text style={{ fontSize: 12.5, color: '#64748B', fontWeight: '500' }}>
+                              {dateStr}{cls.durationMinutes ? ` • ${cls.durationMinutes} min` : ''}
+                            </Text>
+                          </View>
+
+                          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#F1F5F9', paddingTop: 10 }}>
+                            <Text style={{ fontSize: 13, fontWeight: '600', color: '#334155' }}>
+                              {cls.enrolledCount ?? 0}/{cls.maxCapacity ?? 0} seats •{' '}
+                              <Text style={{ color: '#059669', fontWeight: '700' }}>
+                                {cls.seatPriceCredits > 0 ? `${cls.seatPriceCredits} credits` : 'Free'}
+                              </Text>
+                            </Text>
+                            <Text style={{ fontSize: 13, fontWeight: '700', color: '#4F46E5' }}>View Class →</Text>
+                          </View>
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                );
+              })()}
+            </View>
+          ) : (
+          <>
           <View style={[styles.matchesSection, isSmallScreen && styles.matchesSectionSmall]} testID="smart-matches-section">
             <View style={[styles.matchesHeader, isSmallScreen && styles.matchesHeaderSmall]}>
               <View style={[styles.matchesTitleGroup, isSmallScreen && styles.matchesTitleGroupSmall]}>
@@ -811,7 +984,7 @@ export default function HomeScreen() {
                 ref={matchesScrollRef}
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                contentContainerStyle={[styles.matchesScroll, isSmallScreen && { paddingLeft: horizontalScrollPadding, paddingRight: horizontalScrollPadding }]}
+                contentContainerStyle={[styles.matchesScroll, isSmallScreen && { paddingLeft: horizontalScrollPadding, paddingRight: horizontalScrollPadding }, isDesktop && { paddingLeft: 28, paddingRight: 28 }]}
                 onLayout={(e) => updateCarouselMetrics(matchesPosRef, setMatchesNav, { layoutWidth: e.nativeEvent.layout.width })}
                 onContentSizeChange={(w) => updateCarouselMetrics(matchesPosRef, setMatchesNav, { contentWidth: w })}
                 onScroll={(e) => {
@@ -887,8 +1060,10 @@ export default function HomeScreen() {
               </View>
             )}
           </View>
+          </>
+          )}
           <View style={[styles.section, isSmallScreen && styles.sectionSmall]}>
-            <View style={[styles.sectionHeader, isSmallScreen && styles.sectionHeaderSmall]}>
+            <View style={[styles.sectionHeader, isSmallScreen && styles.sectionHeaderSmall, isDesktop && { paddingHorizontal: 28 }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: isSmallScreen ? 6 : 8, flex: 1 }}>
                 <Text style={[styles.sectionTitleWithoutPadding, isSmallScreen && styles.sectionTitleWithoutPaddingSmall]}>Featured</Text>
                 <Zap size={isSmallScreen ? 15 : 18} color={Colors.light.accent} fill={Colors.light.accent} />
@@ -916,7 +1091,7 @@ export default function HomeScreen() {
               ref={featuredScrollRef}
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={[styles.featuredScroll, isSmallScreen && { paddingLeft: horizontalScrollPadding, paddingRight: horizontalScrollPadding }]}
+              contentContainerStyle={[styles.featuredScroll, isSmallScreen && { paddingLeft: horizontalScrollPadding, paddingRight: horizontalScrollPadding }, isDesktop && { paddingLeft: 28, paddingRight: 28 }]}
               onLayout={(e) => updateCarouselMetrics(featuredPosRef, setFeaturedNav, { layoutWidth: e.nativeEvent.layout.width })}
               onContentSizeChange={(w) => updateCarouselMetrics(featuredPosRef, setFeaturedNav, { contentWidth: w })}
               onScroll={(e) => {
@@ -935,6 +1110,7 @@ export default function HomeScreen() {
                     styles.featuredCard,
                     isSmallScreen && styles.featuredCardSmall,
                     isSmallScreen && { width: horizontalCardWidth, marginRight: horizontalCardGap },
+                    isDesktop && { width: 240, height: 270, borderRadius: 18 },
                   ]}
                   onPress={() => router.push(`/skill/${skill.id}` as any)}
                 >
@@ -945,7 +1121,7 @@ export default function HomeScreen() {
                   />
                   <LinearGradient
                     colors={['transparent', 'rgba(0,0,0,0.85)']}
-                    style={[styles.featuredOverlay, isSmallScreen && styles.featuredOverlaySmall]}
+                    style={[styles.featuredOverlay, isSmallScreen && styles.featuredOverlaySmall, isDesktop && { padding: 14 }]}
                   >
                     <View style={styles.featuredBadgeRow}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: isSmallScreen ? 4 : 6 }}>
@@ -964,22 +1140,22 @@ export default function HomeScreen() {
                       </View>
                     </View>
                     <View style={[styles.featuredContent, isSmallScreen && styles.featuredContentSmall]}>
-                      <Text style={[styles.featuredCategory, isSmallScreen && styles.featuredCategorySmall]}>{skill.category}</Text>
-                      <Text style={[styles.featuredTitle, isSmallScreen && styles.featuredTitleSmall]}>
+                      <Text style={[styles.featuredCategory, isSmallScreen && styles.featuredCategorySmall, isDesktop && { fontSize: 10 }]}>{skill.category}</Text>
+                      <Text style={[styles.featuredTitle, isSmallScreen && styles.featuredTitleSmall, isDesktop && { fontSize: 16, lineHeight: 20 }]} numberOfLines={2}>
                         {skill.title}
                       </Text>
                       <View style={[styles.featuredUser, isSmallScreen && styles.featuredUserSmall]}>
                         <UserAvatar
                           uri={skill.user.avatarUrl}
-                          style={[styles.featuredAvatar, isSmallScreen && styles.featuredAvatarSmall]}
+                          style={[styles.featuredAvatar, isSmallScreen && styles.featuredAvatarSmall, isDesktop && { width: 26, height: 26, borderRadius: 13 }]}
                         />
                         <View style={styles.featuredUserInfo}>
-                          <Text style={[styles.featuredUserName, isSmallScreen && styles.featuredUserNameSmall]}>
+                          <Text style={[styles.featuredUserName, isSmallScreen && styles.featuredUserNameSmall, isDesktop && { fontSize: 12 }]}>
                             {formatUsername(skill.user, allUsers)}
                           </Text>
                           <View style={styles.featuredRating}>
                             <Star size={isSmallScreen ? 9 : 10} fill={Colors.light.accent} color={Colors.light.accent} />
-                            <Text style={[styles.featuredRatingText, isSmallScreen && styles.featuredRatingTextSmall]}>{skill.user.rating}</Text>
+                            <Text style={[styles.featuredRatingText, isSmallScreen && styles.featuredRatingTextSmall, isDesktop && { fontSize: 11 }]}>{skill.user.rating}</Text>
                           </View>
                         </View>
                       </View>
@@ -991,11 +1167,11 @@ export default function HomeScreen() {
           </View>
 
           <View style={[styles.section, isSmallScreen && styles.sectionSmall]}>
-            <Text style={[styles.sectionTitle, isSmallScreen && styles.sectionTitleSmall]}>Categories</Text>
+            <Text style={[styles.sectionTitle, isSmallScreen && styles.sectionTitleSmall, isDesktop && { paddingHorizontal: 28 }]}>Categories</Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={[styles.categoriesScroll, isSmallScreen && styles.categoriesScrollSmall]}
+              contentContainerStyle={[styles.categoriesScroll, isSmallScreen && styles.categoriesScrollSmall, isDesktop && { paddingHorizontal: 28 }]}
             >
               {['All', ...MAIN_CATEGORIES].map((category) => (
                 <TouchableOpacity
@@ -1003,6 +1179,7 @@ export default function HomeScreen() {
                   style={[
                     styles.categoryChip,
                     isSmallScreen && styles.categoryChipSmall,
+                    isDesktop && { paddingHorizontal: 14, paddingVertical: 8 },
                     selectedCategory === category && styles.categoryChipActive,
                   ]}
                   onPress={() => {
@@ -1014,6 +1191,7 @@ export default function HomeScreen() {
                     style={[
                       styles.categoryText,
                       isSmallScreen && styles.categoryTextSmall,
+                      isDesktop && { fontSize: 13 },
                       selectedCategory === category && styles.categoryTextActive,
                     ]}
                   >
@@ -1028,7 +1206,7 @@ export default function HomeScreen() {
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={[styles.subcategoriesScroll, isSmallScreen && styles.subcategoriesScrollSmall]}
+                  contentContainerStyle={[styles.subcategoriesScroll, isSmallScreen && styles.subcategoriesScrollSmall, isDesktop && { paddingHorizontal: 28 }]}
                 >
                   <TouchableOpacity
                     style={[
@@ -1077,7 +1255,7 @@ export default function HomeScreen() {
           </View>
 
           <View style={[styles.section, isSmallScreen && styles.sectionSmall]}>
-            <View style={[styles.skillsSectionHeader, isSmallScreen && styles.skillsSectionHeaderSmall, isSmallScreen && { paddingHorizontal: skillGridPadding }]}>
+            <View style={[styles.skillsSectionHeader, isSmallScreen && styles.skillsSectionHeaderSmall, isSmallScreen && { paddingHorizontal: skillGridPadding }, isDesktop && { paddingHorizontal: 28 }]}>
               <Text style={[styles.sectionTitleWithoutPadding, isSmallScreen && styles.sectionTitleWithoutPaddingSmall]}>
                 {selectedCategory === 'All'
                   ? 'All Skills'

@@ -91,6 +91,7 @@ export default function ProfileScreen() {
   const { blockedUsers } = useSafety();
   const currentUserContext = useCurrentUser();
   const isTeacherMode = currentUserContext?.activeRole === 'teacher';
+  const isLearnerMode = currentUserContext?.activeRole === 'learner';
   const currentUser = currentUserContext?.currentUser;
   const allUsers = currentUserContext?.allUsers || [];
   const loadUser = currentUserContext?.loadUser;
@@ -111,6 +112,7 @@ export default function ProfileScreen() {
 
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
   const safeTopInset = useSafeTopInset(isSmallScreen ? 16 : 32);
 
   const numSkillColumns = useMemo(() => {
@@ -516,75 +518,106 @@ export default function ProfileScreen() {
     );
   }
 
+  const BodyWrapper = isDesktop ? View : ScrollView;
+  const LeftColWrapper = isDesktop ? ScrollView : View;
+
   return (
     <View style={styles.container}>
-      <ScrollView
-        style={styles.scrollView}
-        showsVerticalScrollIndicator={false}
+      <BodyWrapper
+        style={isDesktop ? { flex: 1, overflow: 'hidden' } : styles.scrollView}
+        {...(!isDesktop ? { showsVerticalScrollIndicator: false } : {})}
       >
         <LinearGradient
           colors={[Colors.light.primary, Colors.light.primaryLight]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={[styles.header, isSmallScreen && styles.headerMobile, { paddingTop: safeTopInset }]}
+          style={[
+            styles.header,
+            isSmallScreen && styles.headerMobile,
+            isDesktop && {
+              paddingHorizontal: 0,
+              paddingBottom: 22,
+            },
+            { paddingTop: safeTopInset },
+          ]}
         >
-          <View style={[styles.avatarContainer, isSmallScreen && styles.avatarContainerMobile]}>
-            <UserAvatar
-              uri={currentUser?.avatarUrl}
-              style={[styles.avatar, isSmallScreen && styles.avatarMobile]}
-            />
-            <View style={[styles.badgeContainer, isSmallScreen && styles.badgeContainerMobile]}>
-              <Award size={isSmallScreen ? 12 : 16} color="#FFFFFF" />
+          <View
+            style={
+              isDesktop
+                ? {
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    width: '100%',
+                    maxWidth: 1254,
+                    paddingHorizontal: 32,
+                    alignSelf: 'center',
+                    gap: 24,
+                  }
+                : { alignItems: 'center', width: '100%' }
+            }
+          >
+          <View style={isDesktop ? { flexDirection: 'row', alignItems: 'center', gap: 20, flex: 1 } : { alignItems: 'center' }}>
+            <View style={[styles.avatarContainer, isSmallScreen && styles.avatarContainerMobile, isDesktop && { marginBottom: 0 }]}>
+              <UserAvatar
+                uri={currentUser?.avatarUrl}
+                style={[styles.avatar, isSmallScreen && styles.avatarMobile, isDesktop && { width: 88, height: 88, borderRadius: 44 }]}
+              />
+              <View style={[styles.badgeContainer, isSmallScreen && styles.badgeContainerMobile]}>
+                <Award size={isSmallScreen ? 12 : 16} color="#FFFFFF" />
+              </View>
+            </View>
+            <View style={isDesktop ? { flex: 1, alignItems: 'flex-start', gap: 4 } : { alignItems: 'center' }}>
+              <View style={[styles.nameRow, isSmallScreen && styles.nameRowMobile]}>
+                <Text style={[styles.name, isSmallScreen && styles.nameMobile, isDesktop && { fontSize: 26 }]}>{currentUser?.name}</Text>
+                <TouchableOpacity
+                  style={[styles.nameEditButton, isSmallScreen && styles.nameEditButtonMobile]}
+                  onPress={() => isDemoUser ? handleRequireLogin('edit your profile') : router.push('/edit-profile')}
+                  activeOpacity={0.7}
+                  accessibilityLabel="Edit Profile"
+                  testID="edit-profile-pen-button"
+                >
+                  <Pencil size={isSmallScreen ? 12 : 15} color="#FFFFFF" />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.shareIconBtn, isSmallScreen && styles.shareIconBtnMobile]}
+                  onPress={handleShareProfile}
+                  activeOpacity={0.7}
+                  accessibilityLabel="Share Profile"
+                  testID="share-profile-button"
+                >
+                  <Share2 size={isSmallScreen ? 12 : 15} color="#FFFFFF" />
+                </TouchableOpacity>
+              </View>
+              <View style={[styles.locationRow, isSmallScreen && styles.locationRowMobile]}>
+                <MapPin size={isSmallScreen ? 13 : 16} color="rgba(255,255,255,0.9)" />
+                <Text style={[styles.location, isSmallScreen && styles.locationMobile, isDesktop && { fontSize: 14 }]}>{currentUser?.location || 'Location not set'}</Text>
+              </View>
+              <TouchableOpacity
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  backgroundColor: 'rgba(255,255,255,0.2)',
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: 20,
+                  marginTop: 6,
+                  alignSelf: isDesktop ? 'flex-start' : 'center',
+                }}
+                onPress={() => router.push('/select-role' as any)}
+                activeOpacity={0.8}
+                testID="switch-role-button"
+              >
+                <Text style={{ color: '#FFFFFF', fontSize: isSmallScreen ? 12 : 13, fontWeight: '600' }}>
+                  Switch Role ({currentUserContext?.activeRole === 'teacher' ? 'Teacher' : currentUserContext?.activeRole === 'learner' ? 'Learner' : 'Skill Exchanger'})
+                </Text>
+              </TouchableOpacity>
             </View>
           </View>
-          <View style={[styles.nameRow, isSmallScreen && styles.nameRowMobile]}>
-            <Text style={[styles.name, isSmallScreen && styles.nameMobile]}>{currentUser?.name}</Text>
-            <TouchableOpacity
-              style={[styles.nameEditButton, isSmallScreen && styles.nameEditButtonMobile]}
-              onPress={() => isDemoUser ? handleRequireLogin('edit your profile') : router.push('/edit-profile')}
-              activeOpacity={0.7}
-              accessibilityLabel="Edit Profile"
-              testID="edit-profile-pen-button"
-            >
-              <Pencil size={isSmallScreen ? 12 : 15} color="#FFFFFF" />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.shareIconBtn, isSmallScreen && styles.shareIconBtnMobile]}
-              onPress={handleShareProfile}
-              activeOpacity={0.7}
-              accessibilityLabel="Share Profile"
-              testID="share-profile-button"
-            >
-              <Share2 size={isSmallScreen ? 12 : 15} color="#FFFFFF" />
-            </TouchableOpacity>
-          </View>
-          <View style={[styles.locationRow, isSmallScreen && styles.locationRowMobile]}>
-            <MapPin size={isSmallScreen ? 13 : 16} color="rgba(255,255,255,0.9)" />
-            <Text style={[styles.location, isSmallScreen && styles.locationMobile]}>{currentUser?.location || 'Location not set'}</Text>
-          </View>
-          <TouchableOpacity
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-              backgroundColor: 'rgba(255,255,255,0.2)',
-              paddingHorizontal: 12,
-              paddingVertical: 6,
-              borderRadius: 20,
-              marginTop: 8,
-              alignSelf: 'flex-start',
-            }}
-            onPress={() => router.push('/select-role' as any)}
-            activeOpacity={0.8}
-            testID="switch-role-button"
-          >
-            <Text style={{ color: '#FFFFFF', fontSize: isSmallScreen ? 12 : 13, fontWeight: '600' }}>
-              Switch Role ({currentUserContext?.activeRole === 'teacher' ? 'Teacher' : currentUserContext?.activeRole === 'learner' ? 'Learner' : 'Skill Exchanger'})
-            </Text>
-          </TouchableOpacity>
           {verifications && verifications.trustScore > 0 && (
             <TouchableOpacity
-              style={[styles.trustScoreContainer, isSmallScreen && styles.trustScoreContainerMobile]}
+              style={[styles.trustScoreContainer, isSmallScreen && styles.trustScoreContainerMobile, isDesktop && { marginTop: 0, paddingHorizontal: 16, paddingVertical: 10 }]}
               onPress={() => isDemoUser ? handleRequireLogin('account verification tools') : router.push('/verification')}
               activeOpacity={0.7}
             >
@@ -592,13 +625,53 @@ export default function ProfileScreen() {
               <Text style={[styles.trustScoreLabel, isSmallScreen && styles.trustScoreLabelMobile]}>Trust Score</Text>
             </TouchableOpacity>
           )}
+          </View>
         </LinearGradient>
 
-        <View style={[styles.content, isSmallScreen && styles.contentMobile]}>
+        <View
+          style={[
+            styles.content,
+            isSmallScreen && styles.contentMobile,
+            isDesktop && {
+              flex: 1,
+              flexDirection: 'row-reverse',
+              alignItems: 'stretch',
+              gap: 24,
+              paddingHorizontal: 32,
+              paddingTop: 20,
+              paddingBottom: 12,
+              marginTop: 0,
+              borderTopLeftRadius: 0,
+              borderTopRightRadius: 0,
+              width: '100%',
+              maxWidth: 1254,
+              alignSelf: 'center',
+              overflow: 'hidden',
+            },
+          ]}
+        >
+          <View
+            style={
+                  isDesktop
+                ? {
+                    width: 370,
+                    flexShrink: 0,
+                    alignSelf: 'flex-start',
+                    justifyContent: 'flex-start',
+                    backgroundColor: '#FFFFFF',
+                    borderRadius: 20,
+                    borderWidth: 1,
+                    borderColor: '#E2E8F0',
+                    padding: 16,
+                    overflow: 'hidden',
+                  }
+                : undefined
+            }
+          >
           {!isTeacherMode && currentUser?.premiumTier && currentUser?.premiumTier !== 'free' && (
-            <View style={[styles.premiumBanner, isSmallScreen && styles.premiumBannerMobile]}>
+            <View style={[styles.premiumBanner, isSmallScreen && styles.premiumBannerMobile, isDesktop && { marginBottom: 10 }]}>
               <View style={[styles.premiumGlow, { backgroundColor: (currentUser?.premiumTier === 'elite' || (currentUser?.premiumTier as any) === 'yearly') ? '#F59E0B' : (currentUser?.premiumTier === 'premium' || (currentUser?.premiumTier as any) === 'quarterly') ? '#8B5CF6' : '#6366F1' }]} />
-              <View style={[styles.premiumContent, isSmallScreen && styles.premiumContentMobile]}>
+              <View style={[styles.premiumContent, isSmallScreen && styles.premiumContentMobile, isDesktop && { padding: 12 }]}>
                 <Crown size={isSmallScreen ? 18 : 24} color="#FFFFFF" fill="#FFFFFF" />
                 <View style={styles.premiumInfo}>
                   <Text style={[styles.premiumTitle, isSmallScreen && styles.premiumTitleMobile]}>
@@ -618,7 +691,7 @@ export default function ProfileScreen() {
 
           {!isTeacherMode && (
             <TouchableOpacity
-              style={[styles.creditsCard, isSmallScreen && styles.creditsCardMobile]}
+              style={[styles.creditsCard, isSmallScreen && styles.creditsCardMobile, isDesktop && { padding: 12, marginBottom: 10 }]}
               onPress={() => isDemoUser ? handleRequireLogin('purchase credits and store') : router.push('/store')}
             >
               <View style={[styles.creditsLeft, isSmallScreen && styles.creditsLeftMobile]}>
@@ -637,8 +710,9 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           )}
 
+          {!isLearnerMode && (
           <TouchableOpacity
-            style={[styles.earningsCard, isSmallScreen && styles.earningsCardMobile]}
+            style={[styles.earningsCard, isSmallScreen && styles.earningsCardMobile, isDesktop && { marginBottom: 10 }]}
             onPress={() => router.push('/earnings' as any)}
             activeOpacity={0.7}
           >
@@ -646,7 +720,7 @@ export default function ProfileScreen() {
               colors={['#6366F1', '#4F46E5']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={[styles.earningsGradient, isSmallScreen && styles.earningsGradientMobile]}
+              style={[styles.earningsGradient, isSmallScreen && styles.earningsGradientMobile, isDesktop && { padding: 12 }]}
             >
               <View style={[styles.earningsIconWrap, isSmallScreen && styles.earningsIconWrapMobile]}>
                 <Wallet size={isSmallScreen ? 16 : 22} color="#FFFFFF" />
@@ -661,32 +735,41 @@ export default function ProfileScreen() {
               </View>
             </LinearGradient>
           </TouchableOpacity>
+          )}
 
-          <View style={[styles.statsRow, isSmallScreen && styles.statsRowMobile]}>
-            {!isTeacherMode && (
-              <View style={[styles.statCard, isSmallScreen && styles.statCardMobile]}>
+          <View style={[styles.statsRow, isSmallScreen && styles.statsRowMobile, isDesktop && { marginBottom: 0, gap: 8 }]}>
+            {!isTeacherMode && !isLearnerMode && (
+              <View style={[styles.statCard, isSmallScreen && styles.statCardMobile, isDesktop && { padding: 10 }]}>
                 <View style={[styles.statIconContainer, isSmallScreen && styles.statIconContainerMobile]}>
                   <TrendingUp size={isSmallScreen ? 15 : 20} color={Colors.light.primary} />
                 </View>
-                <Text style={[styles.statValue, isSmallScreen && styles.statValueMobile]}>{displayTotalSwaps}</Text>
-                <Text style={[styles.statLabel, isSmallScreen && styles.statLabelMobile]}>Total Exchanges</Text>
+                <Text style={[styles.statValue, isSmallScreen && styles.statValueMobile, isDesktop && { fontSize: 18 }]}>{displayTotalSwaps}</Text>
+                <Text style={[styles.statLabel, isSmallScreen && styles.statLabelMobile, isDesktop && { fontSize: 11 }]}>Total Exchanges</Text>
               </View>
             )}
-            <View style={[styles.statCard, isSmallScreen && styles.statCardMobile]}>
+            {!isLearnerMode && (
+            <View style={[styles.statCard, isSmallScreen && styles.statCardMobile, isDesktop && { padding: 10 }]}>
               <View style={[styles.statIconContainer, isSmallScreen && styles.statIconContainerMobile]}>
                 <Star size={isSmallScreen ? 15 : 20} fill={Colors.light.accent} color={Colors.light.accent} />
               </View>
-              <Text style={[styles.statValue, isSmallScreen && styles.statValueMobile]}>{reviews?.stats?.averageRating ?? currentUser?.rating ?? 5.0}</Text>
-              <Text style={[styles.statLabel, isSmallScreen && styles.statLabelMobile]}>Rating</Text>
+              <Text style={[styles.statValue, isSmallScreen && styles.statValueMobile, isDesktop && { fontSize: 18 }]}>{reviews?.stats?.averageRating ?? currentUser?.rating ?? 5.0}</Text>
+              <Text style={[styles.statLabel, isSmallScreen && styles.statLabelMobile, isDesktop && { fontSize: 11 }]}>Rating</Text>
             </View>
-            <View style={[styles.statCard, isSmallScreen && styles.statCardMobile]}>
+            )}
+            <View style={[styles.statCard, isSmallScreen && styles.statCardMobile, isDesktop && { padding: 10 }]}>
               <View style={[styles.statIconContainer, isSmallScreen && styles.statIconContainerMobile]}>
                 <Calendar size={isSmallScreen ? 15 : 20} color={Colors.light.secondary} />
               </View>
-              <Text style={[styles.statValue, isSmallScreen && styles.statValueMobile]}>{currentUser?.joinedDate ? new Date(currentUser.joinedDate).getFullYear() : '2024'}</Text>
-              <Text style={[styles.statLabel, isSmallScreen && styles.statLabelMobile]}>Joined</Text>
+              <Text style={[styles.statValue, isSmallScreen && styles.statValueMobile, isDesktop && { fontSize: 18 }]}>{currentUser?.joinedDate ? new Date(currentUser.joinedDate).getFullYear() : '2024'}</Text>
+              <Text style={[styles.statLabel, isSmallScreen && styles.statLabelMobile, isDesktop && { fontSize: 11 }]}>Joined</Text>
             </View>
           </View>
+          </View>
+
+          <LeftColWrapper
+            style={isDesktop ? { flex: 1, minWidth: 0 } : undefined}
+            {...(isDesktop ? { showsVerticalScrollIndicator: false, contentContainerStyle: { maxWidth: 860, width: '100%', alignSelf: 'center', paddingBottom: 32 } } : {})}
+          >
 
           {!isTeacherMode && (
             <TouchableOpacity
@@ -699,9 +782,13 @@ export default function ProfileScreen() {
                 <History size={isSmallScreen ? 18 : 24} color="#6366F1" />
               </View>
               <View style={styles.verificationContent}>
-                <Text style={[styles.verificationTitle, isSmallScreen && styles.verificationTitleMobile]}>Exchange History</Text>
+                <Text style={[styles.verificationTitle, isSmallScreen && styles.verificationTitleMobile]}>
+                  {isLearnerMode ? 'Learning History' : 'Exchange History'}
+                </Text>
                 <Text style={[styles.verificationSubtitle, isSmallScreen && styles.verificationSubtitleMobile]}>
-                  {swaps.length > 0 ? `${swaps.length} total exchanges (ongoing & completed)` : 'View all past and ongoing exchanges'}
+                  {isLearnerMode
+                    ? (swaps.length > 0 ? `${swaps.length} total learning sessions` : 'View all past and ongoing learning sessions')
+                    : (swaps.length > 0 ? `${swaps.length} total exchanges (ongoing & completed)` : 'View all past and ongoing exchanges')}
                 </Text>
               </View>
               <Text style={[styles.verificationAction, isSmallScreen && styles.verificationActionMobile, { color: '#6366F1' }]}>View →</Text>
@@ -740,7 +827,7 @@ export default function ProfileScreen() {
             </View>
           </View>
 
-          {currentUser?.teacherProfile && (
+          {!isLearnerMode && currentUser?.teacherProfile && (
             <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
               <View style={[styles.sectionHeader, isSmallScreen && styles.sectionHeaderMobile]}>
                 <View style={styles.credTitleRow}>
@@ -846,6 +933,7 @@ export default function ProfileScreen() {
             </View>
           )}
 
+          {!isLearnerMode && (
           <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
             <View style={[styles.sectionHeader, isSmallScreen && styles.sectionHeaderMobile]}>
               <Text style={[styles.sectionTitle, isSmallScreen && styles.sectionTitleMobile]}>Skills I Offer</Text>
@@ -1020,6 +1108,7 @@ export default function ProfileScreen() {
               })}
             </View>
           </View>
+          )}
 
           {!isTeacherMode && (
             <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
@@ -1047,12 +1136,27 @@ export default function ProfileScreen() {
             </View>
           )}
 
-          <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
+          {!isLearnerMode && (
+          <View
+            style={[
+              styles.section,
+              isSmallScreen && styles.sectionMobile,
+              isDesktop && {
+                width: '100%',
+                backgroundColor: '#FFFFFF',
+                borderRadius: 16,
+                padding: 14,
+                borderWidth: 1,
+                borderColor: '#E2E8F0',
+              },
+            ]}
+          >
             <ReviewsSection
               revieweeId={currentUser?.id || ''}
               headline="Reviews You've Received"
             />
           </View>
+          )}
 
           {/* Certificates Section */}
           <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
@@ -1143,6 +1247,7 @@ export default function ProfileScreen() {
           <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
             <Text style={[styles.sectionTitle, isSmallScreen && styles.sectionTitleMobile]}>Support & Info</Text>
             <View style={styles.supportGrid}>
+              {!isLearnerMode && (
               <TouchableOpacity
                 style={[styles.supportCard, isSmallScreen && styles.supportCardMobile]}
                 onPress={() => isDemoUser ? handleRequireLogin('create a group class') : router.push('/class/create' as any)}
@@ -1153,6 +1258,7 @@ export default function ProfileScreen() {
                 </View>
                 <Text style={[styles.supportLabel, isSmallScreen && styles.supportLabelMobile]}>Create a Group Class</Text>
               </TouchableOpacity>
+              )}
               <TouchableOpacity
                 style={[styles.supportCard, isSmallScreen && styles.supportCardMobile]}
                 onPress={() => isDemoUser ? handleRequireLogin('view your enrolled classes') : router.push('/class/my' as any)}
@@ -1264,15 +1370,18 @@ export default function ProfileScreen() {
               </View>
             )}
           </View>
+          </LeftColWrapper>
+        </View>
 
+        {!isDesktop && (
           <View style={[styles.companyFooter, isSmallScreen && styles.companyFooterMobile]}>
             <Text style={[styles.companyName, isSmallScreen && styles.companyNameMobile]}>Gizmoverse Private Limited</Text>
             <Text style={[styles.companyTagline, isSmallScreen && styles.companyTaglineMobile]}>Leteski is a product of Gizmoverse Private Limited</Text>
           </View>
+        )}
 
-          <View style={styles.bottomSpacer} />
-        </View>
-      </ScrollView>
+        {!isDesktop && <View style={styles.bottomSpacer} />}
+      </BodyWrapper>
     </View>
   );
 }

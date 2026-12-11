@@ -465,7 +465,7 @@ function RootLayoutNav() {
       <Stack.Screen
         name="about"
         options={{
-          headerShown: true,
+          headerShown: Platform.OS !== 'web',
           presentation: 'card',
         }}
       />

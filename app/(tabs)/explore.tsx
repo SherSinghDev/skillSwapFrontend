@@ -84,23 +84,26 @@ export default function ExploreScreen() {
   const { width: windowWidth } = useWindowDimensions();
 
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
+  const sidebarWidth = isDesktop ? 350 : 0;
   const safeTopInset = useSafeTopInset(isSmallScreen ? 12 : 18);
 
   const numColumns = useMemo(() => {
-    if (windowWidth >= 1024) return 4;
+    if (windowWidth >= 1400) return 4;
+    if (windowWidth >= 1024) return 3;
     if (windowWidth >= 768) return 3;
     return 2; // In mobile devices, always show 2 cards in a row
   }, [windowWidth]);
 
-  const gridPadding = isSmallScreen ? (windowWidth < 360 ? 12 : 16) : 20;
+  const gridPadding = isSmallScreen ? (windowWidth < 360 ? 12 : 16) : 24;
   const gridGap = isSmallScreen ? (windowWidth < 360 ? 8 : 12) : 16;
 
   const cardWidth = useMemo(() => {
     const totalPadding = gridPadding * 2;
     const totalGap = (numColumns - 1) * gridGap;
-    const availableWidth = windowWidth - totalPadding - totalGap;
+    const availableWidth = (windowWidth - sidebarWidth) - totalPadding - totalGap;
     return Math.floor(availableWidth / numColumns);
-  }, [windowWidth, numColumns, gridPadding, gridGap]);
+  }, [windowWidth, sidebarWidth, numColumns, gridPadding, gridGap]);
 
   const [activeTab, setActiveTab] = useState<RoleTab>('teachers');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -134,7 +137,13 @@ export default function ExploreScreen() {
     );
   }, []);
 
-  const { currentUser, allUsers, loadUser } = useCurrentUser();
+  const { currentUser, allUsers, loadUser, activeRole } = useCurrentUser();
+
+  useEffect(() => {
+    if (activeRole === 'learner' && activeTab !== 'teachers') {
+      setActiveTab('teachers');
+    }
+  }, [activeRole, activeTab]);
   const { isBlocked } = useSafety();
   const [refreshing, setRefreshing] = useState<boolean>(false);
 
@@ -221,7 +230,7 @@ export default function ExploreScreen() {
       if (res.intent?.level && ['Beginner', 'Intermediate', 'Advanced'].includes(res.intent.level)) {
         setFilters((prev) => ({ ...prev, level: res.intent.level as SkillLevel }));
       }
-      if (res.intent?.intentTab === 'swappers' || res.intent?.intentTab === 'teachers') {
+      if (activeRole !== 'learner' && (res.intent?.intentTab === 'swappers' || res.intent?.intentTab === 'teachers')) {
         setActiveTab(res.intent.intentTab);
       }
     } catch (err: any) {
@@ -814,7 +823,235 @@ export default function ExploreScreen() {
   }, [router, numColumns, cardWidth, isMultiCol, isSmallScreen, currentUser?.id]);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, isDesktop && { flexDirection: 'row', backgroundColor: '#F8FAFC' }]}>
+      {isDesktop && (
+        <ScrollView
+          style={{
+            width: sidebarWidth,
+            flexGrow: 0,
+            flexShrink: 0,
+            backgroundColor: '#FFFFFF',
+            borderRightWidth: 1,
+            borderRightColor: '#E2E8F0',
+          }}
+          contentContainerStyle={{ padding: 20, paddingTop: safeTopInset, gap: 20, paddingBottom: 40 }}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 20, fontWeight: '800', color: '#0F172A' }}>Explore</Text>
+            <TouchableOpacity onPress={clearAll} activeOpacity={0.7}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: '#4F46E5' }}>Reset All</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Desktop Sidebar Search Box */}
+          <View style={{ gap: 8 }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+              Search
+            </Text>
+            <View style={[styles.searchBar, { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' }]}>
+              <Search size={16} color={Colors.light.textSecondary} />
+              <TextInput
+                style={[styles.searchInput, { fontSize: 13.5 }]}
+                placeholder="Search skills or teachers..."
+                placeholderTextColor={Colors.light.textTertiary}
+                value={searchQuery}
+                onChangeText={(text) => {
+                  setSearchQuery(text);
+                  if (!text.trim() && smartSearchResult) {
+                    setSmartSearchResult(null);
+                    setSmartSearchError(null);
+                  }
+                }}
+                onSubmitEditing={() => {
+                  logExploreSearch(searchQuery);
+                  if (searchQuery.trim().split(/\s+/).length >= 2) {
+                    runSmartSearch(searchQuery);
+                  }
+                }}
+                returnKeyType="search"
+              />
+              {searchQuery.trim().length > 0 && (
+                <TouchableOpacity
+                  style={[styles.smartSearchBtn, { paddingHorizontal: 8, paddingVertical: 4 }]}
+                  onPress={() => runSmartSearch()}
+                  disabled={smartSearchLoading}
+                >
+                  {smartSearchLoading ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <>
+                      <Sparkles size={11} color="#ffffff" />
+                      <Text style={[styles.smartSearchBtnText, { fontSize: 11 }]}>AI</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              )}
+              {searchQuery.length > 0 && (
+                <TouchableOpacity
+                  onPress={() => {
+                    setSearchQuery('');
+                    setSmartSearchResult(null);
+                    setSmartSearchError(null);
+                  }}
+                >
+                  <X size={15} color={Colors.light.textSecondary} />
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+
+          {/* Categories */}
+          <View style={{ gap: 8 }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+              Category
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {['All', ...MAIN_CATEGORIES].map((category) => {
+                const active = selectedCategory === category;
+                return (
+                  <TouchableOpacity
+                    key={category}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: 8,
+                      backgroundColor: active ? '#4F46E5' : '#F1F5F9',
+                    }}
+                    onPress={() => {
+                      setSelectedCategory(category);
+                      setSelectedSubcategory('All');
+                    }}
+                  >
+                    <Text style={{ fontSize: 12.5, fontWeight: '600', color: active ? '#FFFFFF' : '#334155' }}>
+                      {category}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Subcategories */}
+          {selectedCategory !== 'All' && getSubcategoriesForCategory(selectedCategory).length > 0 && (
+            <View style={{ gap: 8 }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+                Topic
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {['All', ...getSubcategoriesForCategory(selectedCategory)].map((sub) => {
+                  const active = selectedSubcategory === sub;
+                  return (
+                    <TouchableOpacity
+                      key={sub}
+                      style={{
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                        borderRadius: 8,
+                        backgroundColor: active ? '#EEF2FF' : '#F8FAFC',
+                        borderWidth: 1,
+                        borderColor: active ? '#4F46E5' : '#E2E8F0',
+                      }}
+                      onPress={() => setSelectedSubcategory(sub)}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '600', color: active ? '#4F46E5' : '#475569' }}>
+                        {sub}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          )}
+
+          {/* Skill Level */}
+          <View style={{ gap: 8 }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+              Skill Level
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {LEVEL_OPTIONS.map((lvl) => {
+                const active = filters.level === lvl;
+                return (
+                  <TouchableOpacity
+                    key={lvl}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: 8,
+                      backgroundColor: active ? '#4F46E5' : '#F1F5F9',
+                    }}
+                    onPress={() => setFilters((prev) => ({ ...prev, level: lvl }))}
+                  >
+                    <Text style={{ fontSize: 12.5, fontWeight: '600', color: active ? '#FFFFFF' : '#334155' }}>
+                      {lvl}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Minimum Rating */}
+          <View style={{ gap: 8 }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+              Minimum Rating
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {RATING_OPTIONS.map((opt) => {
+                const active = filters.minRating === opt.value;
+                return (
+                  <TouchableOpacity
+                    key={opt.value}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: 8,
+                      backgroundColor: active ? '#4F46E5' : '#F1F5F9',
+                    }}
+                    onPress={() => setFilters((prev) => ({ ...prev, minRating: opt.value }))}
+                  >
+                    <Text style={{ fontSize: 12.5, fontWeight: '600', color: active ? '#FFFFFF' : '#334155' }}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Sort By */}
+          <View style={{ gap: 8 }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+              Sort By
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {SORT_OPTIONS.map((s) => {
+                const active = filters.sortBy === s;
+                return (
+                  <TouchableOpacity
+                    key={s}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: 8,
+                      backgroundColor: active ? '#4F46E5' : '#F1F5F9',
+                    }}
+                    onPress={() => setFilters((prev) => ({ ...prev, sortBy: s }))}
+                  >
+                    <Text style={{ fontSize: 12.5, fontWeight: '600', color: active ? '#FFFFFF' : '#334155' }}>
+                      {s}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        </ScrollView>
+      )}
+
+      <View style={{ flex: 1, paddingTop: isDesktop ? safeTopInset : 0 }}>
+      {!isDesktop && (
       <View style={[styles.searchSection, isSmallScreen && styles.searchSectionMobile, { paddingTop: safeTopInset }]}>
         <View style={[styles.searchBar, isSmallScreen && styles.searchBarMobile]} testID="search-bar">
           <Search size={isSmallScreen ? 16 : 20} color={Colors.light.textSecondary} />
@@ -876,8 +1113,10 @@ export default function ExploreScreen() {
           <SlidersHorizontal size={isSmallScreen ? 16 : 20} color={Colors.light.text} />
         </TouchableOpacity>
       </View>
+      )}
 
-      {/* Role tabs */}
+      {/* Role tabs (hidden for learner role since only Teachers are shown) */}
+      {activeRole !== 'learner' && (
       <View style={[styles.roleTabsRow, isSmallScreen && styles.roleTabsRowMobile]}>
         {ROLE_TABS.map((tab) => {
           const isActive = activeTab === tab.key;
@@ -895,8 +1134,10 @@ export default function ExploreScreen() {
           );
         })}
       </View>
+      )}
 
-      {/* Main Category Horizontal Bar */}
+      {/* Main Category Horizontal Bar (mobile/tablet only; desktop uses sidebar) */}
+      {!isDesktop && (
       <View style={[styles.exploreCategoriesBar, isSmallScreen && styles.exploreCategoriesBarMobile]}>
         <ScrollView
           horizontal
@@ -980,6 +1221,7 @@ export default function ExploreScreen() {
           </ScrollView>
         )}
       </View>
+      )}
 
       {isFilterOpen && (
         <Pressable style={styles.backdrop} onPress={toggleFilters} testID="filters-backdrop">
@@ -1110,7 +1352,7 @@ export default function ExploreScreen() {
         </Pressable>
       )}
 
-      <View style={[styles.resultsHeader, isSmallScreen && styles.resultsHeaderMobile, isSmallScreen && { paddingHorizontal: gridPadding }]}>
+      <View style={[styles.resultsHeader, isSmallScreen && styles.resultsHeaderMobile, (isSmallScreen || isDesktop) && { paddingHorizontal: gridPadding }]}>
         <Text style={[styles.resultsText, isSmallScreen && styles.resultsTextMobile]} testID="results-count">
           {resultsCount} {resultsCount === 1 ? 'result' : 'results'}
         </Text>
@@ -1211,6 +1453,7 @@ export default function ExploreScreen() {
           ListEmptyComponent={<EmptyState text="No swappers match your filters." isSmallScreen={isSmallScreen} />}
         />
       )}
+      </View>
     </View>
   );
 }

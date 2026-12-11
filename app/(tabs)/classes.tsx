@@ -188,23 +188,26 @@ export default function ClassesScreen() {
   const { width: windowWidth } = useWindowDimensions();
 
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
+  const sidebarWidth = isDesktop ? 350 : 0;
   const safeTopInset = useSafeTopInset(isSmallScreen ? 14 : 20);
 
   const numColumns = useMemo(() => {
-    if (windowWidth >= 1150) return 4;
+    if (windowWidth >= 1400) return 4;
+    if (windowWidth >= 1024) return 3;
     if (windowWidth >= 820) return 3;
     return 2; // Always 2 cards in a row on mobile devices
   }, [windowWidth]);
 
-  const gridPadding = isSmallScreen ? (windowWidth < 360 ? 12 : 16) : 20;
+  const gridPadding = isSmallScreen ? (windowWidth < 360 ? 12 : 16) : 24;
   const gridGap = isSmallScreen ? (windowWidth < 360 ? 8 : 12) : 16;
 
   const cardWidth = useMemo(() => {
     const totalPadding = gridPadding * 2;
     const totalGap = (numColumns - 1) * gridGap;
-    const availableWidth = Math.min(windowWidth, 1280) - totalPadding - totalGap;
+    const availableWidth = (isDesktop ? (windowWidth - sidebarWidth) : Math.min(windowWidth, 1280)) - totalPadding - totalGap;
     return Math.floor(availableWidth / numColumns);
-  }, [windowWidth, numColumns, gridPadding, gridGap]);
+  }, [windowWidth, isDesktop, sidebarWidth, numColumns, gridPadding, gridGap]);
 
   const { getClassesWithTeachers, isEnrolled, refreshClasses } = useClasses();
   const { currentUser, activeRole } = useCurrentUser();
@@ -322,7 +325,139 @@ export default function ClassesScreen() {
   }
 
   return (
-    <View style={s.container}>
+    <View style={[s.container, isDesktop && { flexDirection: 'row', backgroundColor: '#F8FAFC' }]}>
+      {isDesktop && (
+        <ScrollView
+          style={{
+            width: sidebarWidth,
+            flexGrow: 0,
+            flexShrink: 0,
+            backgroundColor: '#FFFFFF',
+            borderRightWidth: 1,
+            borderRightColor: '#E2E8F0',
+          }}
+          contentContainerStyle={{ padding: 20, paddingTop: safeTopInset, gap: 20, paddingBottom: 40 }}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View>
+              <Text style={{ fontSize: 20, fontWeight: '800', color: '#0F172A' }}>Group Classes</Text>
+              <Text style={{ fontSize: 12.5, color: '#64748B', marginTop: 2 }}>Learn together with expert teachers</Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => {
+                setSearch('');
+                setSelectedCat('All');
+                setStatusFilter('upcoming');
+              }}
+              activeOpacity={0.7}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '600', color: '#4F46E5' }}>Reset</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Desktop Sidebar Search */}
+          <View style={{ gap: 8 }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+              Search
+            </Text>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                paddingHorizontal: 12,
+                paddingVertical: 9,
+                borderRadius: 12,
+                backgroundColor: '#F8FAFC',
+                borderWidth: 1,
+                borderColor: '#E2E8F0',
+              }}
+            >
+              <Search size={16} color={Colors.light.textSecondary} />
+              <TextInput
+                style={{ flex: 1, fontSize: 13.5, color: '#0F172A' }}
+                placeholder="Search classes..."
+                placeholderTextColor="#94A3B8"
+                value={search}
+                onChangeText={setSearch}
+                returnKeyType="search"
+              />
+              {search.length > 0 && (
+                <TouchableOpacity onPress={() => setSearch('')}>
+                  <X size={15} color={Colors.light.textSecondary} />
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+
+          {/* Status Filter */}
+          <View style={{ gap: 8 }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+              Class Status
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {(
+                [
+                  { key: 'upcoming', label: `Upcoming (${statusCounts.upcoming})` },
+                  { key: 'completed', label: `Completed (${statusCounts.completed})` },
+                  { key: 'all', label: `All (${statusCounts.all})` },
+                ] as const
+              ).map((item) => {
+                const active = statusFilter === item.key;
+                return (
+                  <TouchableOpacity
+                    key={item.key}
+                    style={{
+                      paddingHorizontal: 12,
+                      paddingVertical: 7,
+                      borderRadius: 10,
+                      backgroundColor: active ? '#4F46E5' : '#F1F5F9',
+                    }}
+                    onPress={() => setStatusFilter(item.key)}
+                  >
+                    <Text style={{ fontSize: 12.5, fontWeight: '600', color: active ? '#FFFFFF' : '#334155' }}>
+                      {item.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Category Filter */}
+          <View style={{ gap: 8 }}>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: '#64748B', textTransform: 'uppercase', letterSpacing: 0.5 }}>
+              Category
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {categoriesList.map((cat) => {
+                const active = selectedCat === cat;
+                return (
+                  <TouchableOpacity
+                    key={cat}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      borderRadius: 8,
+                      backgroundColor: active ? '#4F46E5' : '#F1F5F9',
+                    }}
+                    onPress={() => setSelectedCat(cat)}
+                  >
+                    <Text style={{ fontSize: 12.5, fontWeight: '600', color: active ? '#FFFFFF' : '#334155' }}>
+                      {cat}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        </ScrollView>
+      )}
+
+      <View style={{ flex: 1, paddingTop: isDesktop ? safeTopInset : 0 }}>
+      {!isDesktop && (
+      <>
       <LinearGradient
         colors={[Colors.light.primary, Colors.light.primaryLight]}
         start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
@@ -453,6 +588,8 @@ export default function ClassesScreen() {
           </TouchableOpacity>
         </ScrollView>
       </View>
+      </>
+      )}
 
       {/* Active Starting Soon Banner for Enrolled Classes */}
       {startingSoonClasses.length > 0 && (
@@ -478,7 +615,7 @@ export default function ClassesScreen() {
         </View>
       )}
 
-      <View style={[s.resultsHeader, isSmallScreen && s.resultsHeaderMobile]}>
+      <View style={[s.resultsHeader, isSmallScreen && s.resultsHeaderMobile, isDesktop && { paddingHorizontal: gridPadding }]}>
         <Text style={[s.resultsText, isSmallScreen && s.resultsTextMobile]}>
           {filteredClasses.length} {statusFilter === 'upcoming' ? 'upcoming' : statusFilter === 'completed' ? 'completed' : 'total'} class{filteredClasses.length === 1 ? '' : 'es'}
         </Text>
@@ -506,6 +643,7 @@ export default function ClassesScreen() {
           </View>
         }
       />
+      </View>
     </View>
   );
 }

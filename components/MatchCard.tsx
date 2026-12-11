@@ -24,79 +24,80 @@ const MatchCardComponent = ({ recommendation, onPress, testID, cardWidth, cardMa
   const [avatarError, setAvatarError] = useState(false);
   const { width: windowWidth } = useWindowDimensions();
   const isSmall = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
   const isVeryCompact = isSmall && (cardWidth !== undefined ? cardWidth < 200 : false);
 
   const dynamicCardStyle = useMemo(() => ({
     card: {
-      width: cardWidth ?? (isSmall ? 230 : 280),
-      marginRight: cardMarginRight ?? (isSmall ? 12 : 18),
-      borderRadius: isVeryCompact ? 16 : isSmall ? 18 : 24,
+      width: cardWidth ?? (isSmall ? 230 : isDesktop ? 235 : 260),
+      marginRight: cardMarginRight ?? (isSmall ? 12 : 14),
+      borderRadius: isVeryCompact ? 16 : 18,
     },
     pressable: {
-      borderRadius: isVeryCompact ? 16 : isSmall ? 18 : 24,
+      borderRadius: isVeryCompact ? 16 : 18,
     },
     gradient: {
-      padding: isVeryCompact ? 10 : isSmall ? 14 : 20,
-      gap: isVeryCompact ? 8 : isSmall ? 12 : 18,
-      borderRadius: isVeryCompact ? 16 : isSmall ? 18 : 24,
+      padding: isVeryCompact ? 10 : 14,
+      gap: isVeryCompact ? 8 : 12,
+      borderRadius: isVeryCompact ? 16 : 18,
     },
     badge: {
-      paddingHorizontal: isVeryCompact ? 6 : isSmall ? 9 : 12,
-      paddingVertical: isVeryCompact ? 3 : isSmall ? 5 : 8,
-      borderRadius: isVeryCompact ? 8 : isSmall ? 10 : 14,
-      gap: isVeryCompact ? 3 : isSmall ? 5 : 8,
+      paddingHorizontal: isVeryCompact ? 6 : isSmall ? 9 : 9,
+      paddingVertical: isVeryCompact ? 3 : isSmall ? 5 : 4,
+      borderRadius: isVeryCompact ? 8 : 10,
+      gap: isVeryCompact ? 3 : 5,
     },
     badgeText: {
-      fontSize: isVeryCompact ? 9.5 : isSmall ? 11 : 13,
+      fontSize: isVeryCompact ? 9.5 : 11,
     },
     scoreBadge: {
-      paddingHorizontal: isVeryCompact ? 6 : isSmall ? 10 : 16,
-      paddingVertical: isVeryCompact ? 3 : isSmall ? 6 : 10,
-      minWidth: isVeryCompact ? 42 : isSmall ? 54 : 68,
-      borderRadius: isVeryCompact ? 10 : isSmall ? 12 : 16,
+      paddingHorizontal: isVeryCompact ? 6 : 10,
+      paddingVertical: isVeryCompact ? 3 : isSmall ? 6 : 5,
+      minWidth: isVeryCompact ? 42 : isSmall ? 54 : 50,
+      borderRadius: isVeryCompact ? 10 : 12,
     },
     scoreValue: {
-      fontSize: isVeryCompact ? 14 : isSmall ? 18 : 22,
+      fontSize: isVeryCompact ? 14 : isSmall ? 18 : 16,
     },
     scoreLabel: {
-      fontSize: isVeryCompact ? 8 : isSmall ? 9 : 11,
+      fontSize: isVeryCompact ? 8 : isSmall ? 9 : 9.5,
     },
     avatar: {
-      width: isVeryCompact ? 34 : isSmall ? 44 : 58,
-      height: isVeryCompact ? 34 : isSmall ? 44 : 58,
-      borderRadius: isVeryCompact ? 17 : isSmall ? 22 : 29,
+      width: isVeryCompact ? 34 : 44,
+      height: isVeryCompact ? 34 : 44,
+      borderRadius: isVeryCompact ? 17 : 22,
     },
     userName: {
-      fontSize: isVeryCompact ? 12 : isSmall ? 15 : 18,
+      fontSize: isVeryCompact ? 12 : 15,
     },
     spotlightText: {
-      fontSize: isVeryCompact ? 9.5 : isSmall ? 11 : 13,
+      fontSize: isVeryCompact ? 9.5 : isSmall ? 11 : 11.5,
     },
     skillHeaderText: {
-      fontSize: isVeryCompact ? 9.5 : isSmall ? 11 : 14,
+      fontSize: isVeryCompact ? 9.5 : isSmall ? 11 : 11.5,
     },
     chip: {
-      paddingHorizontal: isVeryCompact ? 6 : isSmall ? 9 : 12,
-      paddingVertical: isVeryCompact ? 3 : isSmall ? 5 : 8,
-      borderRadius: isVeryCompact ? 7 : isSmall ? 9 : 12,
+      paddingHorizontal: isVeryCompact ? 6 : 9,
+      paddingVertical: isVeryCompact ? 3 : isSmall ? 5 : 4,
+      borderRadius: isVeryCompact ? 7 : 9,
     },
     chipText: {
-      fontSize: isVeryCompact ? 9 : isSmall ? 11 : 13,
+      fontSize: isVeryCompact ? 9 : 11,
     },
     ctaIcon: {
-      width: isVeryCompact ? 26 : isSmall ? 32 : 38,
-      height: isVeryCompact ? 26 : isSmall ? 32 : 38,
-      borderRadius: isVeryCompact ? 13 : isSmall ? 16 : 19,
+      width: isVeryCompact ? 26 : isSmall ? 32 : 30,
+      height: isVeryCompact ? 26 : isSmall ? 32 : 30,
+      borderRadius: isVeryCompact ? 13 : isSmall ? 16 : 15,
     },
     aiInsightBtn: {
-      paddingHorizontal: isVeryCompact ? 6 : isSmall ? 9 : 12,
-      paddingVertical: isVeryCompact ? 3 : isSmall ? 5 : 8,
-      borderRadius: isVeryCompact ? 7 : isSmall ? 9 : 12,
+      paddingHorizontal: isVeryCompact ? 6 : 9,
+      paddingVertical: isVeryCompact ? 3 : 5,
+      borderRadius: isVeryCompact ? 7 : 9,
     },
     aiInsightText: {
-      fontSize: isVeryCompact ? 8.5 : isSmall ? 10 : 12,
+      fontSize: isVeryCompact ? 8.5 : isSmall ? 10 : 10.5,
     },
-  }), [isSmall, isVeryCompact, cardWidth, cardMarginRight]);
+  }), [isSmall, isDesktop, isVeryCompact, cardWidth, cardMarginRight]);
   const [insight, setInsight] = useState<string | null>(null);
   const [loadingInsight, setLoadingInsight] = useState(false);
 

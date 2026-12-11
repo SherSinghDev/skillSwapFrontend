@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { StyleSheet, Text, View, ScrollView, useWindowDimensions, TouchableOpacity } from 'react-native';
+import { StyleSheet, Text, View, ScrollView, useWindowDimensions, TouchableOpacity, Platform } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import Head from 'expo-router/head';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -93,6 +93,28 @@ const ABOUT_SCHEMA = {
   ]
 };
 
+const WebH1 = ({ style, children, ...props }: any) => (
+  <Text
+    style={style}
+    accessibilityRole="header"
+    {...(Platform.OS === 'web' ? { role: 'heading', 'aria-level': 1 } : {})}
+    {...props}
+  >
+    {children}
+  </Text>
+);
+
+const WebH2 = ({ style, children, ...props }: any) => (
+  <Text
+    style={style}
+    accessibilityRole="header"
+    {...(Platform.OS === 'web' ? { role: 'heading', 'aria-level': 2 } : {})}
+    {...props}
+  >
+    {children}
+  </Text>
+);
+
 export default function AboutScreen() {
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
@@ -135,7 +157,7 @@ export default function AboutScreen() {
           style={styles.header}
         >
           <Heart size={48} color="#FFFFFF" fill="#FFFFFF" />
-          <Text style={styles.headerTitle}>About Leteski</Text>
+          <WebH1 style={styles.headerTitle}>About Leteski</WebH1>
           <Text style={styles.headerSubtitle}>
             Building a world where knowledge knows no boundaries
           </Text>
@@ -146,7 +168,7 @@ export default function AboutScreen() {
 
           <View style={styles.missionCard}>
             <Zap size={28} color={Colors.light.primary} />
-            <Text style={styles.missionTitle}>Our Mission</Text>
+            <WebH2 style={styles.missionTitle}>Our Mission</WebH2>
             <Text style={styles.missionText}>
               Leteski was born from a simple idea: everyone has something to teach and
               something to learn. We're breaking down the barriers of traditional education by
@@ -166,7 +188,7 @@ export default function AboutScreen() {
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Our Story</Text>
+            <WebH2 style={styles.sectionTitle}>Our Story</WebH2>
             <View style={styles.storyCard}>
               <Text style={styles.storyText}>
                 Leteski started in 2024 when a group of passionate learners realized that
