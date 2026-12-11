@@ -70,3 +70,11 @@ jobs:
             else
               echo "⚠️ Frontend directories not found ($FRONTEND_REPO_DIR or $FRONTEND_WEB_DIR)"
             fi
+
+            # Smoke test (must stay the LAST command so a failure turns the run red)
+            if [ -x /home/ubuntu/smoke-test.sh ]; then
+              echo "🔎 Running smoke test..."
+              /home/ubuntu/smoke-test.sh
+            else
+              echo "⚠️ smoke-test.sh not found, skipping"
+            fi
