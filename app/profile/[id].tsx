@@ -111,6 +111,7 @@ export default function UserProfileScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
 
   const numSkillColumns = useMemo(() => {
     if (windowWidth >= 1024) return 3;
@@ -435,6 +436,18 @@ export default function UserProfileScreen() {
       <ScrollView
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={
+          isDesktop
+            ? {
+                maxWidth: 1120,
+                width: '100%',
+                alignSelf: 'center',
+                paddingTop: 20,
+                paddingHorizontal: 24,
+                paddingBottom: 40,
+              }
+            : undefined
+        }
       >
         <View style={[styles.header, isSmallScreen && styles.headerMobile]}>
           <UserAvatar
@@ -469,13 +482,22 @@ export default function UserProfileScreen() {
             </View>
           </View>
 
-          <TouchableOpacity onPress={handleSendMessage} activeOpacity={0.8} style={[styles.messageButton, isSmallScreen && styles.messageButtonMobile]}>
+          <View style={isDesktop ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, flexWrap: 'wrap', width: '100%', marginTop: 14 } : { width: '100%' }}>
+          <TouchableOpacity
+            onPress={handleSendMessage}
+            activeOpacity={0.8}
+            style={[
+              styles.messageButton,
+              isSmallScreen && styles.messageButtonMobile,
+              isDesktop && { width: 'auto', minWidth: 180, height: 44, paddingHorizontal: 28, paddingVertical: 0, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginBottom: 0 },
+            ]}
+          >
             <Text style={[styles.messageButtonText, isSmallScreen && styles.messageButtonTextMobile]}>Send Message</Text>
           </TouchableOpacity>
 
           {currentUser?.id !== user.id && (
             userIsBlocked ? (
-              <View style={styles.safetyRow}>
+              <View style={[styles.safetyRow, isDesktop && { width: 'auto', marginTop: 0 }]}>
                 <View style={styles.blockedBadge}>
                   <Ban size={14} color="#FFFFFF" />
                   <Text style={styles.blockedBadgeText}>Blocked</Text>
@@ -485,18 +507,27 @@ export default function UserProfileScreen() {
                 </TouchableOpacity>
               </View>
             ) : (
-              <View style={styles.safetyRow}>
-                <TouchableOpacity onPress={handleReport} style={styles.reportBtn} activeOpacity={0.7}>
-                  <Flag size={14} color="#EF4444" />
+              <View style={[styles.safetyRow, isDesktop && { width: 'auto', marginTop: 0, gap: 12 }]}>
+                <TouchableOpacity
+                  onPress={handleReport}
+                  style={[styles.reportBtn, isDesktop && { flex: 0, minWidth: 115, height: 44, paddingHorizontal: 20, paddingVertical: 0, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 }]}
+                  activeOpacity={0.7}
+                >
+                  <Flag size={15} color="#EF4444" />
                   <Text style={styles.reportBtnText}>Report</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={handleBlock} style={styles.blockBtn} activeOpacity={0.7}>
-                  <Ban size={14} color={Colors.light.textSecondary} />
+                <TouchableOpacity
+                  onPress={handleBlock}
+                  style={[styles.blockBtn, isDesktop && { flex: 0, minWidth: 115, height: 44, paddingHorizontal: 20, paddingVertical: 0, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 }]}
+                  activeOpacity={0.7}
+                >
+                  <Ban size={15} color={Colors.light.textSecondary} />
                   <Text style={styles.blockBtnText}>Block</Text>
                 </TouchableOpacity>
               </View>
             )
           )}
+          </View>
         </View>
 
         <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
@@ -619,6 +650,7 @@ export default function UserProfileScreen() {
           <View
             style={[
               styles.skillsGrid,
+              isDesktop && { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
               numSkillColumns > 1 && {
                 flexDirection: 'row',
                 flexWrap: 'wrap',
@@ -631,6 +663,7 @@ export default function UserProfileScreen() {
                 key={i}
                 style={[
                   styles.skillCard,
+                  isDesktop && { width: '32%' },
                   isSmallScreen && styles.skillCardMobile,
                   numSkillColumns > 1 && {
                     width: skillCardWidth,
@@ -673,7 +706,12 @@ export default function UserProfileScreen() {
                 <Text style={styles.badgeText}>{teacherClasses.length}</Text>
               </View>
             </View>
-            <View style={styles.teacherClassesList}>
+            <View
+              style={[
+                styles.teacherClassesList,
+                isDesktop && { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
+              ]}
+            >
               {teacherClasses.map((cls) => {
                 const isOwner = String(currentUser?.id) === String(user?.id) || String(currentUser?.id) === String(cls.teacherId);
                 const seatsLeft = cls.maxCapacity - cls.enrolledCount;

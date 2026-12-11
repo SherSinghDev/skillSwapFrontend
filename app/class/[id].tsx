@@ -42,6 +42,7 @@ export default function ClassDetailScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
   const { getClassById, enrollInClass, cancelEnrollment, completeClass, cancelClass, isEnrolled, refreshClasses } = useClasses();
   const { currentUser, allUsers } = useCurrentUser();
   const { isBlocked, checkBlockStatus } = useSafety();
@@ -604,11 +605,28 @@ export default function ClassDetailScreen() {
 
   return (
     <ScrollView
-      style={s.container}
-      contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+      style={[s.container, isDesktop && { backgroundColor: '#F8FAFC' }]}
+      contentContainerStyle={{
+        paddingBottom: Math.max(insets.bottom, 16) + 32,
+        ...(isDesktop
+          ? {
+              maxWidth: 960,
+              width: '100%',
+              alignSelf: 'center',
+              paddingTop: 24,
+              paddingHorizontal: 24,
+            }
+          : {}),
+      }}
       showsVerticalScrollIndicator={false}
     >
-      <View style={[s.coverWrap, { height: isSmallScreen ? 180 : 240 }]}>
+      <View
+        style={[
+          s.coverWrap,
+          { height: isSmallScreen ? 180 : isDesktop ? 320 : 240 },
+          isDesktop && { borderRadius: 20, overflow: 'hidden', marginBottom: 16 },
+        ]}
+      >
         <Image
           source={{ uri: coverUrl }}
           style={s.cover}
@@ -630,7 +648,19 @@ export default function ClassDetailScreen() {
         </View>
       </View>
 
-      <View style={[s.body, isSmallScreen && s.bodyMobile]}>
+      <View
+        style={[
+          s.body,
+          isSmallScreen && s.bodyMobile,
+          isDesktop && {
+            backgroundColor: '#FFFFFF',
+            borderRadius: 20,
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            padding: 24,
+          },
+        ]}
+      >
         <Text style={[s.catText, isSmallScreen && s.catTextMobile]}>{cls.category} · {cls.level}</Text>
         <Text style={[s.title, isSmallScreen && s.titleMobile]}>{cls.title}</Text>
 

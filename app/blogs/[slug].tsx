@@ -241,6 +241,22 @@ export default function BlogPostDetailScreen() {
     }
   }
 
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const existingScripts = document.head.querySelectorAll('script[type="application/ld+json"]');
+    existingScripts.forEach((el) => el.remove());
+
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.setAttribute('data-blog-schema', 'true');
+    script.textContent = schemaJsonString;
+    document.head.appendChild(script);
+
+    return () => {
+      script.remove();
+    };
+  }, [schemaJsonString]);
+
   return (
     <>
       <Head>

@@ -158,7 +158,7 @@ export default function OnboardingScreen() {
   const isSmallScreen = windowWidth < 600;
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
   const { updateOnboardingData, completeOnboarding } = useOnboarding();
-  const { applyOnboardingData, currentUser } = useCurrentUser();
+  const { applyOnboardingData, currentUser, setActiveRole } = useCurrentUser();
 
   const [role, setRole] = useState<OnboardingRole | null>(null);
   const [stepIndex, setStepIndex] = useState<number>(0);
@@ -457,6 +457,9 @@ export default function OnboardingScreen() {
     // Apply the collected onboarding data to the current user so Smart Matches
     // and the home screen immediately reflect the user's chosen role and skills.
     applyOnboardingData(fullData);
+    if (role) {
+      await setActiveRole(role);
+    }
 
     try {
       // Pass data directly to avoid React state batching issues
