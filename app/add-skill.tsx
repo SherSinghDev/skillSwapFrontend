@@ -113,6 +113,7 @@ export default function AddSkillScreen() {
   const { showAlert } = useAlert();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
 
   const isEditMode = Boolean(id);
   const editingSkill = useMemo(() => {
@@ -542,7 +543,11 @@ export default function AddSkillScreen() {
       >
         <ScrollView
           style={styles.scrollView}
-          contentContainerStyle={[styles.scrollContent, isSmallScreen && styles.scrollContentMobile]}
+          contentContainerStyle={[
+            styles.scrollContent,
+            isSmallScreen && styles.scrollContentMobile,
+            isDesktop && { maxWidth: 880, width: '100%', alignSelf: 'center', paddingHorizontal: 24 },
+          ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >

@@ -26,6 +26,7 @@ export default function PayoutScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
   const safeTop = useSafeTopInset(isSmallScreen ? 8 : 14);
   const { currentUser } = useCurrentUser();
   const { getSummary, creditsToRupees, requestPayout, minPayoutCredits } = useEarnings();
@@ -106,7 +107,14 @@ export default function PayoutScreen() {
         <View style={{ width: isSmallScreen ? 34 : 44 }} />
       </View>
 
-      <ScrollView style={s.scroll} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }}>
+      <ScrollView
+        style={s.scroll}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom, 16) + 24,
+          ...(isDesktop ? { maxWidth: 880, width: '100%', alignSelf: 'center', paddingHorizontal: 24 } : {}),
+        }}
+      >
         <View style={[s.balanceCard, isSmallScreen && s.balanceCardMobile]}>
           <Coins size={isSmallScreen ? 20 : 24} color="#6366F1" />
           <View style={{ flex: 1 }}>

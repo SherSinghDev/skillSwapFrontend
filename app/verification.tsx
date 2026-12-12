@@ -79,6 +79,7 @@ export default function VerificationScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
   const { showAlert } = useAlert();
   const { socket } = useSocket();
@@ -1426,7 +1427,14 @@ export default function VerificationScreen() {
           ),
         }}
       />
-      <ScrollView style={styles.scrollView} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom, 16) + 24,
+          ...(isDesktop ? { maxWidth: 880, width: '100%', alignSelf: 'center', paddingHorizontal: 24 } : {}),
+        }}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.header}>
           <TrustScoreBadge
             score={verifications?.trustScore ?? 0}

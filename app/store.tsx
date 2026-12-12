@@ -87,6 +87,7 @@ export default function StoreScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
   const [selectedTab, setSelectedTab] = useState<'credits' | 'premium'>('credits');
   const [selectedDuration, setSelectedDuration] = useState<'monthly' | 'yearly'>('monthly');
   const { currentUser, loadUser, earnCredits } = useCurrentUser();
@@ -434,7 +435,10 @@ export default function StoreScreen() {
 
       <ScrollView
         style={styles.content}
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom, 16) + 24,
+          ...(isDesktop ? { maxWidth: 960, width: '100%', alignSelf: 'center', paddingHorizontal: 24 } : {}),
+        }}
         showsVerticalScrollIndicator={false}
       >
         {selectedTab === 'credits' ? (

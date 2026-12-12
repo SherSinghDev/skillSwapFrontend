@@ -197,7 +197,7 @@ const createStyles = (isSmallScreen: boolean) => StyleSheet.create({
   headerTitle: { fontSize: isSmallScreen ? 17 : 20, fontWeight: '800' as const, color: Colors.light.text },
   searchBar: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: Colors.light.backgroundTertiary, borderRadius: 14, paddingHorizontal: isSmallScreen ? 12 : 16, paddingVertical: isSmallScreen ? 8 : 12, borderWidth: 1, borderColor: Colors.light.border },
   searchInput: { flex: 1, fontSize: isSmallScreen ? 13 : 15, color: Colors.light.text },
-  listContent: { padding: isSmallScreen ? 12 : 20, paddingBottom: isSmallScreen ? 24 : 40 },
+  listContent: { padding: isSmallScreen ? 12 : 20, paddingBottom: isSmallScreen ? 24 : 40 , maxWidth: 1200, width: '100%', alignSelf: 'center' },
   card: { backgroundColor: Colors.light.card, borderRadius: isSmallScreen ? 14 : 20, overflow: 'hidden', borderWidth: 1, borderColor: Colors.light.borderLight, shadowColor: Colors.light.shadow, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 12, elevation: 4 },
   cover: { width: '100%', height: isSmallScreen ? 120 : 150, backgroundColor: Colors.light.backgroundTertiary },
   cardBody: { padding: isSmallScreen ? 12 : 16 },

@@ -208,8 +208,7 @@ const createStyles = (isSmallScreen: boolean) => StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: isSmallScreen ? 16 : 24,
-    paddingBottom: isSmallScreen ? 24 : 40,
-  },
+    paddingBottom: isSmallScreen ? 24 : 40, maxWidth: 1200, width: '100%', alignSelf: 'center' },
   backBtn: {
     flexDirection: 'row',
     alignItems: 'center',

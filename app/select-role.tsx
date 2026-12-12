@@ -70,7 +70,13 @@ export default function SelectRoleScreen() {
   return (
     <SafeAreaView style={styles.root}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { maxWidth: 960, width: '100%', alignSelf: 'center', paddingHorizontal: 24 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.container}>
           <View style={styles.badge}>
             <Sparkles size={14} color="#4F46E5" />

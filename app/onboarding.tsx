@@ -156,6 +156,7 @@ export default function OnboardingScreen() {
   const router = useRouter();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
   const { updateOnboardingData, completeOnboarding } = useOnboarding();
   const { applyOnboardingData, currentUser, setActiveRole } = useCurrentUser();
@@ -1812,7 +1813,14 @@ export default function OnboardingScreen() {
           <Text style={styles.stepCounter}>Step {stepIndex + 1} of {totalSteps}</Text>
         </View>
 
-        <ScrollView style={styles.content} contentContainerStyle={styles.contentContainer} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          style={styles.content}
+          contentContainerStyle={[
+            styles.contentContainer,
+            isDesktop && { maxWidth: 820, width: '100%', alignSelf: 'center', paddingHorizontal: 24 },
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
           {renderStep()}
         </ScrollView>
 

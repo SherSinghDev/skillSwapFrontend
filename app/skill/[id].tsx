@@ -49,6 +49,7 @@ export default function SkillDetailScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
   const [skill, setSkill] = useState<SkillWithUser>();
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const { swaps, allSwaps, fetchSwaps } = useSkillSwaps();
@@ -487,7 +488,21 @@ export default function SkillDetailScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={contentContainerStyle}
       >
-        <View style={[styles.heroContainer, isSmallScreen && styles.heroContainerMobile]}>
+        <View
+          style={[
+            styles.heroContainer,
+            isSmallScreen && styles.heroContainerMobile,
+            isDesktop && {
+              maxWidth: 960,
+              width: '100%',
+              alignSelf: 'center',
+              borderRadius: 20,
+              overflow: 'hidden',
+              marginTop: 20,
+              height: 320,
+            },
+          ]}
+        >
           <Image
             source={{ uri: resolveImageUrl(skill.imageUrl, getCategoryImageUrl(skill.category || skill.title)) }}
             style={styles.headerImage}
@@ -499,7 +514,20 @@ export default function SkillDetailScreen() {
           />
         </View>
 
-        <View style={[styles.content, isSmallScreen && styles.contentMobile]}>
+        <View
+          style={[
+            styles.content,
+            isSmallScreen && styles.contentMobile,
+            isDesktop && {
+              maxWidth: 960,
+              width: '100%',
+              alignSelf: 'center',
+              marginTop: 16,
+              borderRadius: 20,
+              padding: 24,
+            },
+          ]}
+        >
           {activeSwap && swapStatusLabel ? (
             <View style={[styles.swapStatusCard, isSmallScreen && styles.swapStatusCardMobile]} testID="existing-swap-status">
               <View style={[styles.swapStatusHeader, isSmallScreen && styles.swapStatusHeaderMobile]}>
@@ -789,7 +817,13 @@ export default function SkillDetailScreen() {
           ) : null}
         </View>
 
-        <View style={[styles.reviewsWrapper, isSmallScreen && styles.reviewsWrapperMobile]}>
+        <View
+          style={[
+            styles.reviewsWrapper,
+            isSmallScreen && styles.reviewsWrapperMobile,
+            isDesktop && { maxWidth: 960, width: '100%', alignSelf: 'center', paddingHorizontal: 0, marginTop: 16 },
+          ]}
+        >
           <ReviewsSection revieweeId={skill?.user?.id} skillId={skill?.id} headline="Session reflections" />
         </View>
 

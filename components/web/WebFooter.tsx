@@ -53,7 +53,7 @@ export function WebFooter() {
               />
             </View>
             <Text style={styles.footerLogoText}>
-              Leteski<Text style={styles.logoHighlight}>.com</Text>
+              Leteski
             </Text>
           </View>
 

@@ -27,6 +27,7 @@ export default function EarningsDashboard() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
   const { currentUser } = useCurrentUser();
   const { getSummary, creditsToRupees, getUserPayouts } = useEarnings();
 
@@ -64,7 +65,10 @@ export default function EarningsDashboard() {
       <ScrollView
         style={s.scroll}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom, 16) + 24,
+          ...(isDesktop ? { maxWidth: 960, width: '100%', alignSelf: 'center', paddingHorizontal: 24 } : {}),
+        }}
       >
         <View style={[s.heroCard, isSmallScreen && s.heroCardMobile]}>
           <View style={s.heroTop}>

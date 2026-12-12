@@ -171,7 +171,7 @@ export default function BlogsPage() {
         <View style={styles.topAnnouncement}>
           <View style={styles.announcementInner}>
             <Text style={styles.announcementText}>
-              Welcome to <Text style={styles.boldText}>Leteski.com</Text> — Trade your skills, grow together, 100% peer-to-peer!
+              Welcome to <Text style={styles.boldText}>Leteski</Text> — Trade your skills, grow together, 100% peer-to-peer!
             </Text>
             <Link href="/login" asChild>
               <TouchableOpacity style={styles.announcementLink} accessibilityRole="link">

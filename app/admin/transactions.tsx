@@ -527,8 +527,7 @@ const createStyles = (isSmallScreen: boolean) => StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: isSmallScreen ? 12 : 16,
-  },
+    padding: isSmallScreen ? 12 : 16, maxWidth: 1200, width: '100%', alignSelf: 'center' },
   kpiGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

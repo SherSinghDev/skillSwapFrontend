@@ -351,8 +351,7 @@ const createStyles = (isSmallScreen: boolean) => StyleSheet.create({
   },
   scrollContent: {
     padding: isSmallScreen ? 12 : 16,
-    paddingBottom: isSmallScreen ? 24 : 40,
-  },
+    paddingBottom: isSmallScreen ? 24 : 40, maxWidth: 1200, width: '100%', alignSelf: 'center' },
   filterRow: {
     flexDirection: 'row',
     gap: isSmallScreen ? 6 : 8,

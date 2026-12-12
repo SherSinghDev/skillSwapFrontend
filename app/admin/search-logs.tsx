@@ -442,8 +442,7 @@ const createStyles = (isSmallScreen: boolean) =>
     scrollContent: {
       padding: isSmallScreen ? 12 : 18,
       paddingBottom: 40,
-      gap: 14,
-    },
+      gap: 14, maxWidth: 1200, width: '100%', alignSelf: 'center' },
     statsRow: {
       flexDirection: 'row',
       gap: 10,

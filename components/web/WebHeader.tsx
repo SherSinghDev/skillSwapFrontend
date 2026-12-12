@@ -69,7 +69,7 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
         </View>
         <View style={styles.logoTextWrapper}>
           <Text style={[styles.logoText, isMobile && styles.logoTextMobile]}>
-            Leteski<Text style={styles.logoHighlight}>.com</Text>
+            Leteski
           </Text>
           {!isMobile && (
             <Text style={styles.logoTagline} className="logo-tagline">SKILL EXCHANGE PLATFORM</Text>

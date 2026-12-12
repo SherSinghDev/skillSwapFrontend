@@ -114,6 +114,7 @@ export default function MyClassesScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
   const { getMyTeachingClasses, getMyEnrolledClasses } = useClasses();
   const { currentUser, activeRole } = useCurrentUser();
   const isLearner = activeRole === 'learner';
@@ -198,7 +199,12 @@ export default function MyClassesScreen() {
         keyExtractor={item => item.id}
         renderItem={renderClassCard}
         ItemSeparatorComponent={() => <View style={{ height: isSmallScreen ? 10 : 16 }} />}
-        contentContainerStyle={[s.listContent, isSmallScreen && s.listContentMobile, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
+        contentContainerStyle={[
+          s.listContent,
+          isSmallScreen && s.listContentMobile,
+          { paddingBottom: Math.max(insets.bottom, 16) + 24 },
+          isDesktop && { maxWidth: 1040, width: '100%', alignSelf: 'center', paddingHorizontal: 24 },
+        ]}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={s.emptyWrap}>

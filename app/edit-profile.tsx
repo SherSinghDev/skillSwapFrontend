@@ -70,6 +70,7 @@ export default function EditProfileScreen() {
   const { showAlert } = useAlert();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
 
   const [name, setName] = useState<string>(currentUser?.name || "");
   const [bio, setBio] = useState<string>(currentUser?.bio || "");
@@ -735,7 +736,11 @@ export default function EditProfileScreen() {
       <View style={styles.container}>
         <ScrollView
           style={styles.scrollView}
-          contentContainerStyle={[styles.scrollContent, isSmallScreen && styles.scrollContentMobile]}
+          contentContainerStyle={[
+            styles.scrollContent,
+            isSmallScreen && styles.scrollContentMobile,
+            isDesktop && { maxWidth: 880, width: '100%', alignSelf: 'center', paddingHorizontal: 24 },
+          ]}
           showsVerticalScrollIndicator={false}
         >
           <View style={[styles.avatarSection, isSmallScreen && styles.avatarSectionMobile]}>

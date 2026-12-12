@@ -261,11 +261,11 @@ export default function AdminDashboard() {
         </View>
 
         <Text style={styles.sectionTitle}>Management</Text>
-        <View style={styles.menuList}>
+        <View style={[styles.menuList, windowWidth >= 1024 && { flexDirection: 'row', flexWrap: 'wrap', gap: 14 }]}>
           {menuItems.map((item) => (
             <TouchableOpacity
               key={item.title}
-              style={styles.menuItem}
+              style={[styles.menuItem, windowWidth >= 1024 && { width: '32%', marginBottom: 0 }]}
               onPress={() => navigateTo(item.route)}
               activeOpacity={0.7}
               testID={`admin-menu-${item.title.toLowerCase().replace(/\s+/g, '-')}`}
@@ -369,8 +369,7 @@ const createStyles = (isSmallScreen: boolean) => StyleSheet.create({
   },
   scrollContent: {
     padding: isSmallScreen ? 12 : 20,
-    paddingBottom: isSmallScreen ? 24 : 40,
-  },
+    paddingBottom: isSmallScreen ? 24 : 40, maxWidth: 1200, width: '100%', alignSelf: 'center' },
   statsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

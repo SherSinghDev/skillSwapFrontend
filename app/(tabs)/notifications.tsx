@@ -47,6 +47,7 @@ export default function NotificationsScreen() {
   const router = useRouter();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
   const safeTopInset = useSafeTopInset(isSmallScreen ? 14 : 28);
   const { notifications, markAsRead, markAllAsRead, clearAll, unreadCount } = useNotifications();
 
@@ -159,7 +160,11 @@ export default function NotificationsScreen() {
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
           renderSectionHeader={renderSectionHeader}
-          contentContainerStyle={[styles.listContent, isSmallScreen && styles.listContentMobile]}
+          contentContainerStyle={[
+            styles.listContent,
+            isSmallScreen && styles.listContentMobile,
+            isDesktop && { maxWidth: 880, width: '100%', alignSelf: 'center', paddingHorizontal: 24 },
+          ]}
           stickySectionHeadersEnabled={false}
           showsVerticalScrollIndicator={false}
           testID="notifications-list"

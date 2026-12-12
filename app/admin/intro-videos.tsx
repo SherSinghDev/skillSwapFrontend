@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   filterChipActive: { backgroundColor: '#4F46E5' },
   filterText: { fontSize: 13, fontWeight: '600', color: '#475569' },
   filterTextActive: { color: '#FFFFFF' },
-  listContent: { padding: 20, gap: 16 },
+  listContent: { padding: 20, gap: 16, maxWidth: 1120, width: '100%', alignSelf: 'center' },
   emptyBox: { alignItems: 'center', marginTop: 60, gap: 8 },
   emptyTitle: { fontSize: 16, fontWeight: '700', color: '#0F172A' },
   emptySub: { fontSize: 13, color: '#64748B', textAlign: 'center' },

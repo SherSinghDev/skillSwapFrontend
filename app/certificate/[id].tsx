@@ -102,7 +102,7 @@ export default function CertificateScreen() {
   const handleShare = useCallback(async () => {
     if (!cert) return;
     try {
-      const message = `I earned a certificate on Leteski!\n\n${getCertificateLabel(cert.type).title}\nSkill: ${cert.skillTitle}\nCompleted: ${formatDate(cert.completedAt)}\nCertificate: ${cert.certificateNumber}\n\nGet yours at leteski.com`;
+      const message = `I earned a certificate on Leteski!\n\n${getCertificateLabel(cert.type).title}\nSkill: ${cert.skillTitle}\nCompleted: ${formatDate(cert.completedAt)}\nCertificate: ${cert.certificateNumber}\n\nGet yours on Leteski`;
       
       if (Platform.OS === 'web') {
         if (typeof navigator !== 'undefined' && navigator.share) {

@@ -117,6 +117,7 @@ export default function CreateClassScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
   const { createClass } = useClasses();
   const { currentUser } = useCurrentUser();
   const { showAlert } = useAlert();
@@ -569,7 +570,14 @@ export default function CreateClassScreen() {
   }, [selectedSkill, pickedSkillId, title, description, category, subCategory, level, coverUrl, dateStr, startDate, endDate, isRecurring, isWeekly, scheduleDays, startTime, endTime, capacity, seatPrice, sessionType, billingCycle, createClass, router, showAlert, currentUser]);
 
   return (
-    <ScrollView style={s.container} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }}>
+    <ScrollView
+      style={s.container}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{
+        paddingBottom: Math.max(insets.bottom, 16) + 24,
+        ...(isDesktop ? { maxWidth: 880, width: '100%', alignSelf: 'center', paddingHorizontal: 24 } : {}),
+      }}
+    >
       <LinearGradient
         colors={[Colors.light.primary, Colors.light.primaryLight]}
         start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}

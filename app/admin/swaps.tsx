@@ -257,8 +257,7 @@ const createStyles = (isSmallScreen: boolean) => StyleSheet.create({
   listContent: {
     padding: isSmallScreen ? 12 : 16,
     gap: isSmallScreen ? 8 : 12,
-    paddingBottom: isSmallScreen ? 24 : 40,
-  },
+    paddingBottom: isSmallScreen ? 24 : 40, maxWidth: 1200, width: '100%', alignSelf: 'center' },
   swapCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: isSmallScreen ? 12 : 16,

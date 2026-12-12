@@ -26,6 +26,7 @@ export default function BlockedUsersScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
   const auth = useAuth();
   const currentUserId = auth?.user?.id || (auth?.user as any)?._id || '';

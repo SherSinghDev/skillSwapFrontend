@@ -72,6 +72,7 @@ export default function SwapHistoryScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
+  const isDesktop = windowWidth >= 1024;
   const { swaps, loading } = useSkillSwaps();
   const { currentUser, allUsers } = useCurrentUser();
   const [selectedFilter, setSelectedFilter] = useState<FilterKey>('all');
@@ -182,7 +183,11 @@ export default function SwapHistoryScreen() {
         {/* Swap Items List */}
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom, 16) + 24 },
+            isDesktop && { maxWidth: 960, width: '100%', alignSelf: 'center', paddingHorizontal: 24 },
+          ]}
           showsVerticalScrollIndicator={false}
         >
           {loading || isSkillsLoading ? (
