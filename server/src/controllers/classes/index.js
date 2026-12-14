@@ -13,6 +13,7 @@ const SkillSwap = require('../../models/SkillSwap');
 const Skill = require('../../models/Skill');
 const { broadcastEvent, emitToUser } = require('../../socket');
 const { isBlockedBetween } = require('../user');
+const { attributePromotionConversion } = require('../promotions');
 const {
   getHmsClient,
   isHttpUrl,
@@ -353,6 +354,12 @@ router.post('/:id/enroll', async (req, res) => {
     });
     await enrollment.save();
 
+    attributePromotionConversion({
+      targetType: 'class',
+      targetId: String(classId),
+      referenceId: String(enrollment._id),
+    }).catch(() => {});
+
     const studentUser = await User.findById(studentId);
     const studentName = studentUser?.name || 'A student';
     const studentUsername = studentUser?.username ? `@${studentUser.username}` : '';
@@ -412,6 +419,12 @@ router.post('/:id/cancel-enrollment', async (req, res) => {
 
     enrollment.status = 'cancelled';
     await enrollment.save();
+
+    attributePromotionConversion({
+      targetType: 'class',
+      targetId: String(classId),
+      referenceId: String(enrollment._id),
+    }).catch(() => {});
 
     const cost = cls.seatPriceCredits || 0;
     if (cost > 0) {

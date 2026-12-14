@@ -24,8 +24,12 @@ const paymentOrderSchema = new mongoose.Schema(
     },
     purchaseType: {
       type: String,
-      enum: ['credits', 'premium'],
+      enum: ['credits', 'premium', 'promotion'],
       required: true,
+    },
+    promotionId: {
+      type: String,
+      default: null,
     },
     packageId: {
       type: String,

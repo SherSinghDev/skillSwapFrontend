@@ -28,6 +28,7 @@ import {
   ShieldX,
   Award,
   Coins,
+  Megaphone,
   BookOpen,
   Search,
   Video,
@@ -143,6 +144,14 @@ export default function AdminDashboard() {
       color: '#7C3AED',
       bg: '#F5F3FF',
       route: '/admin/intro-videos',
+    },
+    {
+      title: 'Teacher Promotions',
+      subtitle: 'Manage sponsored profiles, classes & refund queue',
+      icon: Megaphone,
+      color: '#4F46E5',
+      bg: '#EEF2FF',
+      route: '/admin/promotions',
     },
     {
       title: 'Payout Approvals',

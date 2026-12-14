@@ -41,6 +41,7 @@ import {
 import type { SkillLevel, SkillWithUser, User } from '@/types';
 import { useCurrentUser } from '@/providers/current-user';
 import { useSafety } from '@/providers/safety';
+import { useSocket } from '@/providers/socket';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeTopInset } from '@/lib/safeArea';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
@@ -138,6 +139,33 @@ export default function ExploreScreen() {
   }, []);
 
   const { currentUser, allUsers, loadUser, activeRole } = useCurrentUser();
+  const { socket } = useSocket();
+  const [activePromotions, setActivePromotions] = useState<any[]>([]);
+  const trackedImpressionsRef = useRef<Set<string>>(new Set());
+
+  const fetchActivePromotions = useCallback(() => {
+    fetch(`${url}/promotions/active`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.promotions)) setActivePromotions(d.promotions);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    fetchActivePromotions();
+  }, [fetchActivePromotions]);
+
+  useEffect(() => {
+    if (!socket) return;
+    const handlePromoUpdate = () => {
+      fetchActivePromotions();
+    };
+    socket.on('promotion_updated', handlePromoUpdate);
+    return () => {
+      socket.off('promotion_updated', handlePromoUpdate);
+    };
+  }, [socket, fetchActivePromotions]);
 
   useEffect(() => {
     if (activeRole === 'learner' && activeTab !== 'teachers') {
@@ -294,13 +322,66 @@ export default function ExploreScreen() {
         list = [...list].sort((a, b) => (b.user?.totalSwaps ?? 0) - (a.user?.totalSwaps ?? 0));
         break;
       case 'Relevance':
+        break;
       case 'Newest':
       default:
         list = sortByNewestFirst(list);
         break;
     }
+
+    // Pin up to 2 sponsored matching teacher/skill cards at the top based on active plan placements
+    const isSearching = searchQuery.trim().length > 0;
+    const isFilteringCat = selectedCategory !== 'All';
+    const eligiblePromos = activePromotions.filter((p) => {
+      if (p.targetType !== 'profile') return false;
+      const placements: string[] = Array.isArray(p.placements) ? p.placements : [];
+      if (isSearching) return placements.includes('Search') || placements.includes('Home');
+      if (isFilteringCat) return placements.includes('Category') || placements.includes('Home');
+      return placements.includes('Home') || placements.includes('Category');
+    });
+    if (eligiblePromos.length > 0) {
+      const promoByTeacherId = new Map<string, string>();
+      eligiblePromos.forEach((p) => {
+        const tid = String(p.teacherId);
+        if (!promoByTeacherId.has(tid)) promoByTeacherId.set(tid, String(p._id));
+      });
+      const sponsoredList: SkillWithUser[] = [];
+      const organicList: SkillWithUser[] = [];
+      const seenSponsoredTeachers = new Set<string>();
+      for (const s of list) {
+        const tid = String(s.userId || s.user?.id || '');
+        const promoId = promoByTeacherId.get(tid);
+        if (promoId && !seenSponsoredTeachers.has(tid) && sponsoredList.length < 2) {
+          seenSponsoredTeachers.add(tid);
+          sponsoredList.push({ ...s, _sponsoredPromoId: promoId } as any);
+        } else {
+          organicList.push(s);
+        }
+      }
+      return [...sponsoredList, ...organicList];
+    }
+
     return list;
-  }, [filters.level, filters.minRating, filters.sortBy, searchQuery, selectedCategory, selectedSubcategory, skillsWithUsers, currentUser?.id, isBlocked, matchUserSearch]);
+  }, [filters.level, filters.minRating, filters.sortBy, searchQuery, selectedCategory, selectedSubcategory, skillsWithUsers, currentUser?.id, isBlocked, matchUserSearch, activePromotions]);
+
+  useEffect(() => {
+    const sponsoredIds = filteredSkills
+      .slice(0, 2)
+      .map((s: any) => s._sponsoredPromoId)
+      .filter((id: any) => Boolean(id) && !trackedImpressionsRef.current.has(String(id)));
+    if (sponsoredIds.length === 0) return;
+    const timer = setTimeout(() => {
+      sponsoredIds.forEach((id: string) => {
+        trackedImpressionsRef.current.add(id);
+        fetch(`${url}/promotions/${id}/event`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'impression' }),
+        }).catch(() => {});
+      });
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [filteredSkills]);
 
   // --- LEARNERS: users wanting skills ---
   const filteredLearners = useMemo<User[]>(() => {
@@ -517,7 +598,17 @@ export default function ExploreScreen() {
           isSmallScreen && styles.skillCardMobile,
           isMultiCol && { width: cardWidth },
         ]}
-        onPress={() => router.push(`/skill/${item.id}` as any)}
+        onPress={() => {
+          const promoId = (item as any)._sponsoredPromoId;
+          if (promoId) {
+            fetch(`${url}/promotions/${promoId}/event`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ type: 'click' }),
+            }).catch(() => {});
+          }
+          router.push(`/skill/${item.id}` as any);
+        }}
         activeOpacity={0.85}
       >
         <View style={styles.skillImageWrapper}>
@@ -540,12 +631,17 @@ export default function ExploreScreen() {
                 <Text style={styles.mySkillBadgeText}>You</Text>
               </View>
             )}
-            {item.promoted && (
+            {(item as any)._sponsoredPromoId ? (
+              <View style={[styles.promotedMiniBadge, { backgroundColor: '#4F46E5' }]}>
+                <Sparkles size={9} color="#FFFFFF" />
+                <Text style={styles.promotedMiniBadgeText}>Sponsored</Text>
+              </View>
+            ) : item.promoted ? (
               <View style={styles.promotedMiniBadge}>
                 <Sparkles size={9} color="#FFFFFF" />
                 <Text style={styles.promotedMiniBadgeText}>Promoted</Text>
               </View>
-            )}
+            ) : null}
           </View>
           {item.pricingModel && item.pricingModel !== 'free' && (
             <View style={styles.skillPriceTag}>

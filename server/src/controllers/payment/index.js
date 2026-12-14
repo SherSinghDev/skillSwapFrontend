@@ -134,6 +134,23 @@ async function fulfillPaymentOrder(orderId, cashfreeOrderData = {}) {
                     description: `Top-up: Purchased ${pkg?.credits} credits${pkg?.bonusCredits > 0 ? ` + ${pkg.bonusCredits} bonus` : ''} via Cashfree`,
                 });
             }
+        } else if (order.purchaseType === 'promotion' && order.promotionId) {
+            const Promotion = require('../../models/Promotion');
+            const promo = await Promotion.findById(order.promotionId);
+            if (promo && promo.status !== 'live') {
+                const start = new Date();
+                promo.status = 'live';
+                promo.startsAt = start;
+                promo.endsAt = new Date(start.getTime() + promo.durationDays * 24 * 60 * 60 * 1000);
+                promo.paymentReference = order.orderId;
+                await promo.save();
+                try {
+                    const { broadcastEvent, emitToUser } = require('../../socket');
+                    const tid = String(promo.teacherId || '');
+                    broadcastEvent('promotion_updated', { promotionId: String(promo._id), teacherId: tid, action: 'activated' });
+                    if (tid) emitToUser(tid, 'promotion_updated', { promotionId: String(promo._id), teacherId: tid, action: 'activated' });
+                } catch {}
+            }
         } else if (order.purchaseType === 'premium') {
             const tierInfo = premiumTiers[order.tier] || premiumTiers.monthly;
             if (tierInfo) {
@@ -272,7 +289,7 @@ async function fulfillSubscription(subscriptionId, cashfreeSubData = {}) {
  */
 router.post('/create-order', async (req, res) => {
     try {
-        const { userId, purchaseType, packageId, tier, duration, origin } = req.body;
+        const { userId, purchaseType, packageId, tier, duration, origin, promotionId } = req.body;
 
         if (!userId || !purchaseType) {
             return res.status(400).json({ message: 'Missing required fields' });
@@ -417,6 +434,14 @@ router.post('/create-order', async (req, res) => {
             }
             price = pkg.price;
             orderNote = `Top-up: ${pkg.credits + pkg.bonusCredits} Credits Package`;
+        } else if (purchaseType === 'promotion') {
+            const Promotion = require('../../models/Promotion');
+            const promo = promotionId ? await Promotion.findById(promotionId) : null;
+            if (!promo || String(promo.teacherId) !== String(user._id)) {
+                return res.status(400).json({ message: 'Invalid promotionId' });
+            }
+            price = Number(promo.amountInr);
+            orderNote = `Leteski ${promo.planName} Promotion (${promo.durationDays} days)`;
         } else {
             const tierInfo = premiumTiers[tier];
             price = tierInfo?.price || (duration === 'yearly' ? 1499 : 199);
@@ -463,6 +488,7 @@ router.post('/create-order', async (req, res) => {
             paymentSessionId: cfData.payment_session_id,
             userId: user._id,
             purchaseType,
+            promotionId: promotionId || null,
             packageId: packageId || null,
             tier: tier || null,
             duration: duration || null,

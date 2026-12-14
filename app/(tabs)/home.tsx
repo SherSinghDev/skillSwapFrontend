@@ -22,6 +22,8 @@ import MatchCard from '../../components/MatchCard';
 import UserAvatar from '@/components/UserAvatar';
 import { useCurrentUser } from '../../providers/current-user';
 import { useClasses } from '@/providers/classes';
+import { useSocket } from '@/providers/socket';
+import url from '@/constants/backurl';
 import { formatUsername } from '@/lib/username';
 import { useNotifications } from '../../providers/notifications';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -147,10 +149,60 @@ export default function HomeScreen() {
   const { unreadCount } = useNotifications();
   const { currentUser, allUsers, topRecommendations, teachMatches, learnMatches, swapMatches, userRole, activeRole, refreshRecommendations, isLoading: isUserLoading } = useCurrentUser();
   const { getClassesWithTeachers } = useClasses();
+  const { socket } = useSocket();
   const { isBlocked } = useSafety();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSkillsLoading, setIsSkillsLoading] = useState(true);
   const [hasFetchedSkills, setHasFetchedSkills] = useState(false);
+  const [homePromotions, setHomePromotions] = useState<any[]>([]);
+  const trackedHomeImpressionsRef = useRef<Set<string>>(new Set());
+
+  const fetchHomePromotions = useCallback(() => {
+    fetch(`${url}/promotions/active?placement=Home`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.promotions)) setHomePromotions(d.promotions);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    fetchHomePromotions();
+  }, [fetchHomePromotions]);
+
+  useEffect(() => {
+    if (!socket) return;
+    const handlePromoUpdate = () => {
+      fetchHomePromotions();
+    };
+    socket.on('promotion_updated', handlePromoUpdate);
+    return () => {
+      socket.off('promotion_updated', handlePromoUpdate);
+    };
+  }, [socket, fetchHomePromotions]);
+
+  useEffect(() => {
+    if (activeRole !== 'learner' || homePromotions.length === 0) return;
+    const shown = [
+      ...homePromotions.filter((p) => p.targetType === 'profile').slice(0, 4),
+      ...homePromotions.filter((p) => p.targetType === 'class').slice(0, 4),
+    ];
+    const toTrack = shown
+      .map((p) => String(p._id))
+      .filter((id) => !trackedHomeImpressionsRef.current.has(id));
+    if (toTrack.length === 0) return;
+    const timer = setTimeout(() => {
+      toTrack.forEach((id) => {
+        trackedHomeImpressionsRef.current.add(id);
+        fetch(`${url}/promotions/${id}/event`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'impression' }),
+        }).catch(() => {});
+      });
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [activeRole, homePromotions]);
 
   const fetchSkillsData = useCallback(async (forceFresh = false) => {
     try {
@@ -183,7 +235,8 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       fetchSkillsData(true);
-    }, [fetchSkillsData])
+      fetchHomePromotions();
+    }, [fetchSkillsData, fetchHomePromotions])
   );
 
   const handleRefresh = async () => {
@@ -406,6 +459,22 @@ export default function HomeScreen() {
               >
                 <ArrowLeftRight size={14} color="#4F46E5" />
                 <Text style={{ fontSize: 13, fontWeight: '700', color: '#4F46E5' }}>Switch Role</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  backgroundColor: '#4F46E5',
+                  paddingHorizontal: 14,
+                  paddingVertical: 9,
+                  borderRadius: 999,
+                }}
+                onPress={() => router.push('/promotions' as any)}
+                activeOpacity={0.85}
+              >
+                <Sparkles size={14} color="#FFFFFF" />
+                <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>Get Featured</Text>
               </TouchableOpacity>
             </View>
 
@@ -793,6 +862,184 @@ export default function HomeScreen() {
           )}
 
           {activeRole === 'learner' ? (
+            <>
+            {(() => {
+              const featuredTeachers = homePromotions.filter((p) => p.targetType === 'profile').slice(0, 4);
+              const featuredClasses = homePromotions.filter((p) => p.targetType === 'class').slice(0, 4);
+              const recordPromoClick = (promoId: string) => {
+                fetch(`${url}/promotions/${promoId}/event`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ type: 'click' }),
+                }).catch(() => {});
+              };
+              if (featuredTeachers.length === 0 && featuredClasses.length === 0) return null;
+              return (
+                <View style={[styles.section, isSmallScreen && styles.sectionSmall, { gap: 18 }]}>
+                  {featuredTeachers.length > 0 && (
+                    <View style={{ gap: 10 }}>
+                      <View style={[styles.matchesHeader, isSmallScreen && styles.matchesHeaderSmall, isDesktop && { paddingHorizontal: 28 }]}>
+                        <View>
+                          <Text style={[styles.matchesTitle, isSmallScreen && styles.matchesTitleSmall]}>Featured Teachers</Text>
+                          <Text style={[styles.matchesSubtitle, isSmallScreen && styles.matchesSubtitleSmall]}>Sponsored verified educators</Text>
+                        </View>
+                      </View>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: skillGridGap, paddingHorizontal: skillGridPadding }}>
+                        {featuredTeachers.map((p) => (
+                          <TouchableOpacity
+                            key={p._id}
+                            style={{
+                              width: isDesktop ? Math.floor((contentMaxWidth - skillGridPadding * 2 - 3 * skillGridGap) / 4) : '100%',
+                              backgroundColor: '#FFFFFF',
+                              borderRadius: 16,
+                              padding: 14,
+                              borderWidth: 1.5,
+                              borderColor: '#C7D2FE',
+                              gap: 8,
+                            }}
+                            onPress={() => {
+                              recordPromoClick(p._id);
+                              router.push(`/profile/${p.teacherId}` as any);
+                            }}
+                            activeOpacity={0.85}
+                          >
+                            <View style={{ alignSelf: 'flex-start', backgroundColor: '#7C3AED', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 }}>
+                              <Text style={{ fontSize: 10, fontWeight: '800', color: '#FFFFFF' }}>SPONSORED</Text>
+                            </View>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                              <UserAvatar uri={p.targetImage} style={{ width: 44, height: 44, borderRadius: 22 }} />
+                              <View style={{ flex: 1 }}>
+                                <Text style={{ fontSize: 15, fontWeight: '800', color: '#0F172A' }} numberOfLines={1}>{p.targetTitle}</Text>
+                                <Text style={{ fontSize: 12, color: '#64748B' }} numberOfLines={1}>{p.targetSubtitle}</Text>
+                              </View>
+                            </View>
+                            <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#4F46E5' }}>View profile →</Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    </View>
+                  )}
+
+                  {featuredClasses.length > 0 && (() => {
+                    const allClassesList = getClassesWithTeachers?.() || [];
+                    const learnerCols = windowWidth >= 1200 ? 4 : windowWidth >= 840 ? 3 : windowWidth >= 600 ? 2 : 1;
+                    const learnerCardWidth = learnerCols === 1
+                      ? '100%'
+                      : Math.floor((contentMaxWidth - skillGridPadding * 2 - (learnerCols - 1) * skillGridGap) / learnerCols);
+
+                    return (
+                    <View style={{ gap: 10 }}>
+                      <View style={[styles.matchesHeader, isSmallScreen && styles.matchesHeaderSmall, isDesktop && { paddingHorizontal: 28 }]}>
+                        <View>
+                          <Text style={[styles.matchesTitle, isSmallScreen && styles.matchesTitleSmall]}>Featured Classes</Text>
+                          <Text style={[styles.matchesSubtitle, isSmallScreen && styles.matchesSubtitleSmall]}>Sponsored live classes</Text>
+                        </View>
+                      </View>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', gap: skillGridGap, width: '100%', paddingHorizontal: skillGridPadding }}>
+                        {featuredClasses.map((p) => {
+                          const cls: any = allClassesList.find((c: any) => String(c.id) === String(p.targetId));
+                          const statusRaw = String(cls?.status || 'open').toLowerCase();
+                          const isLive = statusRaw === 'live' || statusRaw === 'ongoing';
+                          const isCompleted = statusRaw === 'completed';
+                          const isCancelled = statusRaw === 'cancelled';
+                          const statusBg = isLive ? '#DCFCE7' : isCompleted ? '#F1F5F9' : isCancelled ? '#FEE2E2' : '#EEF2FF';
+                          const statusColor = isLive ? '#15803D' : isCompleted ? '#475569' : isCancelled ? '#B91C1C' : '#4F46E5';
+                          const statusLabel = statusRaw.charAt(0).toUpperCase() + statusRaw.slice(1);
+                          const dateStr = cls?.startISO
+                            ? `${new Date(cls.startISO).toLocaleDateString('en-IN', {
+                                weekday: 'short',
+                                day: 'numeric',
+                                month: 'short',
+                              })} • ${new Date(cls.startISO).toLocaleTimeString('en-IN', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}`
+                            : 'Flexible schedule';
+                          const coverUri = resolveImageUrl(cls?.coverImageUrl || p.targetImage, DEFAULT_SKILL_IMAGE) || DEFAULT_SKILL_IMAGE;
+
+                          return (
+                            <TouchableOpacity
+                              key={p._id}
+                              style={{
+                                width: learnerCardWidth as any,
+                                backgroundColor: '#FFFFFF',
+                                borderRadius: 16,
+                                overflow: 'hidden',
+                                borderWidth: 1.5,
+                                borderColor: '#C7D2FE',
+                              }}
+                              onPress={() => {
+                                recordPromoClick(p._id);
+                                router.push(`/class/${p.targetId}` as any);
+                              }}
+                              activeOpacity={0.85}
+                            >
+                              <View style={{ position: 'relative' }}>
+                                <Image
+                                  source={{ uri: coverUri }}
+                                  style={{ width: '100%', height: isDesktop ? 136 : 155, backgroundColor: '#F1F5F9' }}
+                                  resizeMode="cover"
+                                />
+                                <View style={{ position: 'absolute', top: 10, left: 10, backgroundColor: '#7C3AED', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
+                                  <Text style={{ fontSize: 10, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.4 }}>SPONSORED</Text>
+                                </View>
+                              </View>
+
+                              <View style={{ padding: isDesktop ? 14 : 16, gap: isDesktop ? 8 : 10 }}>
+                                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+                                  <View style={{ flex: 1, gap: 4 }}>
+                                    {!!(cls?.category || p.targetCategory) && (
+                                      <Text style={{ fontSize: 11, fontWeight: '700', color: '#4F46E5', textTransform: 'uppercase' }}>
+                                        {cls?.category || p.targetCategory}
+                                      </Text>
+                                    )}
+                                    <Text style={{ fontSize: isDesktop ? 15 : 16, fontWeight: '800', color: '#0F172A' }} numberOfLines={2}>
+                                      {cls?.title || p.targetTitle}
+                                    </Text>
+                                  </View>
+                                  <View style={{ backgroundColor: statusBg, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
+                                    <Text style={{ fontSize: 11, fontWeight: '700', color: statusColor }}>{statusLabel}</Text>
+                                  </View>
+                                </View>
+
+                                {!!cls?.description && (
+                                  <Text style={{ fontSize: 13, color: '#475569', lineHeight: 18 }} numberOfLines={2}>
+                                    {cls.description}
+                                  </Text>
+                                )}
+
+                                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, paddingTop: 4 }}>
+                                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                                    <UserAvatar uri={cls?.teacher?.avatarUrl} style={{ width: 26, height: 26, borderRadius: 13 }} />
+                                    <Text style={{ fontSize: 13, fontWeight: '600', color: '#1E293B' }}>
+                                      {cls?.teacher?.name || 'Teacher'}
+                                    </Text>
+                                  </View>
+                                  <Text style={{ fontSize: 12.5, color: '#64748B', fontWeight: '500' }}>
+                                    {dateStr}{cls?.durationMinutes ? ` • ${cls.durationMinutes} min` : ''}
+                                  </Text>
+                                </View>
+
+                                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#F1F5F9', paddingTop: 10 }}>
+                                  <Text style={{ fontSize: 13, fontWeight: '600', color: '#334155' }}>
+                                    {cls ? `${cls.enrolledCount ?? 0}/${cls.maxCapacity ?? 0} seats • ` : ''}
+                                    <Text style={{ color: '#059669', fontWeight: '700' }}>
+                                      {cls ? (cls.seatPriceCredits > 0 ? `${cls.seatPriceCredits} credits` : 'Free') : (p.targetSubtitle || 'Live Class')}
+                                    </Text>
+                                  </Text>
+                                  <Text style={{ fontSize: 13, fontWeight: '700', color: '#4F46E5' }}>View Class →</Text>
+                                </View>
+                              </View>
+                            </TouchableOpacity>
+                          );
+                        })}
+                      </View>
+                    </View>
+                    );
+                  })()}
+                </View>
+              );
+            })()}
             <View style={[styles.section, isSmallScreen && styles.sectionSmall]} testID="learner-classes-section">
               <View style={[styles.matchesHeader, isSmallScreen && styles.matchesHeaderSmall, isDesktop && { paddingHorizontal: 28 }]}>
                 <View style={[styles.matchesTitleGroup, isSmallScreen && styles.matchesTitleGroupSmall]}>
@@ -933,6 +1180,7 @@ export default function HomeScreen() {
                 );
               })()}
             </View>
+            </>
           ) : (
           <>
           <View style={[styles.matchesSection, isSmallScreen && styles.matchesSectionSmall]} testID="smart-matches-section">

@@ -7,6 +7,7 @@ const mongoose = require('mongoose');
 const { emitToUser, broadcastEvent } = require('../../socket');
 const { isBlockedBetween } = require('../user');
 const { buildRoomRecordingInfo } = require('../../utils/hmsRecordings');
+const { attributePromotionConversion } = require('../promotions');
 
 function notifySwapUsers(swap) {
     if (!swap) return;
@@ -527,6 +528,23 @@ router.patch('/:id/accept-proposal', async (req, res) => {
         swap.updatedAt = new Date();
         await swap.save();
 
+        const reqTargetId = String(swap.requesterId?._id || swap.requesterId || '');
+        const recTargetId = String(swap.recipientId?._id || swap.recipientId || '');
+        if (recTargetId) {
+          attributePromotionConversion({
+            targetType: 'profile',
+            targetId: recTargetId,
+            referenceId: String(swap._id),
+          }).catch(() => {});
+        }
+        if (reqTargetId) {
+          attributePromotionConversion({
+            targetType: 'profile',
+            targetId: reqTargetId,
+            referenceId: String(swap._id),
+          }).catch(() => {});
+        }
+
         const reqId = String(swap.requesterId?._id || swap.requesterId || '');
         const recId = String(swap.recipientId?._id || swap.recipientId || '');
         const partnerId = reqId === String(authorId) ? recId : reqId;
@@ -590,6 +608,23 @@ router.patch('/:id/decline-slot', async (req, res) => {
 
         swap.updatedAt = new Date();
         await swap.save();
+
+        const reqTargetId = String(swap.requesterId?._id || swap.requesterId || '');
+        const recTargetId = String(swap.recipientId?._id || swap.recipientId || '');
+        if (recTargetId) {
+          attributePromotionConversion({
+            targetType: 'profile',
+            targetId: recTargetId,
+            referenceId: String(swap._id),
+          }).catch(() => {});
+        }
+        if (reqTargetId) {
+          attributePromotionConversion({
+            targetType: 'profile',
+            targetId: reqTargetId,
+            referenceId: String(swap._id),
+          }).catch(() => {});
+        }
 
         const reqId = String(swap.requesterId?._id || swap.requesterId || '');
         const recId = String(swap.recipientId?._id || swap.recipientId || '');
@@ -658,6 +693,23 @@ router.patch('/:id/counter-proposal', async (req, res) => {
 
         swap.updatedAt = new Date();
         await swap.save();
+
+        const reqTargetId = String(swap.requesterId?._id || swap.requesterId || '');
+        const recTargetId = String(swap.recipientId?._id || swap.recipientId || '');
+        if (recTargetId) {
+          attributePromotionConversion({
+            targetType: 'profile',
+            targetId: recTargetId,
+            referenceId: String(swap._id),
+          }).catch(() => {});
+        }
+        if (reqTargetId) {
+          attributePromotionConversion({
+            targetType: 'profile',
+            targetId: reqTargetId,
+            referenceId: String(swap._id),
+          }).catch(() => {});
+        }
 
         const reqId = String(swap.requesterId?._id || swap.requesterId || '');
         const recId = String(swap.recipientId?._id || swap.recipientId || '');

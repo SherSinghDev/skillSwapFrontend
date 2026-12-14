@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   StyleSheet, Text, View, FlatList, TouchableOpacity, Image, TextInput, RefreshControl, ScrollView, useWindowDimensions,
 } from 'react-native';
@@ -12,6 +12,7 @@ import { categories as defaultCategories } from '@/mocks/data';
 import { useClasses, getNextClassSessionDate } from '@/providers/classes';
 import { useCurrentUser } from '@/providers/current-user';
 import { useSafety } from '@/providers/safety';
+import { useSocket } from '@/providers/socket';
 import type { ClassWithTeacher } from '@/types';
 import { formatCredits, formatClassSchedule, formatBillingCycle } from '@/lib/payments';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
@@ -53,7 +54,17 @@ function ClassCardItem({ item, router, isEnrolledUser, cardWidth, numColumns, is
   return (
     <View style={[s.card, isCancelled ? s.cardCancelled : null, isSmallScreen && s.cardMobile, Boolean(numColumns && numColumns > 1) ? { flex: 1, maxWidth: cardWidth } : null]}>
       <TouchableOpacity
-        onPress={() => router.push(`/class/${item.id}` as any)}
+        onPress={() => {
+          const promoId = (item as any)._sponsoredPromoId;
+          if (promoId) {
+            fetch(`${url}/promotions/${promoId}/event`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ type: 'click' }),
+            }).catch(() => {});
+          }
+          router.push(`/class/${item.id}` as any);
+        }}
         activeOpacity={0.85}
       >
         <View style={s.coverWrap}>
@@ -74,6 +85,12 @@ function ClassCardItem({ item, router, isEnrolledUser, cardWidth, numColumns, is
           {isCancelled && (
             <View style={s.cancelledBadge}>
               <Text style={s.cancelledBadgeText}>CANCELLED</Text>
+            </View>
+          )}
+          {(item as any)._sponsoredPromoId && (
+            <View style={{ position: 'absolute', top: 10, left: 10, backgroundColor: '#4F46E5', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Sparkles size={10} color="#FFFFFF" />
+              <Text style={{ fontSize: 10, fontWeight: '800', color: '#FFFFFF', letterSpacing: 0.4 }}>SPONSORED</Text>
             </View>
           )}
         </View>
@@ -211,12 +228,39 @@ export default function ClassesScreen() {
 
   const { getClassesWithTeachers, isEnrolled, refreshClasses } = useClasses();
   const { currentUser, activeRole } = useCurrentUser();
+  const { socket } = useSocket();
   const { isBlocked } = useSafety();
   const [search, setSearch] = useState('');
   const [categoriesList, setCategoriesList] = useState<string[]>(() => defaultCategories);
   const [selectedCat, setSelectedCat] = useState('All');
   const [statusFilter, setStatusFilter] = useState<'upcoming' | 'completed' | 'all'>('upcoming');
   const [refreshing, setRefreshing] = useState(false);
+  const [activeClassPromos, setActiveClassPromos] = useState<any[]>([]);
+  const trackedImpressionsRef = useRef<Set<string>>(new Set());
+
+  const fetchActiveClassPromos = useCallback(() => {
+    fetch(`${url}/promotions/active?targetType=class`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.promotions)) setActiveClassPromos(d.promotions);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    fetchActiveClassPromos();
+  }, [fetchActiveClassPromos]);
+
+  useEffect(() => {
+    if (!socket) return;
+    const handlePromoUpdate = () => {
+      fetchActiveClassPromos();
+    };
+    socket.on('promotion_updated', handlePromoUpdate);
+    return () => {
+      socket.off('promotion_updated', handlePromoUpdate);
+    };
+  }, [socket, fetchActiveClassPromos]);
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -272,7 +316,7 @@ export default function ClassesScreen() {
 
   const filteredClasses = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return allClasses.filter(cls => {
+    const base = allClasses.filter(cls => {
       if (cls.status === 'cancelled') return false;
 
       if (statusFilter === 'upcoming' && cls.status === 'completed') return false;
@@ -289,7 +333,55 @@ export default function ClassesScreen() {
       if (a.status !== 'open' && b.status === 'open') return 1;
       return 0;
     });
-  }, [allClasses, search, selectedCat, statusFilter]);
+
+    // Pin up to 2 sponsored matching classes at the top based on active plan placements
+    const eligiblePromos = activeClassPromos.filter((p) => {
+      const placements: string[] = Array.isArray(p.placements) ? p.placements : [];
+      if (q.length > 0) return placements.includes('Search') || placements.includes('Home');
+      if (selectedCat !== 'All') return placements.includes('Category') || placements.includes('Home');
+      return placements.includes('Home') || placements.includes('Category');
+    });
+    if (eligiblePromos.length > 0) {
+      const promoByClassId = new Map<string, string>();
+      eligiblePromos.forEach((p) => {
+        const cid = String(p.targetId);
+        if (!promoByClassId.has(cid)) promoByClassId.set(cid, String(p._id));
+      });
+      const sponsored: ClassWithTeacher[] = [];
+      const organic: ClassWithTeacher[] = [];
+      const seenSponsored = new Set<string>();
+      for (const c of base) {
+        const promoId = promoByClassId.get(String(c.id));
+        if (promoId && !seenSponsored.has(String(c.id)) && sponsored.length < 2) {
+          seenSponsored.add(String(c.id));
+          sponsored.push({ ...c, _sponsoredPromoId: promoId } as any);
+        } else {
+          organic.push(c);
+        }
+      }
+      return [...sponsored, ...organic];
+    }
+    return base;
+  }, [allClasses, search, selectedCat, statusFilter, activeClassPromos]);
+
+  useEffect(() => {
+    const sponsoredIds = filteredClasses
+      .slice(0, 2)
+      .map((c: any) => c._sponsoredPromoId)
+      .filter((id: any) => Boolean(id) && !trackedImpressionsRef.current.has(String(id)));
+    if (sponsoredIds.length === 0) return;
+    const timer = setTimeout(() => {
+      sponsoredIds.forEach((id: string) => {
+        trackedImpressionsRef.current.add(id);
+        fetch(`${url}/promotions/${id}/event`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'impression' }),
+        }).catch(() => {});
+      });
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [filteredClasses]);
 
   useFocusEffect(
     useCallback(() => {

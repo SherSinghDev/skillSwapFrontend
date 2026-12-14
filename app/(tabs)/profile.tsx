@@ -771,10 +771,9 @@ export default function ProfileScreen() {
             {...(isDesktop ? { showsVerticalScrollIndicator: false, contentContainerStyle: { maxWidth: 860, width: '100%', alignSelf: 'center', paddingBottom: 32 } } : {})}
           >
 
-          {!isTeacherMode && (
             <TouchableOpacity
               style={[styles.verificationCard, isSmallScreen && styles.verificationCardMobile]}
-              onPress={() => isDemoUser ? handleRequireLogin('exchange history') : router.push('/swaps/history' as any)}
+              onPress={() => isDemoUser ? handleRequireLogin(isTeacherMode ? 'teaching history' : 'exchange history') : router.push('/swaps/history' as any)}
               activeOpacity={0.7}
               testID="swap-history-button"
             >
@@ -783,17 +782,18 @@ export default function ProfileScreen() {
               </View>
               <View style={styles.verificationContent}>
                 <Text style={[styles.verificationTitle, isSmallScreen && styles.verificationTitleMobile]}>
-                  {isLearnerMode ? 'Learning History' : 'Exchange History'}
+                  {isLearnerMode ? 'Learning History' : isTeacherMode ? 'Teaching History' : 'Exchange History'}
                 </Text>
                 <Text style={[styles.verificationSubtitle, isSmallScreen && styles.verificationSubtitleMobile]}>
                   {isLearnerMode
                     ? (swaps.length > 0 ? `${swaps.length} total learning sessions` : 'View all past and ongoing learning sessions')
+                    : isTeacherMode
+                    ? (swaps.length > 0 ? `${swaps.length} total teaching sessions` : 'View all past and ongoing teaching sessions')
                     : (swaps.length > 0 ? `${swaps.length} total exchanges (ongoing & completed)` : 'View all past and ongoing exchanges')}
                 </Text>
               </View>
               <Text style={[styles.verificationAction, isSmallScreen && styles.verificationActionMobile, { color: '#6366F1' }]}>View →</Text>
             </TouchableOpacity>
-          )}
 
           <TouchableOpacity
             style={[styles.verificationCard, isSmallScreen && styles.verificationCardMobile]}
