@@ -168,6 +168,7 @@ export default function HomeScreen() {
   const [hasFetchedSkills, setHasFetchedSkills] = useState(false);
   const [isTeacherDashboardReady, setIsTeacherDashboardReady] = useState<boolean>(() => Boolean(currentUser?.id));
   const [homePromotions, setHomePromotions] = useState<any[]>([]);
+  const [hasFetchedHomePromotions, setHasFetchedHomePromotions] = useState(false);
   const trackedHomeImpressionsRef = useRef<Set<string>>(new Set());
 
   const fetchHomePromotions = useCallback(() => {
@@ -176,7 +177,10 @@ export default function HomeScreen() {
       .then((d) => {
         if (d && Array.isArray(d.promotions)) setHomePromotions(d.promotions);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        setHasFetchedHomePromotions(true);
+      });
   }, []);
 
   useEffect(() => {
@@ -417,7 +421,9 @@ export default function HomeScreen() {
     };
   }, [userRole, topTeachMatches, topLearnMatches, topSwapMatches]);
 
-  const isInitialBackendLoading = (isSkillsLoading || isUserLoading || !hasFetchedSkills) && skillsWithUsers.length === 0;
+  const isInitialBackendLoading =
+    ((isSkillsLoading || isUserLoading || !hasFetchedSkills) && skillsWithUsers.length === 0) ||
+    (activeRole === 'learner' && !hasFetchedHomePromotions);
 
   if (activeRole === 'teacher') {
     if (!isTeacherDashboardReady || isUserLoading || !currentUser?.id) {

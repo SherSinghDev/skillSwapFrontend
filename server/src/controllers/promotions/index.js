@@ -108,59 +108,61 @@ async function checkTargetEligibility(teacherId, targetType, targetId) {
 
 async function syncCampaignLifecycle(promotions) {
   const now = new Date();
-  for (const promo of promotions) {
-    if (promo.status === 'live' && promo.endsAt && new Date(promo.endsAt) <= now) {
-      await Promotion.findByIdAndUpdate(promo._id, { $set: { status: 'expired' } });
-      promo.status = 'expired';
-      notifyPromotionUpdated(promo, 'expired');
-      continue;
-    }
+  await Promise.all(
+    promotions.map(async (promo) => {
+      if (promo.status === 'live' && promo.endsAt && new Date(promo.endsAt) <= now) {
+        await Promotion.findByIdAndUpdate(promo._id, { $set: { status: 'expired' } });
+        promo.status = 'expired';
+        notifyPromotionUpdated(promo, 'expired');
+        return;
+      }
 
-    if (promo.status === 'live') {
-      const check = await checkTargetEligibility(promo.teacherId?._id || promo.teacherId, promo.targetType, promo.targetId);
-      if (!check.eligible) {
-        const remainingMs = promo.endsAt ? Math.max(0, new Date(promo.endsAt).getTime() - now.getTime()) : 0;
-        await Promotion.findByIdAndUpdate(promo._id, {
-          $set: {
-            status: 'paused',
-            eligibilityFrozen: true,
-            remainingMsFrozen: remainingMs,
-            pauseReason: check.reason,
-          },
-          $push: {
-            pauseHistory: { action: 'auto_freeze', reason: check.reason, by: 'system', at: now },
-          },
-        });
-        promo.status = 'paused';
-        promo.eligibilityFrozen = true;
-        promo.remainingMsFrozen = remainingMs;
-        promo.pauseReason = check.reason;
-        notifyPromotionUpdated(promo, 'auto_freeze');
+      if (promo.status === 'live') {
+        const check = await checkTargetEligibility(promo.teacherId?._id || promo.teacherId, promo.targetType, promo.targetId);
+        if (!check.eligible) {
+          const remainingMs = promo.endsAt ? Math.max(0, new Date(promo.endsAt).getTime() - now.getTime()) : 0;
+          await Promotion.findByIdAndUpdate(promo._id, {
+            $set: {
+              status: 'paused',
+              eligibilityFrozen: true,
+              remainingMsFrozen: remainingMs,
+              pauseReason: check.reason,
+            },
+            $push: {
+              pauseHistory: { action: 'auto_freeze', reason: check.reason, by: 'system', at: now },
+            },
+          });
+          promo.status = 'paused';
+          promo.eligibilityFrozen = true;
+          promo.remainingMsFrozen = remainingMs;
+          promo.pauseReason = check.reason;
+          notifyPromotionUpdated(promo, 'auto_freeze');
+        }
+      } else if (promo.status === 'paused' && promo.eligibilityFrozen) {
+        const check = await checkTargetEligibility(promo.teacherId?._id || promo.teacherId, promo.targetType, promo.targetId);
+        if (check.eligible) {
+          const nextEndsAt = new Date(now.getTime() + (promo.remainingMsFrozen || 0));
+          await Promotion.findByIdAndUpdate(promo._id, {
+            $set: {
+              status: 'live',
+              eligibilityFrozen: false,
+              remainingMsFrozen: 0,
+              pauseReason: '',
+              endsAt: nextEndsAt,
+            },
+            $push: {
+              pauseHistory: { action: 'auto_resume', reason: 'Eligibility restored', by: 'system', at: now },
+            },
+          });
+          promo.status = 'live';
+          promo.eligibilityFrozen = false;
+          promo.endsAt = nextEndsAt;
+          promo.pauseReason = '';
+          notifyPromotionUpdated(promo, 'auto_resume');
+        }
       }
-    } else if (promo.status === 'paused' && promo.eligibilityFrozen) {
-      const check = await checkTargetEligibility(promo.teacherId?._id || promo.teacherId, promo.targetType, promo.targetId);
-      if (check.eligible) {
-        const nextEndsAt = new Date(now.getTime() + (promo.remainingMsFrozen || 0));
-        await Promotion.findByIdAndUpdate(promo._id, {
-          $set: {
-            status: 'live',
-            eligibilityFrozen: false,
-            remainingMsFrozen: 0,
-            pauseReason: '',
-            endsAt: nextEndsAt,
-          },
-          $push: {
-            pauseHistory: { action: 'auto_resume', reason: 'Eligibility restored', by: 'system', at: now },
-          },
-        });
-        promo.status = 'live';
-        promo.eligibilityFrozen = false;
-        promo.endsAt = nextEndsAt;
-        promo.pauseReason = '';
-        notifyPromotionUpdated(promo, 'auto_resume');
-      }
-    }
-  }
+    })
+  );
 }
 
 // Helper for 7-day conversion attribution (deduplicated by booking/enrolment ID)
@@ -334,10 +336,10 @@ router.get('/active', async (req, res) => {
     }
 
     if (livePromos.length > 0) {
-      await Promotion.updateMany(
+      Promotion.updateMany(
         { _id: { $in: livePromos.map((p) => p._id) } },
         { $set: { lastServedAt: now } }
-      );
+      ).catch(() => {});
       const teacherIds = [...new Set(livePromos.map((p) => String(p.teacherId)).filter(Boolean))];
       const teachers = await User.find({ _id: { $in: teacherIds } }).select('username').lean();
       const usernameById = new Map(teachers.map((t) => [String(t._id), t.username || '']));
