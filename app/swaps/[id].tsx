@@ -12,6 +12,7 @@ import { useSocket } from '../../providers/socket';
 import { getSkillsWithUsers } from '../../mocks/data';
 import type { SkillWithUser, SkillSwapStatus, SwapTimeProposal } from '../../types';
 import { addSwapToCalendar, exportSwapToICalendar } from '../../lib/calendar';
+import { formatUsername } from '../../lib/username';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
 type TimeSuggestion = {
@@ -236,8 +237,8 @@ export default function SwapDetailScreen() {
     }
     const isRequester = swap.requesterId === currentUser.id;
     const swapType = swap.swapType || 'swap';
-    const partnerName = partner?.name || partner?.username || 'Partner';
-    const currentUserName = currentUser?.name || currentUser?.username || 'You';
+    const partnerName = formatUsername(partner, undefined, 'Partner');
+    const currentUserName = formatUsername(currentUser, undefined, 'You');
 
     const reqSkill = skillsMap.get(String(swap.requesterSkillId)) || (currentUser?.skillsOffered?.find((s: any) => String(s.id) === String(swap.requesterSkillId) || String(s._id) === String(swap.requesterSkillId))) || null;
     const recSkill = skillsMap.get(String(swap.recipientSkillId)) || (partner?.skillsOffered?.find((s: any) => String(s.id) === String(swap.recipientSkillId) || String(s._id) === String(swap.recipientSkillId))) || null;
@@ -659,7 +660,7 @@ export default function SwapDetailScreen() {
       return;
     }
 
-    const callerName = currentUser?.name || 'Partner';
+    const callerName = formatUsername(currentUser, undefined, 'Partner');
     const callerId = String(currentUser?.id || (currentUser as any)?._id || '');
     const reqId = String((swap?.requesterId as any)?._id || (swap?.requesterId as any)?.id || swap?.requesterId || '');
     const recId = String((swap?.recipientId as any)?._id || (swap?.recipientId as any)?.id || swap?.recipientId || '');

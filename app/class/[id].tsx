@@ -12,6 +12,7 @@ import { useAlert } from '@/providers/alert';
 import { formatCredits, getClassEnrollmentCost, getClassDiscountPercent, formatClassSchedule, formatBillingCycle } from '@/lib/payments';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
 import UserAvatar from '@/components/UserAvatar';
+import { formatUsername } from '@/lib/username';
 import { useSkillSwaps } from '@/providers/skill-swaps';
 import { useSocket } from '@/providers/socket';
 import { useSafety } from '@/providers/safety';
@@ -31,7 +32,7 @@ function StudentAvatarItem({ stu }: { stu: any }) {
         uri={stu.avatarUrl}
         style={s.studentAvatar}
       />
-      <Text style={s.studentName}>{stu.name.split(' ')[0]}</Text>
+      <Text style={s.studentName}>{formatUsername(stu)}</Text>
     </View>
   );
 }
@@ -713,7 +714,7 @@ export default function ClassDetailScreen() {
             style={[s.teacherAvatar, isSmallScreen && s.teacherAvatarMobile]}
           />
           <View style={s.teacherInfo}>
-            <Text style={[s.teacherName, isSmallScreen && s.teacherNameMobile]}>{teacherUser?.name || cls.teacher.name}</Text>
+            <Text style={[s.teacherName, isSmallScreen && s.teacherNameMobile]}>{formatUsername(teacherUser || cls.teacher, allUsers)}</Text>
             <View style={s.teacherMeta}>
               <Star size={isSmallScreen ? 10 : 12} fill={Colors.light.accent} color={Colors.light.accent} />
               <Text style={[s.teacherRating, isSmallScreen && s.teacherRatingMobile]}>{teacherRating}</Text>
@@ -813,7 +814,7 @@ export default function ClassDetailScreen() {
                         const student = allUsers.find(u => String(u.id || (u as any)._id) === String(sub.studentId));
                         return (
                           <View key={sIdx} style={[s.submissionItem, isSmallScreen && s.submissionItemMobile]}>
-                            <Text style={[s.submissionStudent, isSmallScreen && s.submissionStudentMobile]}>{student?.name || 'Unknown'}</Text>
+                            <Text style={[s.submissionStudent, isSmallScreen && s.submissionStudentMobile]}>{formatUsername(student, allUsers, 'Unknown')}</Text>
                             <Text style={[s.submissionDate, isSmallScreen && s.submissionDateMobile]}>{new Date(sub.submittedAt).toLocaleString()}</Text>
                             <TouchableOpacity onPress={() => handleDownloadFile(sub.fileUrl)}>
                               <Text style={[s.downloadLink, isSmallScreen && s.downloadLinkMobile]}>View File</Text>

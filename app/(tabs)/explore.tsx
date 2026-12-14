@@ -170,6 +170,8 @@ export default function ExploreScreen() {
   useEffect(() => {
     if (activeRole === 'learner' && activeTab !== 'teachers') {
       setActiveTab('teachers');
+    } else if (activeRole === 'swap' && activeTab !== 'swappers') {
+      setActiveTab('swappers');
     }
   }, [activeRole, activeTab]);
   const { isBlocked } = useSafety();
@@ -258,7 +260,7 @@ export default function ExploreScreen() {
       if (res.intent?.level && ['Beginner', 'Intermediate', 'Advanced'].includes(res.intent.level)) {
         setFilters((prev) => ({ ...prev, level: res.intent.level as SkillLevel }));
       }
-      if (activeRole !== 'learner' && (res.intent?.intentTab === 'swappers' || res.intent?.intentTab === 'teachers')) {
+      if (activeRole !== 'learner' && activeRole !== 'swap' && (res.intent?.intentTab === 'swappers' || res.intent?.intentTab === 'teachers')) {
         setActiveTab(res.intent.intentTab);
       }
     } catch (err: any) {
@@ -434,7 +436,7 @@ export default function ExploreScreen() {
         break;
     }
     return list;
-  }, [filters.minRating, filters.sortBy, otherUsers, searchQuery, selectedCategory, selectedSubcategory, matchUserSearch]);
+  }, [filters.minRating, filters.sortBy, otherUsers, currentUser, searchQuery, selectedCategory, selectedSubcategory, matchUserSearch]);
 
   // --- SWAPPERS: users who both teach and learn ---
   const filteredSwappers = useMemo<User[]>(() => {
@@ -442,7 +444,11 @@ export default function ExploreScreen() {
     const cleanQ = q.startsWith('@') ? q.slice(1) : q;
     const subcategories = getSubcategoriesForCategory(selectedCategory);
 
-    let list = (otherUsers || []).filter((u) => (u.skillsOffered || []).length > 0 && (u.skillsWanted || []).length > 0);
+    const baseUsers = [...(otherUsers || [])];
+    if (currentUser?.id && !baseUsers.some((u) => String(u.id) === String(currentUser.id))) {
+      baseUsers.unshift(currentUser);
+    }
+    let list = baseUsers.filter((u) => (u.skillsOffered || []).length > 0 && (u.skillsWanted || []).length > 0);
     if (q.length > 0) {
       list = list.filter((u) => {
         const userMatch = matchUserSearch(u, q);
@@ -510,7 +516,7 @@ export default function ExploreScreen() {
         break;
     }
     return list;
-  }, [filters.minRating, filters.sortBy, otherUsers, searchQuery, selectedCategory, selectedSubcategory, matchUserSearch]);
+  }, [filters.minRating, filters.sortBy, otherUsers, currentUser, searchQuery, selectedCategory, selectedSubcategory, matchUserSearch]);
 
   const translateY = slideAnim.interpolate({ inputRange: [0, 1], outputRange: [-16, 0] });
   const backdropOpacity = slideAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
@@ -701,6 +707,7 @@ export default function ExploreScreen() {
     const exchangesText = `${swapsVal} ${swapsVal === 1 ? 'exchange' : 'exchanges'} completed`;
     const maxChips = isMultiCol ? (isSmallScreen ? 2 : 3) : 6;
     const wants = item.skillsWanted || [];
+    const isMyCard = Boolean(currentUser?.id && String(item.id) === String(currentUser.id));
 
     return (
       <TouchableOpacity
@@ -718,10 +725,15 @@ export default function ExploreScreen() {
             <View style={[styles.personHeaderGrid, isSmallScreen && styles.personHeaderGridMobile]}>
               <View style={[styles.personAvatarNameRow, isSmallScreen && styles.personAvatarNameRowMobile]}>
                 <UserAvatar uri={item.avatarUrl} style={[styles.personAvatarCompact, isSmallScreen && styles.personAvatarMobile]} />
-                <View style={[styles.personInfoCompact, isSmallScreen && styles.personInfoMobile]}>
+                <View style={[styles.personInfoCompact, isSmallScreen && styles.personInfoMobile, { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }]}>
                   <Text style={[styles.personNameCompact, isSmallScreen && styles.personNameMobile]}>
                     {formatUsername(item, allUsers)}
                   </Text>
+                  {isMyCard && (
+                    <View style={styles.mySkillBadge}>
+                      <Text style={styles.mySkillBadgeText}>You</Text>
+                    </View>
+                  )}
                 </View>
               </View>
               <View style={styles.personMetaRowMobile}>
@@ -793,6 +805,7 @@ export default function ExploreScreen() {
     const exchangesText = `${swapsVal} ${swapsVal === 1 ? 'exchange' : 'exchanges'} completed`;
     const offers = item.skillsOffered || [];
     const wants = item.skillsWanted || [];
+    const isMyCard = Boolean(currentUser?.id && String(item.id) === String(currentUser.id));
 
     return (
       <TouchableOpacity
@@ -810,10 +823,15 @@ export default function ExploreScreen() {
             <View style={[styles.personHeaderGrid, isSmallScreen && styles.personHeaderGridMobile]}>
               <View style={[styles.personAvatarNameRow, isSmallScreen && styles.personAvatarNameRowMobile]}>
                 <UserAvatar uri={item.avatarUrl} style={[styles.personAvatarCompact, isSmallScreen && styles.personAvatarMobile]} />
-                <View style={[styles.personInfoCompact, isSmallScreen && styles.personInfoMobile]}>
+                <View style={[styles.personInfoCompact, isSmallScreen && styles.personInfoMobile, { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }]}>
                   <Text style={[styles.personNameCompact, isSmallScreen && styles.personNameMobile]}>
                     {formatUsername(item, allUsers)}
                   </Text>
+                  {isMyCard && (
+                    <View style={styles.mySkillBadge}>
+                      <Text style={styles.mySkillBadgeText}>You</Text>
+                    </View>
+                  )}
                 </View>
               </View>
               <View style={styles.personMetaRowMobile}>
@@ -867,7 +885,14 @@ export default function ExploreScreen() {
               <UserAvatar uri={item.avatarUrl} style={styles.personAvatar} />
               <View style={styles.personInfoRow}>
                 <View style={styles.personNameRatingRow}>
-                  <Text style={styles.personName}>{formatUsername(item, allUsers)}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, flexWrap: 'wrap' }}>
+                    <Text style={styles.personName}>{formatUsername(item, allUsers)}</Text>
+                    {isMyCard && (
+                      <View style={styles.mySkillBadge}>
+                        <Text style={styles.mySkillBadgeText}>You</Text>
+                      </View>
+                    )}
+                  </View>
                   <View style={styles.ratingPill}>
                     <Star size={11} fill={Colors.light.accent} color={Colors.light.accent} />
                     <Text style={styles.ratingPillText}>{ratingVal}</Text>
@@ -1211,8 +1236,8 @@ export default function ExploreScreen() {
       </View>
       )}
 
-      {/* Role tabs (hidden for learner role since only Teachers are shown) */}
-      {activeRole !== 'learner' && (
+      {/* Role tabs (hidden for learner and swapper roles since only one tab is shown) */}
+      {activeRole !== 'learner' && activeRole !== 'swap' && (
       <View style={[styles.roleTabsRow, isSmallScreen && styles.roleTabsRowMobile]}>
         {ROLE_TABS.map((tab) => {
           const isActive = activeTab === tab.key;
@@ -2236,9 +2261,10 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   personHeaderGrid: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: 8,
+    width: '100%',
   },
   personHeaderGridMobile: {
     flexDirection: 'column',
@@ -2286,7 +2312,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    flexShrink: 1,
+    flex: 1,
+    minWidth: 0,
   },
   personLocationCompact: {
     fontSize: 11,

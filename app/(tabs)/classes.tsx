@@ -17,13 +17,14 @@ import type { ClassWithTeacher } from '@/types';
 import { formatCredits, formatClassSchedule, formatBillingCycle } from '@/lib/payments';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
 import UserAvatar from '@/components/UserAvatar';
+import { formatUsername } from '@/lib/username';
 import url from '@/constants/backurl';
 import MyClassesScreen from '@/app/class/my';
 
 const DEFAULT_COVER = 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=800';
 const DEFAULT_AVATAR = 'https://i.pravatar.cc/150?img=1';
 
-function ClassCardItem({ item, router, isEnrolledUser, cardWidth, numColumns, isSmallScreen }: { item: ClassWithTeacher; router: any; isEnrolledUser: boolean; cardWidth?: any; numColumns?: number; isSmallScreen?: boolean }) {
+function ClassCardItem({ item, router, isEnrolledUser, cardWidth, numColumns, isSmallScreen, allUsers }: { item: ClassWithTeacher; router: any; isEnrolledUser: boolean; cardWidth?: any; numColumns?: number; isSmallScreen?: boolean; allUsers?: any[] }) {
   const seatsLeft = item.maxCapacity - item.enrolledCount;
   const fillPct = Math.round((item.enrolledCount / item.maxCapacity) * 100);
   const isFree = item.seatPriceCredits === 0;
@@ -146,7 +147,7 @@ function ClassCardItem({ item, router, isEnrolledUser, cardWidth, numColumns, is
               uri={item.teacher.avatarUrl}
               style={s.teacherAvatar}
             />
-            <Text style={[s.teacherName, isSmallScreen && s.teacherNameMobile]}>{item.teacher.name}</Text>
+            <Text style={[s.teacherName, isSmallScreen && s.teacherNameMobile]}>{formatUsername(item.teacher, allUsers)}</Text>
           </View>
 
           {!isCancelled && (
@@ -227,7 +228,7 @@ export default function ClassesScreen() {
   }, [windowWidth, isDesktop, sidebarWidth, numColumns, gridPadding, gridGap]);
 
   const { getClassesWithTeachers, isEnrolled, refreshClasses } = useClasses();
-  const { currentUser, activeRole } = useCurrentUser();
+  const { currentUser, activeRole, allUsers } = useCurrentUser();
   const { socket } = useSocket();
   const { isBlocked } = useSafety();
   const [search, setSearch] = useState('');
@@ -408,9 +409,10 @@ export default function ClassesScreen() {
         cardWidth={cardWidth} 
         numColumns={numColumns} 
         isSmallScreen={isSmallScreen}
+        allUsers={allUsers}
       />
     );
-  }, [router, currentUser?.id, isEnrolled, cardWidth, numColumns, isSmallScreen]);
+  }, [router, currentUser?.id, isEnrolled, cardWidth, numColumns, isSmallScreen, allUsers]);
 
   if (activeRole === 'teacher') {
     return <MyClassesScreen />;

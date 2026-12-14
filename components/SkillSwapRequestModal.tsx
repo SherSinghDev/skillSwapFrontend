@@ -103,7 +103,12 @@ const SWAP_TYPE_OPTIONS: {
 
 export default function SkillSwapRequestModal({ visible, skill, onClose }: SkillSwapRequestModalProps) {
   const router = useRouter();
-  const { currentUser, allUsers } = useCurrentUser();
+  const { currentUser, allUsers, activeRole } = useCurrentUser();
+  const isLearnerMode = activeRole === 'learner';
+  const visibleTypeOptions = useMemo(
+    () => (isLearnerMode ? SWAP_TYPE_OPTIONS.filter((opt) => opt.key === 'learn') : SWAP_TYPE_OPTIONS),
+    [isLearnerMode]
+  );
   const { isBlocked, checkBlockStatus } = useSafety();
   const { createSwapRequest } = useSkillSwaps();
   const [step, setStep] = useState<number>(0);
@@ -284,7 +289,7 @@ export default function SkillSwapRequestModal({ visible, skill, onClose }: Skill
   useEffect(() => {
     if (visible && !wasVisible.current) {
       setStep(0);
-      setSwapType(null);
+      setSwapType(isLearnerMode ? 'learn' : null);
       setSelectedRequesterSkillId(currentUser?.skillsOffered[0]?._id || currentUser?.skillsOffered[0]?.id || '');
       setSelectedRecipientSkillId(skill?._id || skill?.id || '');
       setSelectedTimes([]);
@@ -497,7 +502,7 @@ export default function SkillSwapRequestModal({ visible, skill, onClose }: Skill
                 <View style={styles.stepSection}>
                   <Text style={styles.sectionLabel}>How do you want to connect?</Text>
                   <View style={styles.typeOptions}>
-                    {SWAP_TYPE_OPTIONS.map((opt) => {
+                    {visibleTypeOptions.map((opt) => {
                       const Icon = opt.icon;
                       const isActive = swapType === opt.key;
                       return (

@@ -128,6 +128,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="classes"
           options={{
+            href: activeRole === 'swap' ? null : undefined,
             title: "Classes",
             headerShown: false,
             tabBarIcon: ({ color, focused }) => (

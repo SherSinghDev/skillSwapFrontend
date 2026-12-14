@@ -338,6 +338,12 @@ router.get('/active', async (req, res) => {
         { _id: { $in: livePromos.map((p) => p._id) } },
         { $set: { lastServedAt: now } }
       );
+      const teacherIds = [...new Set(livePromos.map((p) => String(p.teacherId)).filter(Boolean))];
+      const teachers = await User.find({ _id: { $in: teacherIds } }).select('username').lean();
+      const usernameById = new Map(teachers.map((t) => [String(t._id), t.username || '']));
+      livePromos.forEach((p) => {
+        p.teacherUsername = usernameById.get(String(p.teacherId)) || '';
+      });
     }
 
     return res.json({ success: true, promotions: livePromos });

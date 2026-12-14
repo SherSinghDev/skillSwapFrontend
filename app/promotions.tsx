@@ -34,6 +34,7 @@ import { useClasses } from '@/providers/classes';
 import { useSocket } from '@/providers/socket';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
 import UserAvatar from '@/components/UserAvatar';
+import { formatUsername } from '@/lib/username';
 
 interface PromotionPlan {
   id: 'boost' | 'spotlight' | 'premium';
@@ -179,7 +180,7 @@ export default function PromotionsScreen() {
     const targetId = targetType === 'profile' ? String(currentUser.id) : String(selectedClass.id);
     const targetTitle =
       targetType === 'profile'
-        ? currentUser.name || 'Teacher Profile'
+        ? formatUsername(currentUser)
         : selectedClass.title || 'Live Class';
     const primarySkillLabel =
       typeof currentUser?.skillsOffered?.[0] === 'string'
@@ -299,7 +300,7 @@ export default function PromotionsScreen() {
     }
 
     const targetId = targetType === 'profile' ? String(currentUser.id) : String(selectedClass.id);
-    const targetTitle = targetType === 'profile' ? currentUser.name : selectedClass.title;
+    const targetTitle = targetType === 'profile' ? formatUsername(currentUser) : selectedClass.title;
     const targetSubtitle =
       targetType === 'profile'
         ? (typeof currentUser.skillsOffered?.[0] === 'string'
@@ -532,7 +533,7 @@ export default function PromotionsScreen() {
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                     <UserAvatar uri={currentUser?.avatarUrl} style={{ width: 52, height: 52, borderRadius: 26 } as any} />
                     <View style={{ flex: 1 }}>
-                      <Text style={s.previewTitle}>{currentUser?.name || 'Teacher'}</Text>
+                      <Text style={s.previewTitle}>{formatUsername(currentUser)}</Text>
                       <Text style={s.previewSub}>
                         {typeof currentUser?.skillsOffered?.[0] === 'string'
                           ? currentUser.skillsOffered[0]
@@ -552,7 +553,7 @@ export default function PromotionsScreen() {
                     <View style={{ flex: 1 }}>
                       <Text style={s.previewTitle} numberOfLines={1}>{selectedClass?.title || 'Select a class'}</Text>
                       <Text style={s.previewSub}>
-                        {currentUser?.name || 'Instructor'} • {selectedClass?.seatPriceCredits > 0 ? `${selectedClass.seatPriceCredits} cr` : 'Free'}
+                        {formatUsername(currentUser)} • {selectedClass?.seatPriceCredits > 0 ? `${selectedClass.seatPriceCredits} cr` : 'Free'}
                       </Text>
                     </View>
                     <View style={s.previewCta}>

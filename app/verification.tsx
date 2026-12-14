@@ -1451,17 +1451,15 @@ export default function VerificationScreen() {
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Verifications</Text>
             <Text style={styles.sectionSubtitle}>
-              {
-                [
-                  verifications?.aadhaar?.status === 'verified' || verifications?.identity?.status === 'verified'
-                    ? 'verified'
-                    : 'none',
-                  verifications?.email?.status,
-                  verifications?.phone?.status,
-                  verifications?.linkedIn?.status,
-                ].filter((v) => v === 'verified').length
-              }
-              /4 Completed
+              {(() => {
+                const aadhaarOk = verifications?.aadhaar?.status === 'verified' || verifications?.identity?.status === 'verified';
+                const linkedinOk = verifications?.linkedin?.status === 'verified' || verifications?.linkedIn?.status === 'verified';
+                const introOk = verifications?.introVideo?.status === 'verified';
+                const pct = isTeacher
+                  ? Math.round(([aadhaarOk, linkedinOk, introOk].filter(Boolean).length / 3) * 100)
+                  : [aadhaarOk, linkedinOk].filter(Boolean).length * 50;
+                return `${pct}% Completed`;
+              })()}
             </Text>
           </View>
 

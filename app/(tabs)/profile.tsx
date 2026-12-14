@@ -92,6 +92,7 @@ export default function ProfileScreen() {
   const currentUserContext = useCurrentUser();
   const isTeacherMode = currentUserContext?.activeRole === 'teacher';
   const isLearnerMode = currentUserContext?.activeRole === 'learner';
+  const isSwapMode = currentUserContext?.activeRole === 'swap';
   const currentUser = currentUserContext?.currentUser;
   const allUsers = currentUserContext?.allUsers || [];
   const loadUser = currentUserContext?.loadUser;
@@ -1247,7 +1248,7 @@ export default function ProfileScreen() {
           <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
             <Text style={[styles.sectionTitle, isSmallScreen && styles.sectionTitleMobile]}>Support & Info</Text>
             <View style={styles.supportGrid}>
-              {!isLearnerMode && (
+              {!isLearnerMode && !isSwapMode && (
               <TouchableOpacity
                 style={[styles.supportCard, isSmallScreen && styles.supportCardMobile]}
                 onPress={() => isDemoUser ? handleRequireLogin('create a group class') : router.push('/class/create' as any)}
@@ -1259,6 +1260,7 @@ export default function ProfileScreen() {
                 <Text style={[styles.supportLabel, isSmallScreen && styles.supportLabelMobile]}>Create a Group Class</Text>
               </TouchableOpacity>
               )}
+              {!isSwapMode && (
               <TouchableOpacity
                 style={[styles.supportCard, isSmallScreen && styles.supportCardMobile]}
                 onPress={() => isDemoUser ? handleRequireLogin('view your enrolled classes') : router.push('/class/my' as any)}
@@ -1269,6 +1271,7 @@ export default function ProfileScreen() {
                 </View>
                 <Text style={[styles.supportLabel, isSmallScreen && styles.supportLabelMobile]}>My Classes</Text>
               </TouchableOpacity>
+              )}
               <TouchableOpacity
                 style={[styles.supportCard, isSmallScreen && styles.supportCardMobile]}
                 onPress={() => router.push('/help' as any)}

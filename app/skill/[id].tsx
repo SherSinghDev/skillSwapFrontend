@@ -702,13 +702,13 @@ export default function SkillDetailScreen() {
             <View style={[styles.classesSection, isSmallScreen && styles.classesSectionMobile]}>
               <View style={[styles.sectionHeader, isSmallScreen && styles.sectionHeaderMobile]}>
                 <Text style={[styles.sectionTitle, isSmallScreen && styles.sectionTitleMobile]}>
-                  Classes by {skill?.user?.name?.split(' ')[0] || 'Teacher'}
+                  Classes by {formatUsername(skill?.user, allUsers, 'Teacher')}
                 </Text>
                 <View style={[styles.classCountBadge, isSmallScreen && styles.classCountBadgeMobile]}>
                   <Text style={[styles.classCountBadgeText, isSmallScreen && styles.classCountBadgeTextMobile]}>{teacherClasses.length}</Text>
                 </View>
               </View>
-              <View style={styles.teacherClassesList}>
+              <View style={[styles.teacherClassesList, { flexDirection: 'row', flexWrap: 'wrap', gap: isSmallScreen ? 10 : 14 }]}>
                 {teacherClasses.map((cls) => {
                   const isClassOwner = String(currentUser?.id) === String(skill?.userId || skill?.user?.id) || String(currentUser?.id) === String(cls.teacherId);
                   const seatsLeft = cls.maxCapacity - cls.enrolledCount;
@@ -719,7 +719,14 @@ export default function SkillDetailScreen() {
                   const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
                   const timeStr = new Date(cls.startISO).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
                   return (
-                    <View key={cls.id} style={[styles.classCard, isSmallScreen && styles.classCardMobile]}>
+                    <View
+                      key={cls.id}
+                      style={[
+                        styles.classCard,
+                        isSmallScreen && styles.classCardMobile,
+                        { width: isDesktop ? '23.8%' : isSmallScreen ? '48%' : '31.8%' },
+                      ]}
+                    >
                       <TouchableOpacity
                         onPress={() => router.push(`/class/${cls.id}` as any)}
                         activeOpacity={0.85}
@@ -774,7 +781,13 @@ export default function SkillDetailScreen() {
                       </TouchableOpacity>
 
                       <View style={[styles.classBody, isSmallScreen && styles.classBodyMobile, { paddingTop: 0 }]}>
-                        <View style={[styles.classActionRow, isSmallScreen && styles.classActionRowMobile]}>
+                        <View
+                          style={[
+                            styles.classActionRow,
+                            isSmallScreen && styles.classActionRowMobile,
+                            isSmallScreen && { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
+                          ]}
+                        >
                           {isClassOwner ? (
                             <View style={[styles.classOwnerBadge, isSmallScreen && styles.classOwnerBadgeMobile]}>
                               <Text style={[styles.classOwnerText, isSmallScreen && styles.classOwnerTextMobile]}>Your Class</Text>
@@ -790,22 +803,48 @@ export default function SkillDetailScreen() {
                             </View>
                           ) : (
                             <TouchableOpacity
-                              style={[styles.classEnrollBtn, isSmallScreen && styles.classEnrollBtnMobile]}
+                              style={[
+                                styles.classEnrollBtn,
+                                isSmallScreen && styles.classEnrollBtnMobile,
+                                isSmallScreen && { width: '100%', flexGrow: 0, flexShrink: 0, flexBasis: 'auto', height: 34, paddingVertical: 0, paddingHorizontal: 12, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+                                isDesktop && { flex: 1, paddingHorizontal: 10, paddingVertical: 9, gap: 4, borderRadius: 10 },
+                              ]}
                               onPress={() => handleQuickEnroll(cls)}
                               activeOpacity={0.7}
                             >
-                              <Text style={[styles.classEnrollBtnText, isSmallScreen && styles.classEnrollBtnTextMobile]}>
+                              <Text
+                                style={[
+                                  styles.classEnrollBtnText,
+                                  isSmallScreen && styles.classEnrollBtnTextMobile,
+                                  isSmallScreen && { fontSize: 12 },
+                                  isDesktop && { fontSize: 12 },
+                                ]}
+                                numberOfLines={isSmallScreen ? undefined : 1}
+                              >
                                 {isFree ? 'Enroll Free' : `Enroll · ${cls.seatPriceCredits} cr`}
                               </Text>
-                              <ArrowRight size={isSmallScreen ? 11 : 14} color="#FFFFFF" />
+                              <ArrowRight size={isSmallScreen ? 12 : isDesktop ? 12 : 14} color="#FFFFFF" />
                             </TouchableOpacity>
                           )}
                           <TouchableOpacity
-                            style={[styles.classDetailLink, isSmallScreen && styles.classDetailLinkMobile]}
+                            style={[
+                              styles.classDetailLink,
+                              isSmallScreen && styles.classDetailLinkMobile,
+                              isSmallScreen && { width: '100%', flexGrow: 0, flexShrink: 0, flexBasis: 'auto', height: 34, paddingVertical: 0, paddingHorizontal: 12, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+                              isDesktop && { paddingHorizontal: 10, paddingVertical: 9, borderRadius: 10 },
+                            ]}
                             onPress={() => router.push(`/class/${cls.id}` as any)}
                             activeOpacity={0.7}
                           >
-                            <Text style={[styles.classDetailLinkText, isSmallScreen && styles.classDetailLinkTextMobile]}>Details</Text>
+                            <Text
+                              style={[
+                                styles.classDetailLinkText,
+                                isSmallScreen && styles.classDetailLinkTextMobile,
+                                isSmallScreen && { fontSize: 12 },
+                                isDesktop && { fontSize: 12 },
+                              ]}
+                              numberOfLines={1}
+                            >Details</Text>
                           </TouchableOpacity>
                         </View>
                       </View>

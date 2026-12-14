@@ -63,7 +63,8 @@ export default function UserProfileScreen() {
   const { getSkillCertificationStatus } = useAdmin();
   // console.log(id);
 
-  let { allUsers, currentUser } = useCurrentUser();
+  let { allUsers, currentUser, activeRole } = useCurrentUser();
+  const isLearnerMode = activeRole === 'learner';
   const { showAlert } = useAlert();
   const { socket } = useSocket();
   const { getClassesByTeacher, enrollInClass, isEnrolled } = useClasses();
@@ -454,17 +455,22 @@ export default function UserProfileScreen() {
             uri={user?.avatarUrl}
             style={[styles.avatar, isSmallScreen && styles.avatarMobile]}
           />
-          <Text style={[styles.name, isSmallScreen && styles.nameMobile]}>{formatUsername(user, allUsers)}</Text>
+          <Text style={[styles.name, isSmallScreen && styles.nameMobile]}>
+            {formatUsername(user, allUsers)}
+            {currentUser?.id && String(currentUser.id) === String(user.id) ? ' (You)' : ''}
+          </Text>
           <View style={[styles.locationRow, isSmallScreen && styles.locationRowMobile]}>
             <MapPin size={isSmallScreen ? 13 : 16} color={Colors.light.textSecondary} />
             <Text style={[styles.location, isSmallScreen && styles.locationMobile]}>{user.location}</Text>
           </View>
 
           <View style={[styles.statsRow, isSmallScreen && styles.statsRowMobile]}>
-            <View style={[styles.statCard, isSmallScreen && styles.statCardMobile]}>
-              <Text style={[styles.statValue, isSmallScreen && styles.statValueMobile]}>{swapcount}</Text>
-              <Text style={[styles.statLabel, isSmallScreen && styles.statLabelMobile]}>Total Exchanges</Text>
-            </View>
+            {!isLearnerMode && (
+              <View style={[styles.statCard, isSmallScreen && styles.statCardMobile]}>
+                <Text style={[styles.statValue, isSmallScreen && styles.statValueMobile]}>{swapcount}</Text>
+                <Text style={[styles.statLabel, isSmallScreen && styles.statLabelMobile]}>Total Exchanges</Text>
+              </View>
+            )}
             <View style={[styles.statCard, isSmallScreen && styles.statCardMobile]}>
               <View style={styles.ratingRow}>
                 <Star size={isSmallScreen ? 15 : 20} fill={Colors.light.accent} color={Colors.light.accent} />
@@ -483,17 +489,19 @@ export default function UserProfileScreen() {
           </View>
 
           <View style={isDesktop ? { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, flexWrap: 'wrap', width: '100%', marginTop: 14 } : { width: '100%' }}>
-          <TouchableOpacity
-            onPress={handleSendMessage}
-            activeOpacity={0.8}
-            style={[
-              styles.messageButton,
-              isSmallScreen && styles.messageButtonMobile,
-              isDesktop && { width: 'auto', minWidth: 180, height: 44, paddingHorizontal: 28, paddingVertical: 0, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginBottom: 0 },
-            ]}
-          >
-            <Text style={[styles.messageButtonText, isSmallScreen && styles.messageButtonTextMobile]}>Send Message</Text>
-          </TouchableOpacity>
+          {String(currentUser?.id || '') !== String(user.id) && (
+            <TouchableOpacity
+              onPress={handleSendMessage}
+              activeOpacity={0.8}
+              style={[
+                styles.messageButton,
+                isSmallScreen && styles.messageButtonMobile,
+                isDesktop && { width: 'auto', minWidth: 180, height: 44, paddingHorizontal: 28, paddingVertical: 0, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginBottom: 0 },
+              ]}
+            >
+              <Text style={[styles.messageButtonText, isSmallScreen && styles.messageButtonTextMobile]}>Send Message</Text>
+            </TouchableOpacity>
+          )}
 
           {currentUser?.id !== user.id && (
             userIsBlocked ? (
@@ -819,22 +827,24 @@ export default function UserProfileScreen() {
           </View>
         )}
 
-        <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, isSmallScreen && styles.sectionTitleMobile]}>Looking to Learn</Text>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{(user.skillsWanted || []).length}</Text>
+        {!isLearnerMode && (
+          <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, isSmallScreen && styles.sectionTitleMobile]}>Looking to Learn</Text>
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>{(user.skillsWanted || []).length}</Text>
+              </View>
+            </View>
+            <View style={styles.wantsList}>
+              {(user.skillsWanted || []).map((skill: any, index: number) => (
+                <View key={index} style={[styles.wantCard, isSmallScreen && styles.wantCardMobile]}>
+                  <Sparkles size={isSmallScreen ? 14 : 18} color={Colors.light.primary} />
+                  <Text style={[styles.wantText, isSmallScreen && styles.wantTextMobile]}>{skill}</Text>
+                </View>
+              ))}
             </View>
           </View>
-          <View style={styles.wantsList}>
-            {(user.skillsWanted || []).map((skill: any, index: number) => (
-              <View key={index} style={[styles.wantCard, isSmallScreen && styles.wantCardMobile]}>
-                <Sparkles size={isSmallScreen ? 14 : 18} color={Colors.light.primary} />
-                <Text style={[styles.wantText, isSmallScreen && styles.wantTextMobile]}>{skill}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
+        )}
 
         <View style={[styles.reviewsWrapper, isSmallScreen && styles.reviewsWrapperMobile]}>
           <ReviewsSection revieweeId={user.id} headline="What learners are saying" />

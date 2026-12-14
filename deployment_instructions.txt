@@ -12,7 +12,7 @@ docker commands :
 for logs - 
 
 cd /home/ubuntu/skillswap-backend && docker compose ps
-docker logs -f --tail 100 skillswap-backend-skillswap-backend-1
+docker logs -f --tail 100 skillswap-backend
 
 for restarting backend - 
 
@@ -22,9 +22,9 @@ ls -la .env
 nano .env
 
 
-docker compose up -d --force-recreate
-docker compose ps
-docker restart skillswap-backend-skillswap-backend-1
+docker compose up -d --force-recreate &&
+docker compose ps &&
+docker restart skillswap-backend
 
 
 ------------------------------------------------------------------------------
