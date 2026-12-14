@@ -176,6 +176,7 @@ export default function ExploreScreen() {
   }, [activeRole, activeTab]);
   const { isBlocked } = useSafety();
   const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [isInitialLoading, setIsInitialLoading] = useState<boolean>(true);
 
   const fetchExploreData = useCallback(async () => {
     try {
@@ -188,6 +189,8 @@ export default function ExploreScreen() {
       }
     } catch (err) {
       console.warn('[Explore] fetchExploreData error:', err);
+    } finally {
+      setIsInitialLoading(false);
     }
   }, [loadUser]);
 
@@ -942,6 +945,17 @@ export default function ExploreScreen() {
       </TouchableOpacity>
     );
   }, [router, numColumns, cardWidth, isMultiCol, isSmallScreen, currentUser?.id]);
+
+  if (isInitialLoading) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC', gap: 12 }]}>
+        <ActivityIndicator size="large" color={Colors.light.primary} />
+        <Text style={{ fontSize: 14, fontWeight: '600', color: Colors.light.textSecondary }}>
+          Loading Explore...
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, isDesktop && { flexDirection: 'row', backgroundColor: '#F8FAFC' }]}>
