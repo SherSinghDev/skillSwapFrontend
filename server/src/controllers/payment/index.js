@@ -9,6 +9,7 @@ const CASHFREE_APP_ID = process.env.CASHFREE_APP_ID || '';
 const CASHFREE_SECRET_KEY = process.env.CASHFREE_SECRET_KEY || '';
 const CASHFREE_ENV = (process.env.CASHFREE_ENV || 'production').toLowerCase();
 const CASHFREE_API_VERSION = process.env.CASHFREE_API_VERSION || '2023-08-01';
+const PROMOTION_PAYMENT_MODE = (process.env.PROMOTION_PAYMENT_MODE || 'production').toLowerCase();
 
 const CASHFREE_BASE_URL = CASHFREE_ENV === 'production'
     ? 'https://api.cashfree.com/pg'
@@ -440,8 +441,9 @@ router.post('/create-order', async (req, res) => {
             if (!promo || String(promo.teacherId) !== String(user._id)) {
                 return res.status(400).json({ message: 'Invalid promotionId' });
             }
-            price = Number(promo.amountInr);
-            orderNote = `Leteski ${promo.planName} Promotion (${promo.durationDays} days)`;
+            const promoMode = (process.env.PROMOTION_PAYMENT_MODE || PROMOTION_PAYMENT_MODE || 'production').toLowerCase();
+            price = promoMode === 'demo' ? 1 : Number(promo.amountInr);
+            orderNote = `Leteski ${promo.planName} Promotion (${promo.durationDays} days)${promoMode === 'demo' ? ' [Demo ₹1]' : ''}`;
         } else {
             const tierInfo = premiumTiers[tier];
             price = tierInfo?.price || (duration === 'yearly' ? 1499 : 199);
