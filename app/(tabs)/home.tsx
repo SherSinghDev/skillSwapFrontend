@@ -159,13 +159,14 @@ export default function HomeScreen() {
   }, [isSmallScreen, windowWidth, horizontalScrollPadding, horizontalCardGap]);
 
   const { unreadCount } = useNotifications();
-  const { currentUser, allUsers, topRecommendations, teachMatches, learnMatches, swapMatches, userRole, activeRole, refreshRecommendations, isLoading: isUserLoading } = useCurrentUser();
-  const { getClassesWithTeachers } = useClasses();
+  const { currentUser, allUsers, topRecommendations, teachMatches, learnMatches, swapMatches, userRole, activeRole, refreshRecommendations, loadUser, isLoading: isUserLoading } = useCurrentUser();
+  const { getClassesWithTeachers, refreshClasses } = useClasses();
   const { socket } = useSocket();
   const { isBlocked } = useSafety();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSkillsLoading, setIsSkillsLoading] = useState(true);
   const [hasFetchedSkills, setHasFetchedSkills] = useState(false);
+  const [isTeacherDashboardReady, setIsTeacherDashboardReady] = useState<boolean>(() => Boolean(currentUser?.id));
   const [homePromotions, setHomePromotions] = useState<any[]>([]);
   const trackedHomeImpressionsRef = useRef<Set<string>>(new Set());
 
@@ -177,6 +178,14 @@ export default function HomeScreen() {
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (activeRole !== 'teacher') return;
+    if (currentUser?.id && !isUserLoading) {
+      setIsTeacherDashboardReady(true);
+      refreshClasses?.().catch(() => {});
+    }
+  }, [activeRole, currentUser?.id, isUserLoading, refreshClasses]);
 
   useEffect(() => {
     fetchHomePromotions();
@@ -227,10 +236,6 @@ export default function HomeScreen() {
       setHasFetchedSkills(true);
     }
   }, []);
-
-  useEffect(() => {
-    fetchSkillsData();
-  }, [fetchSkillsData]);
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -415,7 +420,7 @@ export default function HomeScreen() {
   const isInitialBackendLoading = (isSkillsLoading || isUserLoading || !hasFetchedSkills) && skillsWithUsers.length === 0;
 
   if (activeRole === 'teacher') {
-    if (isInitialBackendLoading) {
+    if (!isTeacherDashboardReady || isUserLoading || !currentUser?.id) {
       return (
         <View style={[styles.container, styles.fullScreenLoaderContainer]}>
           <LinearGradient
