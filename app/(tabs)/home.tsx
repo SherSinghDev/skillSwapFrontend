@@ -192,10 +192,6 @@ export default function HomeScreen() {
   }, [activeRole, currentUser?.id, isUserLoading, refreshClasses]);
 
   useEffect(() => {
-    fetchHomePromotions();
-  }, [fetchHomePromotions]);
-
-  useEffect(() => {
     if (!socket) return;
     const handlePromoUpdate = () => {
       fetchHomePromotions();
