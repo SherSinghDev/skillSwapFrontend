@@ -172,6 +172,7 @@ export default function HomeScreen() {
   const trackedHomeImpressionsRef = useRef<Set<string>>(new Set());
 
   const fetchHomePromotions = useCallback(() => {
+    if (activeRole !== 'learner') return;
     fetch(`${url}/promotions/active?placement=Home`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -181,7 +182,7 @@ export default function HomeScreen() {
       .finally(() => {
         setHasFetchedHomePromotions(true);
       });
-  }, []);
+  }, [activeRole]);
 
   useEffect(() => {
     if (activeRole !== 'teacher') return;
@@ -251,9 +252,13 @@ export default function HomeScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      fetchSkillsData(true);
-      fetchHomePromotions();
-    }, [fetchSkillsData, fetchHomePromotions])
+      if (activeRole === 'learner' || activeRole === 'swap') {
+        fetchSkillsData(true);
+      }
+      if (activeRole === 'learner') {
+        fetchHomePromotions();
+      }
+    }, [activeRole, fetchSkillsData, fetchHomePromotions])
   );
 
   const handleRefresh = async () => {
@@ -418,8 +423,11 @@ export default function HomeScreen() {
   }, [userRole, topTeachMatches, topLearnMatches, topSwapMatches]);
 
   const isInitialBackendLoading =
-    ((isSkillsLoading || isUserLoading || !hasFetchedSkills) && skillsWithUsers.length === 0) ||
-    (activeRole === 'learner' && !hasFetchedHomePromotions);
+    activeRole === 'learner'
+      ? isUserLoading || isSkillsLoading || !hasFetchedSkills || !hasFetchedHomePromotions
+      : activeRole === 'swap'
+        ? isUserLoading || isSkillsLoading || !hasFetchedSkills || !currentUser?.id
+        : isUserLoading || isSkillsLoading || !hasFetchedSkills;
 
   if (activeRole === 'teacher') {
     if (!isTeacherDashboardReady || isUserLoading || !currentUser?.id) {
