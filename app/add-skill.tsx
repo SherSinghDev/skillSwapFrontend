@@ -725,41 +725,6 @@ export default function AddSkillScreen() {
                   </View>
                 )}
               </View>
-
-              {/* PROMOTION SECTION */}
-              <View style={[styles.section, styles.promoteSection, isSmallScreen && styles.sectionMobile]}>
-                <TouchableOpacity
-                  style={styles.promoteToggleRow}
-                  onPress={() => setPromoteSkill(!promoteSkill)}
-                  activeOpacity={0.7}
-                >
-                  <View style={styles.promoteToggleLeft}>
-                    <Sparkles size={isSmallScreen ? 15 : 18} color="#F59E0B" />
-                    <View>
-                      <Text style={[styles.promoteToggleTitle, isSmallScreen && styles.promoteToggleTitleMobile]}>Promote this skill</Text>
-                      <Text style={[styles.promoteToggleDesc, isSmallScreen && styles.promoteToggleDescMobile]}>Get featured & stand out to learners</Text>
-                    </View>
-                  </View>
-                  <View style={[styles.toggleSwitch, promoteSkill && styles.toggleSwitchOn]}>
-                    <View style={[styles.toggleKnob, promoteSkill && styles.toggleKnobOn]} />
-                  </View>
-                </TouchableOpacity>
-
-                {promoteSkill && (
-                  <View style={styles.promoTaglineWrap}>
-                    <Text style={[styles.label, isSmallScreen && styles.labelMobile]}>Promotional Tagline <Text style={styles.required}>*</Text></Text>
-                    <TextInput
-                      style={[styles.input, isSmallScreen && styles.inputMobile]}
-                      value={promoTagline}
-                      onChangeText={setPromoTagline}
-                      placeholder="e.g. 20% off first session! / Free trial week!"
-                      placeholderTextColor={Colors.light.textTertiary}
-                      maxLength={80}
-                    />
-                    <Text style={styles.charCount}>{promoTagline.length}/80</Text>
-                  </View>
-                )}
-              </View>
             </View>
           )}
 
