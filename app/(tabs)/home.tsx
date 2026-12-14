@@ -415,6 +415,35 @@ export default function HomeScreen() {
   const isInitialBackendLoading = (isSkillsLoading || isUserLoading || !hasFetchedSkills) && skillsWithUsers.length === 0;
 
   if (activeRole === 'teacher') {
+    if (isInitialBackendLoading) {
+      return (
+        <View style={[styles.container, styles.fullScreenLoaderContainer]}>
+          <LinearGradient
+            colors={['#0F172A', '#1E1B4B', '#0F172A']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.fullScreenLoaderGradient}
+          >
+            <View style={styles.loaderCenterBox}>
+              <View style={styles.loaderIconHalo}>
+                <LinearGradient
+                  colors={['#6366F1', '#8B5CF6']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.loaderIconCircle}
+                >
+                  <GraduationCap size={32} color="#FFFFFF" />
+                </LinearGradient>
+              </View>
+              <ActivityIndicator size="large" color="#818CF8" style={{ marginTop: 16 }} />
+              <Text style={styles.loaderTitle}>Loading Teacher Dashboard...</Text>
+              <Text style={styles.loaderSubtitle}>Fetching your skills, classes &amp; earnings</Text>
+            </View>
+          </LinearGradient>
+        </View>
+      );
+    }
+
     const mySkills = currentUser?.skillsOffered || [];
     const myId = String(currentUser?.id || (currentUser as any)?._id || '');
     const myClasses = (getClassesWithTeachers?.() || []).filter(
@@ -447,7 +476,7 @@ export default function HomeScreen() {
                   <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#4F46E5' }}>Teacher Dashboard</Text>
                 </View>
                 <Text style={{ fontSize: isSmallScreen ? 22 : 28, fontWeight: '800', color: '#0F172A' }}>
-                  Welcome back, {firstName}
+                  Welcome back, {userDisplayName || formatUsername(currentUser, allUsers, 'Teacher')}
                 </Text>
                 <Text style={{ fontSize: 13.5, color: '#64748B' }}>
                   Manage your skills, live classes, and track your teaching earnings.
