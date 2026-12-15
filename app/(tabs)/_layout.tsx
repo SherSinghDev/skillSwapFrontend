@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router";
-import { Home, Compass, User, BookOpen, Bell, Users } from "lucide-react-native";
+import { Home, Compass, User, MessageSquare, Bell, Users } from "lucide-react-native";
 import React, { useMemo } from "react";
 import { Platform, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -7,10 +7,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Colors from "../../constants/colors";
 import { useNotifications } from "../../providers/notifications";
 import { useCurrentUser } from "../../providers/current-user";
+import { useAuth } from "../../providers/auth";
 
 export default function TabLayout() {
   const { unreadCount } = useNotifications();
   const { activeRole } = useCurrentUser();
+  const { isAuthenticated } = useAuth();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -65,7 +67,9 @@ export default function TabLayout() {
             fontWeight: '700' as const,
             color: Colors.light.text,
           },
-          tabBarStyle: {
+          tabBarStyle: !isAuthenticated
+            ? { display: 'none' }
+            : {
             backgroundColor: Colors.light.background,
             borderTopColor: Colors.light.borderLight,
             borderTopWidth: 1,
@@ -144,11 +148,10 @@ export default function TabLayout() {
         <Tabs.Screen
           name="resources"
           options={{
-            href: null,
-            title: "Resources",
+            title: "Community",
             headerShown: false,
             tabBarIcon: ({ color, focused }) => (
-              <BookOpen
+              <MessageSquare
                 size={isMobile ? 19 : 24}
                 color={color}
                 fill={focused ? color : 'none'}

@@ -1,1779 +1,1122 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Animated,
-  Easing,
-  ImageBackground,
-  Linking,
+  ActivityIndicator,
+  Alert,
+  Modal,
   Platform,
-  Pressable,
+  RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
-  ActivityIndicator,
   useWindowDimensions,
-  DimensionValue,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useSafeTopInset } from '@/lib/safeArea';
-import { BookmarkPlus, Check, ExternalLink, Flame, Layers, Plus, Sparkles, Tag, UploadCloud } from 'lucide-react-native';
-import Colors from '@/constants/colors';
-import { categories } from '@/mocks/data';
-import type { ResourceMeta, ResourceType, SkillCategory, SkillLevel } from '@/types';
-import { useResources, type ResourceDraft } from '@/providers/resources';
-import { useCurrentUser } from '@/providers/current-user';
-import { useAlert } from '@/providers/alert';
 import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import {
+  BadgeCheck,
+  CornerDownRight,
+  Heart,
+  HelpCircle,
+  Lightbulb,
+  MessageCircle,
+  MessageSquare,
+  Plus,
+  Search,
+  Send,
+  Share2,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react-native';
+import { useSafeTopInset } from '@/lib/safeArea';
+import Colors from '@/constants/colors';
 import url from '@/constants/backurl';
-import { resolveImageUrl } from '@/lib/resolveImageUrl';
-import { logEvent } from '@/lib/analytics';
+import { useCurrentUser } from '@/providers/current-user';
+import { useSocket } from '@/providers/socket';
+import UserAvatar from '@/components/UserAvatar';
+import { formatUsername } from '@/lib/username';
+import { MAIN_CATEGORIES } from '@/constants/categories';
 
-const MOCK_RESOURCE_COVER = 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800';
-const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
+type PostType = 'question' | 'discussion' | 'tip' | 'resource';
+type FilterType = 'all' | PostType;
 
-const RESOURCE_TYPES: ResourceType[] = ['Article', 'Video', 'Document', 'Collection'];
-const DIFFICULTY_OPTIONS: (SkillLevel | 'All Levels')[] = ['All Levels', 'Beginner', 'Intermediate', 'Advanced', 'Expert'];
+const POST_TYPES: { key: PostType; label: string; color: string; bg: string }[] = [
+  { key: 'question', label: 'Question', color: '#4F46E5', bg: '#EEF2FF' },
+  { key: 'discussion', label: 'Discussion', color: '#0284C7', bg: '#E0F2FE' },
+  { key: 'tip', label: 'Tip', color: '#059669', bg: '#ECFDF5' },
+  { key: 'resource', label: 'Resource', color: '#D97706', bg: '#FEF3C7' },
+];
 
-const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
+const FILTER_TABS: { key: FilterType; label: string }[] = [
+  { key: 'all', label: 'All Posts' },
+  { key: 'question', label: 'Questions' },
+  { key: 'discussion', label: 'Discussions' },
+  { key: 'tip', label: 'Tips' },
+  { key: 'resource', label: 'Resources' },
+];
 
-const resourceCategories = categories.filter((category) => category !== 'All');
-
-const heroGradient = ['#0F172A', '#1D1B4B', '#4F46E5'] as const;
-
-const overlayGradient = ['transparent', 'rgba(15, 23, 42, 0.75)'] as const;
-
-const DEMO_URL_MAP: Record<string, string> = {
-  'https://fstoppers.com/lighting/ultimate-guide-portrait-lighting-2024-654321': 'https://photographylife.com/portrait-photography-lighting',
-  'https://www.youtube.com/watch?v=OxFcbx6QyBc': 'https://react.dev/reference/react/hooks',
-  'https://drive.google.com/file/d/spanish-deck': 'https://www.fluentu.com/blog/spanish/spanish-conversation-practice/',
-  'https://notion.so/mobility-primer': 'https://www.healthline.com/health/fitness-exercise/morning-stretches',
-  'https://www.figma.com/community/file/123456789': 'https://ui.shadcn.com/',
-  'https://www.figma.com/community/file/1179782559585642674': 'https://ui.shadcn.com/',
-  'https://stackshare.io/fullstack-cheats': 'https://roadmap.sh/full-stack',
-};
-
-const resolveWorkingUrl = (rawUrl?: string, title?: string): string => {
-  if (!rawUrl) return 'https://roadmap.sh';
-  const trimmed = rawUrl.trim();
-  if (DEMO_URL_MAP[trimmed]) return DEMO_URL_MAP[trimmed];
-
-  const lower = trimmed.toLowerCase();
-  const lowerTitle = (title || '').toLowerCase();
-
-  if (lower.includes('portrait-lighting') || lower.includes('654321') || lowerTitle.includes('portrait lighting')) {
-    return 'https://photographylife.com/portrait-photography-lighting';
-  }
-  if (lower.includes('oxfcbx6qybc') || lowerTitle.includes('react hooks')) {
-    return 'https://react.dev/reference/react/hooks';
-  }
-  if (lower.includes('spanish-deck') || lowerTitle.includes('spanish')) {
-    return 'https://www.fluentu.com/blog/spanish/spanish-conversation-practice/';
-  }
-  if (lower.includes('mobility-primer') || lowerTitle.includes('mobility')) {
-    return 'https://www.healthline.com/health/fitness-exercise/morning-stretches';
-  }
-  if (lower.includes('123456789') || lowerTitle.includes('figma components') || lowerTitle.includes('starter vault') || lower.includes('figma.com')) {
-    return 'https://ui.shadcn.com/';
-  }
-  if (lower.includes('fullstack-cheats') || lowerTitle.includes('full-stack')) {
-    return 'https://roadmap.sh/full-stack';
-  }
-
-  if (!/^https?:\/\//i.test(trimmed)) {
-    return `https://${trimmed}`;
-  }
-  return trimmed;
-};
-
-type ActiveTypeFilter = ResourceType | 'All';
-
-type ComposerField = keyof ResourceDraft;
-
-const EMPTY_DRAFT: ResourceDraft = {
-  title: '',
-  description: '',
-  url: '',
-  type: 'Article',
-  coverImageUrl: '',
-  categories: [],
-  difficulty: 'All Levels',
-  durationMinutes: undefined,
-  formatBadge: undefined,
-  tags: [],
-};
-
-interface ResourceCardProps {
-  resource: ResourceMeta;
-  isSaved: boolean;
-  difficultyText: string;
-  onOpen: () => void;
-  onToggleSave: () => void;
-  onEndorse: () => void;
-  cardWidth?: DimensionValue;
-  isSmallScreen?: boolean;
+function formatRelativeTime(iso?: string): string {
+  if (!iso) return 'Just now';
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
-const ResourceCardItem = memo(({ resource, isSaved, difficultyText, onOpen, onToggleSave, onEndorse, cardWidth, isSmallScreen }: ResourceCardProps) => {
-  const scale = useRef(new Animated.Value(1)).current;
-  const coverErrorRef = useRef(false);
-  const avatarErrorRef = useRef(false);
-  const [coverError, setCoverError] = useState(false);
-  const [avatarError, setAvatarError] = useState(false);
-
-  const handleCoverError = useCallback(() => {
-    if (!coverErrorRef.current) {
-      coverErrorRef.current = true;
-      setCoverError(true);
-    }
-  }, []);
-
-  const handleAvatarError = useCallback(() => {
-    if (!avatarErrorRef.current) {
-      avatarErrorRef.current = true;
-      setAvatarError(true);
-    }
-  }, []);
-
-  const coverUri = useMemo(() => {
-    if (coverError) return MOCK_RESOURCE_COVER;
-    return resolveImageUrl(resource.coverImageUrl, MOCK_RESOURCE_COVER);
-  }, [resource.coverImageUrl, coverError]);
-
-  const avatarUri = useMemo(() => {
-    if (avatarError) return DEFAULT_AVATAR;
-    const raw = resource.contributorAvatarUrl;
-    const full = raw ? (raw.startsWith('/uploads') ? `${url}${raw}` : raw) : '';
-    return resolveImageUrl(full, DEFAULT_AVATAR);
-  }, [resource.contributorAvatarUrl, avatarError]);
-
-  const animate = useCallback((value: number) => {
-    Animated.sequence([
-      Animated.spring(scale, {
-        toValue: value,
-        useNativeDriver: true,
-        speed: 24,
-        bounciness: 8,
-      }),
-      Animated.spring(scale, {
-        toValue: 1,
-        useNativeDriver: true,
-        speed: 16,
-        bounciness: 8,
-      }),
-    ]).start();
-  }, [scale]);
-
-  const handleSave = useCallback(() => {
-    animate(0.92);
-    onToggleSave();
-  }, [animate, onToggleSave]);
-
-  const handleEndorse = useCallback(() => {
-    animate(1.08);
-    onEndorse();
-  }, [animate, onEndorse]);
-
-  return (
-    <Animated.View style={[styles.resourceCard, isSmallScreen && styles.resourceCardMobile, cardWidth ? { width: cardWidth } : null, { transform: [{ scale }] }]} testID={`resource-${resource._id}`}>
-      <Pressable onPress={onOpen} testID={`resource-open-${resource._id}`}>
-        <ImageBackground
-          source={{ uri: coverUri }}
-          style={[styles.cardImage, isSmallScreen && styles.cardImageMobile]}
-          imageStyle={[styles.cardImageRadius, isSmallScreen && styles.cardImageRadiusMobile]}
-          onError={coverError ? undefined : handleCoverError}
-        >
-          <LinearGradient colors={overlayGradient} style={[styles.cardOverlay, isSmallScreen && styles.cardOverlayMobile]}>
-            <View style={[styles.cardHeaderRow, isSmallScreen && styles.cardHeaderRowMobile]}>
-              <View style={[styles.badgePill, isSmallScreen && styles.badgePillMobile]}>
-                <Layers size={isSmallScreen ? 11 : 14} color="#E0E7FF" />
-                <Text style={[styles.badgeText, isSmallScreen && styles.badgeTextMobile]}>{resource.type}</Text>
-              </View>
-              {resource.formatBadge ? (
-                <View style={[styles.badgeAccent, isSmallScreen && styles.badgeAccentMobile]}>
-                  <Text style={[styles.badgeAccentText, isSmallScreen && styles.badgeAccentTextMobile]}>{resource.formatBadge}</Text>
-                </View>
-              ) : null}
-            </View>
-            <View style={[styles.cardContent, isSmallScreen && styles.cardContentMobile]}>
-              <Text style={[styles.cardTitle, isSmallScreen && styles.cardTitleMobile]}>{resource.title}</Text>
-              <Text style={[styles.cardSubtitle, isSmallScreen && styles.cardSubtitleMobile]}>{resource.description}</Text>
-              <View style={styles.metaRow}>
-                <View style={[styles.metaLeft, isSmallScreen && styles.metaLeftMobile]}>
-                  <ImageBackground
-                    source={{ uri: avatarUri }}
-                    style={[styles.avatar, isSmallScreen && styles.avatarMobile]}
-                    imageStyle={[styles.avatarImage, isSmallScreen && styles.avatarImageMobile]}
-                    onError={avatarError ? undefined : handleAvatarError}
-                  />
-                  <View style={[styles.metaTextBlock, isSmallScreen && styles.metaTextBlockMobile]}>
-                    <Text style={[styles.contributorName, isSmallScreen && styles.contributorNameMobile]}>{resource.contributorName}</Text>
-                    <Text style={[styles.contributorSubtitle, isSmallScreen && styles.contributorSubtitleMobile]}>{difficultyText}</Text>
-                  </View>
-                </View>
-                {!isSmallScreen && (
-                  <TouchableOpacity onPress={onOpen} style={styles.openButton} activeOpacity={0.85} testID={`resource-link-${resource._id}`}>
-                    <ExternalLink size={16} color="#E0E7FF" />
-                  </TouchableOpacity>
-                )}
-              </View>
-            </View>
-          </LinearGradient>
-        </ImageBackground>
-      </Pressable>
-      <View style={[styles.cardFooter, isSmallScreen && styles.cardFooterMobile]}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.tagRow, isSmallScreen && styles.tagRowMobile]}>
-          {resource.tags.slice(0, isSmallScreen ? 2 : undefined).map((tag) => (
-            <View style={[styles.tagPill, isSmallScreen && styles.tagPillMobile]} key={`${resource._id}-${tag}`}>
-              <Tag size={isSmallScreen ? 10 : 12} color={Colors.light.primary} />
-              <Text style={[styles.tagText, isSmallScreen && styles.tagTextMobile]}>{tag}</Text>
-            </View>
-          ))}
-        </ScrollView>
-        <View style={[styles.actionsRow, isSmallScreen && styles.actionsRowMobile]}>
-          <AnimatedTouchable style={[styles.saveButton, isSmallScreen && styles.saveButtonMobile, isSaved && styles.saveButtonActive]} onPress={handleSave} activeOpacity={0.85} testID={`resource-save-${resource._id}`}>
-            <BookmarkPlus size={isSmallScreen ? 14 : 18} color={isSaved ? '#312E81' : Colors.light.primary} />
-            <Text style={[styles.saveButtonText, isSmallScreen && styles.saveButtonTextMobile, isSaved && styles.saveButtonTextActive]}>{isSaved ? 'Saved' : 'Save'}</Text>
-          </AnimatedTouchable>
-          <TouchableOpacity style={[styles.endorseButton, isSmallScreen && styles.endorseButtonMobile]} onPress={handleEndorse} activeOpacity={0.85} testID={`resource-endorse-${resource._id}`}>
-            <Flame size={isSmallScreen ? 13 : 16} color="#FFFFFF" />
-            <Text style={[styles.endorseText, isSmallScreen && styles.endorseTextMobile]}>{resource.endorsements}</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Animated.View>
-  );
-});
-ResourceCardItem.displayName = 'ResourceCardItem';
-
-interface FeaturedResourceCardProps {
-  resource: ResourceMeta;
-  onOpen: () => void;
-  cardWidth?: number;
-  cardMarginRight?: number;
-}
-
-const FeaturedResourceCard = memo(({ resource, onOpen, cardWidth, cardMarginRight }: FeaturedResourceCardProps) => {
-  const coverErrorRef = useRef(false);
-  const [coverError, setCoverError] = useState(false);
-  const { width: windowWidth } = useWindowDimensions();
-  const isSmall = windowWidth < 600;
-
-  const handleCoverError = useCallback(() => {
-    if (!coverErrorRef.current) {
-      coverErrorRef.current = true;
-      setCoverError(true);
-    }
-  }, []);
-
-  const coverUri = useMemo(() => {
-    if (coverError) return MOCK_RESOURCE_COVER;
-    return resolveImageUrl(resource.coverImageUrl, MOCK_RESOURCE_COVER);
-  }, [resource.coverImageUrl, coverError]);
-
-  return (
-    <Pressable
-      style={[
-        styles.featuredCard,
-        isSmall && styles.featuredCardSmall,
-        cardWidth ? { width: cardWidth } : null,
-        cardMarginRight !== undefined ? { marginRight: cardMarginRight } : null,
-      ]}
-      onPress={onOpen}
-      testID={`featured-${resource._id}`}
-    >
-      <ImageBackground
-        source={{ uri: coverUri }}
-        style={styles.featuredImage}
-        imageStyle={[styles.featuredImageRadius, isSmall && styles.featuredImageRadiusSmall]}
-        onError={coverError ? undefined : handleCoverError}
-      >
-        <LinearGradient colors={overlayGradient} style={[styles.featuredOverlay, isSmall && styles.featuredOverlaySmall]}>
-          <View style={[styles.featuredBadgeRow, isSmall && { flexWrap: 'wrap', gap: 4 }]}>
-            <View style={[styles.badgePill, isSmall && styles.badgePillSmall]}>
-              <Layers size={isSmall ? 10 : 13} color="#E0E7FF" />
-              <Text style={[styles.badgeText, isSmall && styles.badgeTextSmall]}>{resource.type}</Text>
-            </View>
-            <View style={[styles.badgeAccent, isSmall && styles.badgeAccentSmall]}>
-              <Text style={[styles.badgeAccentText, isSmall && styles.badgeAccentTextSmall]}>{resource.difficulty}</Text>
-            </View>
-          </View>
-          <Text style={[styles.featuredTitle, isSmall && styles.featuredTitleSmall]}>{resource.title}</Text>
-          <Text style={[styles.featuredCaption, isSmall && styles.featuredCaptionSmall]}>{resource.description}</Text>
-        </LinearGradient>
-      </ImageBackground>
-    </Pressable>
-  );
-});
-FeaturedResourceCard.displayName = 'FeaturedResourceCard';
-
-export default function ResourcesScreen() {
+export default function CommunityScreen() {
   const router = useRouter();
-  const { showAlert } = useAlert();
-  const insets = useSafeAreaInsets();
+  const safeTopInset = useSafeTopInset();
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
-  const safeTopInset = useSafeTopInset(isSmallScreen ? 14 : 32);
+  const isDesktop = windowWidth >= 900;
 
-  const numResourceColumns = useMemo(() => {
-    if (windowWidth >= 1150) return 4;
-    if (windowWidth >= 820) return 3;
-    return 2; // Always 2 cards in a row on mobile devices
-  }, [windowWidth]);
+  const { currentUser, allUsers } = useCurrentUser();
+  const { socket } = useSocket();
+  const myId = String(currentUser?.id || (currentUser as any)?._id || '');
 
-  const resourceGridPadding = isSmallScreen ? (windowWidth < 360 ? 12 : 16) : 20;
-  const resourceGridGap = isSmallScreen ? (windowWidth < 360 ? 8 : 12) : 16;
+  const [posts, setPosts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [activeFilter, setActiveFilter] = useState<FilterType>('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const resourceCardWidth = useMemo(() => {
-    const totalPadding = resourceGridPadding * 2;
-    const totalGap = (numResourceColumns - 1) * resourceGridGap;
-    const availableWidth = Math.min(windowWidth, 1280) - totalPadding - totalGap;
-    return Math.floor(availableWidth / numResourceColumns);
-  }, [windowWidth, numResourceColumns, resourceGridPadding, resourceGridGap]);
+  // Composer modal
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [newPostType, setNewPostType] = useState<PostType>('question');
+  const [newTitle, setNewTitle] = useState('');
+  const [newBody, setNewBody] = useState('');
+  const [newCategory, setNewCategory] = useState('General');
+  const [posting, setPosting] = useState(false);
 
-  // Featured Collections sizing on mobile (exactly 2 cards visible in the row with horizontal scroll)
-  const featuredCardGap = isSmallScreen ? (windowWidth < 360 ? 8 : 10) : 16;
-  const featuredCardWidth = useMemo(() => {
-    if (!isSmallScreen) return 260;
-    const totalPadding = resourceGridPadding * 2;
-    const availableWidth = windowWidth - totalPadding - featuredCardGap;
-    return Math.floor(availableWidth / 2);
-  }, [isSmallScreen, windowWidth, resourceGridPadding, featuredCardGap]);
-  const { resources, featuredResources, recentResources, savedResourceIds, trendingTags, addResource, toggleSaved, endorseResource, isLoading } = useResources();
-  const { currentUser } = useCurrentUser();
-  const [selectedType, setSelectedType] = useState<ActiveTypeFilter>('All');
-  const [selectedCategory, setSelectedCategory] = useState<SkillCategory | 'All'>('All');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [isComposerOpen, setIsComposerOpen] = useState<boolean>(false);
-  const [composerDraft, setComposerDraft] = useState<ResourceDraft>(EMPTY_DRAFT);
-  const [composerError, setComposerError] = useState<string | null>(null);
-  const [composerTagInput, setComposerTagInput] = useState<string>('');
-  const composerAnim = useRef(new Animated.Value(0)).current;
+  // Expanded comments & active inputs per post/comment
+  const [expandedPosts, setExpandedPosts] = useState<Record<string, boolean>>({});
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [replyingTo, setReplyingTo] = useState<{ postId: string; commentId: string } | null>(null);
+  const [replyDraft, setReplyDraft] = useState('');
+  const [submittingComment, setSubmittingComment] = useState(false);
 
-  const filteredResources = useMemo<ResourceMeta[]>(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return resources.filter((resource) => {
-      const matchesType = selectedType === 'All' ? true : resource.type === selectedType;
-      const matchesCategory = selectedCategory === 'All' ? true : resource.categories.includes(selectedCategory);
-      const matchesSearch = query.length === 0
-        ? true
-        : resource.title.toLowerCase().includes(query)
-        || resource.description.toLowerCase().includes(query)
-        || resource.tags.some((tag) => tag.toLowerCase().includes(query));
-      return matchesType && matchesCategory && matchesSearch;
-    });
-  }, [resources, searchQuery, selectedType, selectedCategory]);
-
-  const openComposer = useCallback(() => {
-    if (!currentUser || currentUser.id === '1' || (currentUser as any)?.isDemo) {
-      showAlert(
-        'Login Required 🔒',
-        'Please log in or create an account to share resources.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Log In', onPress: () => router.push('/login' as any) },
-        ]
-      );
-      return;
-    }
-    setIsComposerOpen(true);
-    Animated.timing(composerAnim, {
-      toValue: 1,
-      duration: 280,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
-  }, [composerAnim, currentUser, router, showAlert]);
-
-  const closeComposer = useCallback(() => {
-    Animated.timing(composerAnim, {
-      toValue: 0,
-      duration: 220,
-      easing: Easing.in(Easing.cubic),
-      useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (finished) {
-        setIsComposerOpen(false);
-        setComposerDraft(EMPTY_DRAFT);
-        setComposerError(null);
-      }
-    });
-  }, [composerAnim]);
-
-  const composerTranslate = composerAnim.interpolate({ inputRange: [0, 1], outputRange: [32, 0] });
-  const composerOpacity = composerAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
-
-  const handleToggleSave = useCallback((resourceId: string) => {
-    toggleSaved(resourceId);
-  }, [toggleSaved]);
-
-  const handleEndorse = useCallback((resourceId: string) => {
-    endorseResource(resourceId);
-  }, [endorseResource]);
-
-  const handleVisitResource = useCallback(async (rawUrl: string, title?: string) => {
-    const targetUrl = resolveWorkingUrl(rawUrl, title);
-    logEvent('resource_open', { url: targetUrl, title: title || '' });
+  const fetchPosts = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        window.open(targetUrl, '_blank', 'noopener,noreferrer');
+      const res = await fetch(`${url}/community`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.posts)) {
+          setPosts(data.posts);
+        }
+      }
+    } catch (e) {
+      console.warn('[Community] fetchPosts error:', e);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchPosts();
+  }, [fetchPosts]);
+
+  useEffect(() => {
+    if (!socket) return;
+    const handleCommunityUpdate = (payload: any) => {
+      if (payload?.action === 'post_deleted' && payload?.postId) {
+        setPosts((prev) => prev.filter((p) => String(p._id) !== String(payload.postId)));
         return;
       }
-      const supported = await Linking.canOpenURL(targetUrl);
-      if (supported) {
-        await Linking.openURL(targetUrl);
+      if (payload?.post?._id) {
+        setPosts((prev) => {
+          const idx = prev.findIndex((p) => String(p._id) === String(payload.post._id));
+          if (idx >= 0) {
+            const copy = [...prev];
+            copy[idx] = payload.post;
+            return copy;
+          }
+          return [payload.post, ...prev];
+        });
       } else {
-        await Linking.openURL(targetUrl);
+        fetchPosts(true);
       }
-    } catch (err) {
-      console.warn('[Resources] Failed to open URL', { targetUrl, err });
-    }
-  }, []);
+    };
+    socket.on('community_updated', handleCommunityUpdate);
+    return () => {
+      socket.off('community_updated', handleCommunityUpdate);
+    };
+  }, [socket, fetchPosts]);
 
-  const updateComposerField = useCallback(<K extends ComposerField>(field: K, value: ResourceDraft[K]) => {
-    setComposerDraft((prev) => ({ ...prev, [field]: value }));
-  }, []);
-
-  const toggleComposerCategory = useCallback((category: SkillCategory) => {
-    setComposerDraft((prev) => {
-      const hasCategory = prev.categories.includes(category);
-      const categoriesNext = hasCategory
-        ? prev.categories.filter((item) => item !== category)
-        : [...prev.categories, category];
-      return { ...prev, categories: categoriesNext };
+  const filteredPosts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return posts.filter((p) => {
+      if (activeFilter !== 'all' && p.postType !== activeFilter) return false;
+      if (!q) return true;
+      const authorName = formatUsername(p.authorId, allUsers).toLowerCase();
+      return (
+        String(p.title || '').toLowerCase().includes(q) ||
+        String(p.body || '').toLowerCase().includes(q) ||
+        String(p.category || '').toLowerCase().includes(q) ||
+        authorName.includes(q)
+      );
     });
-  }, []);
+  }, [posts, activeFilter, searchQuery, allUsers]);
 
-  const toggleComposerTag = useCallback((tag: string) => {
-    const trimmed = tag.trim();
-    if (trimmed.length === 0) {
-      return;
-    }
-    setComposerDraft((prev) => {
-      if (prev.tags.includes(trimmed)) {
-        return prev;
-      }
-      return { ...prev, tags: [...prev.tags, trimmed] };
-    });
-  }, []);
+  const openUserProfile = (author: any) => {
+    const uid = String(author?._id || author?.id || author || '');
+    if (!uid) return;
+    router.push(`/profile/${uid}` as any);
+  };
 
+  const formatAuthorLabel = (author: any) => {
+    const handle = formatUsername(author, allUsers);
+    const uid = String(author?._id || author?.id || author || '');
+    return myId && uid === myId ? `${handle} (You)` : handle;
+  };
 
-  const handleTagInputChange = useCallback((value: string) => {
-    if (value.endsWith(' ') || value.endsWith(',') || value.endsWith('\n')) {
-      const nextTag = value.slice(0, -1).trim();
-      if (nextTag.length > 0) {
-        toggleComposerTag(nextTag);
-      }
-      setComposerTagInput('');
-      return;
-    }
-    setComposerTagInput(value);
-  }, [toggleComposerTag]);
+  const isDemoOrGuest = !myId || myId === '1' || Boolean(currentUser?.isDemo) || !/^[a-f\d]{24}$/i.test(myId);
 
-  const handleTagInputSubmit = useCallback(() => {
-    const trimmed = composerTagInput.trim();
-    if (trimmed.length === 0) {
-      return;
-    }
-    toggleComposerTag(trimmed);
-    setComposerTagInput('');
-  }, [composerTagInput, toggleComposerTag]);
-
-  const removeComposerTag = useCallback((tag: string) => {
-    setComposerDraft((prev: any) => ({ ...prev, tags: prev.tags.filter((item: any) => item !== tag) }));
-  }, []);
-
-  const handleSubmitComposer = useCallback(() => {
-    if (!currentUser || currentUser.id === '1' || (currentUser as any)?.isDemo) {
-      showAlert(
-        'Login Required 🔒',
-        'Please log in or create an account to share resources.',
-        [
+  const requireLogin = (action: string): boolean => {
+    if (isDemoOrGuest) {
+      if (Platform.OS === 'web') {
+        if (window.confirm(`Please log in with a Leteski account to ${action}. Go to Login?`)) {
+          router.push('/login' as any);
+        }
+      } else {
+        Alert.alert('Login Required', `Please log in with a Leteski account to ${action}.`, [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Log In', onPress: () => router.push('/login' as any) },
-        ]
-      );
+        ]);
+      }
+      return false;
+    }
+    return true;
+  };
+
+  const handleCreatePost = async () => {
+    if (!requireLogin('create a post')) return;
+    if (!newBody.trim()) {
+      if (Platform.OS === 'web') window.alert('Please write something to post.');
+      else Alert.alert('Required', 'Please write your question or post.');
       return;
     }
-    const result = addResource(composerDraft, currentUser?.id || "");
-    if (!result) {
-      setComposerError('Please complete all required fields before sharing.');
-      return;
+    setPosting(true);
+    try {
+      const res = await fetch(`${url}/community`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          authorId: myId,
+          postType: newPostType,
+          title: newTitle.trim(),
+          body: newBody.trim(),
+          category: newCategory,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.post) {
+        setPosts((prev) => [data.post, ...prev.filter((p) => String(p._id) !== String(data.post._id))]);
+        setNewTitle('');
+        setNewBody('');
+        setComposerOpen(false);
+      } else {
+        Alert.alert('Error', data.message || 'Could not publish post.');
+      }
+    } catch {
+      Alert.alert('Error', 'Network error while publishing.');
+    } finally {
+      setPosting(false);
     }
-    setComposerError(null);
-    closeComposer();
-  }, [addResource, composerDraft, currentUser, router, showAlert, closeComposer]);
+  };
 
-  const difficultyLabel = useCallback((difficulty: SkillLevel | 'All Levels') => {
-    if (difficulty === 'All Levels') {
-      return 'Open to everyone';
+  const handleTogglePostLike = async (postId: string) => {
+    if (!requireLogin('like posts')) return;
+    try {
+      const res = await fetch(`${url}/community/${postId}/like`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: myId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.post) {
+        setPosts((prev) => prev.map((p) => (String(p._id) === postId ? data.post : p)));
+      }
+    } catch {}
+  };
+
+  const handleSharePost = async (post: any) => {
+    const postId = String(post._id);
+    const baseOrigin =
+      Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://leteski.com';
+    const postUrl = `${baseOrigin}/community/${postId}`;
+    try {
+      if (Platform.OS === 'web') {
+        if (typeof navigator !== 'undefined' && navigator.clipboard) {
+          await navigator.clipboard.writeText(postUrl);
+        }
+        window.alert('Post link copied to clipboard!');
+      } else {
+        await Share.share({ message: postUrl, url: postUrl });
+      }
+      const res = await fetch(`${url}/community/${postId}/share`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: myId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.post) {
+        setPosts((prev) => prev.map((p) => (String(p._id) === postId ? data.post : p)));
+      }
+    } catch {}
+  };
+
+  const handleDeletePost = async (postId: string) => {
+    const doDelete = async () => {
+      try {
+        const res = await fetch(`${url}/community/${postId}`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: myId }),
+        });
+        if (res.ok) {
+          setPosts((prev) => prev.filter((p) => String(p._id) !== postId));
+        }
+      } catch {}
+    };
+    if (Platform.OS === 'web') {
+      if (window.confirm('Delete this post?')) await doDelete();
+    } else {
+      Alert.alert('Delete Post', 'Are you sure you want to delete this post?', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: doDelete },
+      ]);
     }
-    return `${difficulty} friendly`;
-  }, []);
+  };
 
-  if (isLoading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={Colors.light.primary} />
-      </View>
-    );
-  }
+  const handleAddComment = async (postId: string) => {
+    if (!requireLogin('comment')) return;
+    const text = (commentDrafts[postId] || '').trim();
+    if (!text) return;
+    setSubmittingComment(true);
+    try {
+      const res = await fetch(`${url}/community/${postId}/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ authorId: myId, body: text }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.post) {
+        setPosts((prev) => prev.map((p) => (String(p._id) === postId ? data.post : p)));
+        setCommentDrafts((prev) => ({ ...prev, [postId]: '' }));
+        setExpandedPosts((prev) => ({ ...prev, [postId]: true }));
+      }
+    } finally {
+      setSubmittingComment(false);
+    }
+  };
+
+  const handleToggleCommentLike = async (postId: string, commentId: string) => {
+    if (!requireLogin('like comments')) return;
+    try {
+      const res = await fetch(`${url}/community/${postId}/comments/${commentId}/like`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: myId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.post) {
+        setPosts((prev) => prev.map((p) => (String(p._id) === postId ? data.post : p)));
+      }
+    } catch {}
+  };
+
+  const handleAddReply = async (postId: string, commentId: string) => {
+    if (!requireLogin('reply')) return;
+    const text = replyDraft.trim();
+    if (!text) return;
+    setSubmittingComment(true);
+    try {
+      const res = await fetch(`${url}/community/${postId}/comments/${commentId}/replies`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ authorId: myId, body: text }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.post) {
+        setPosts((prev) => prev.map((p) => (String(p._id) === postId ? data.post : p)));
+        setReplyDraft('');
+        setReplyingTo(null);
+      }
+    } finally {
+      setSubmittingComment(false);
+    }
+  };
+
+  const handleToggleReplyLike = async (postId: string, commentId: string, replyId: string) => {
+    if (!requireLogin('like replies')) return;
+    try {
+      const res = await fetch(`${url}/community/${postId}/comments/${commentId}/replies/${replyId}/like`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: myId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.post) {
+        setPosts((prev) => prev.map((p) => (String(p._id) === postId ? data.post : p)));
+      }
+    } catch {}
+  };
 
   return (
-    <View style={styles.screen}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 32 + insets.bottom }}>
-        <LinearGradient
-          colors={heroGradient}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={[
-            styles.hero,
-            isSmallScreen && styles.heroMobile,
-            { paddingTop: safeTopInset }
-          ]}
-        >
-          <View style={styles.heroInner}>
-            <View style={[styles.heroHeader, isSmallScreen && styles.heroHeaderMobile]}>
-              <View style={[styles.heroTextBlock, isSmallScreen && styles.heroTextBlockMobile]}>
-                <Text style={[styles.heroEyebrow, isSmallScreen && styles.heroEyebrowMobile]}>Resource Exchange</Text>
-                <Text style={[styles.heroTitle, isSmallScreen && styles.heroTitleMobile]}>
-                  Share the playbook that helped you level up
-                </Text>
-                <Text style={[styles.heroSubtitle, isSmallScreen && styles.heroSubtitleMobile]}>
-                  Drop game-changing guides, playlists, decks, and tools for the community.
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={[styles.heroButton, isSmallScreen && styles.heroButtonMobile]}
-                onPress={openComposer}
-                activeOpacity={0.9}
-                testID="open-resource-composer"
-              >
-                <Plus size={isSmallScreen ? 15 : 18} color="#0F172A" />
-                <Text style={[styles.heroButtonText, isSmallScreen && styles.heroButtonTextMobile]}>
-                  {isSmallScreen ? 'Share' : 'Share Resource'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-            <View style={[styles.heroMetrics, isSmallScreen && styles.heroMetricsMobile]}>
-              <View style={[styles.metricCard, isSmallScreen && styles.metricCardMobile]}>
-                <Sparkles size={isSmallScreen ? 14 : 18} color="#A5B4FC" />
-                <Text style={[styles.metricValue, isSmallScreen && styles.metricValueMobile]}>{featuredResources.length}</Text>
-                <Text style={[styles.metricLabel, isSmallScreen && styles.metricLabelMobile]}>Featured drops</Text>
-              </View>
-              <View style={[styles.metricCard, isSmallScreen && styles.metricCardMobile]}>
-                <Flame size={isSmallScreen ? 14 : 18} color="#F97316" />
-                <Text style={[styles.metricValue, isSmallScreen && styles.metricValueMobile]}>{recentResources.length}</Text>
-                <Text style={[styles.metricLabel, isSmallScreen && styles.metricLabelMobile]}>Fresh this week</Text>
-              </View>
-              <View style={[styles.metricCard, isSmallScreen && styles.metricCardMobile]}>
-                <UploadCloud size={isSmallScreen ? 14 : 18} color="#C4B5FD" />
-                <Text style={[styles.metricValue, isSmallScreen && styles.metricValueMobile]}>{resources.length}</Text>
-                <Text style={[styles.metricLabel, isSmallScreen && styles.metricLabelMobile]}>Total uploads</Text>
-              </View>
-            </View>
+    <View style={s.container}>
+      {/* Top Header */}
+      <LinearGradient
+        colors={['#4F46E5', '#7C3AED']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[s.header, { paddingTop: safeTopInset + 10 }]}
+      >
+        <View style={[s.headerInner, isDesktop && { maxWidth: 820, width: '100%', alignSelf: 'center' }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[s.headerTitle, isSmallScreen && { fontSize: 20 }]}>Community</Text>
+            <Text style={[s.headerSub, isSmallScreen && { fontSize: 12 }]}>
+              Ask questions, share insights &amp; connect with learners and teachers
+            </Text>
           </View>
-        </LinearGradient>
-
-        <View style={[styles.content, isSmallScreen && styles.contentMobile, isSmallScreen && { paddingHorizontal: resourceGridPadding }]}>
-          <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
-            <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, isSmallScreen && styles.sectionTitleMobile]}>Featured Collections</Text>
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={[styles.featuredScroll, isSmallScreen && { gap: 0 }]}
+          {!myId ? (
+            <TouchableOpacity
+              style={s.newPostBtn}
+              onPress={() => router.push('/login' as any)}
+              activeOpacity={0.85}
             >
-              {featuredResources.map((resource, i) => (
-                <FeaturedResourceCard
-                  key={`featured-${i}`}
-                  resource={resource}
-                  onOpen={() => handleVisitResource(resource.url, resource.title)}
-                  cardWidth={isSmallScreen ? featuredCardWidth : undefined}
-                  cardMarginRight={isSmallScreen ? featuredCardGap : undefined}
-                />
-              ))}
-            </ScrollView>
-          </View>
+              <Text style={s.newPostBtnText}>Log In</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={s.newPostBtn}
+              onPress={() => {
+                if (requireLogin('create a post')) setComposerOpen(true);
+              }}
+              activeOpacity={0.85}
+            >
+              <Plus size={16} color="#4F46E5" />
+              <Text style={s.newPostBtnText}>Ask / Post</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </LinearGradient>
 
-          <View style={[styles.section, isSmallScreen && styles.sectionMobile]}>
-            <Text style={[styles.sectionTitle, isSmallScreen && styles.sectionTitleMobile]}>Trending Tags</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.trendingRow, isSmallScreen && styles.trendingRowMobile]}>
-              {trendingTags.map((tag, i) => (
-                <View style={[styles.trendingPill, isSmallScreen && styles.trendingPillMobile]} key={`tag-${i}`}>
-                  <Sparkles size={isSmallScreen ? 11 : 14} color={Colors.light.primary} />
-                  <Text style={[styles.trendingText, isSmallScreen && styles.trendingTextMobile]}>#{tag}</Text>
-                </View>
-              ))}
-              {trendingTags.length === 0 && (
-                <Text style={[styles.emptyTrending, isSmallScreen && styles.emptyTrendingMobile]}>Tag activity will appear once members share resources.</Text>
-              )}
-            </ScrollView>
+      {/* Main Scroll Feed */}
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[
+          s.feedContent,
+          isDesktop && { maxWidth: 820, width: '100%', alignSelf: 'center', paddingHorizontal: 20 },
+        ]}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              fetchPosts(true);
+            }}
+          />
+        }
+      >
+        {/* Quick Composer Bar */}
+        <TouchableOpacity
+          style={s.quickComposer}
+          onPress={() => {
+            if (requireLogin('create a post')) setComposerOpen(true);
+          }}
+          activeOpacity={0.85}
+        >
+          <UserAvatar uri={currentUser?.avatarUrl} style={{ width: 38, height: 38, borderRadius: 19 }} />
+          <View style={s.quickComposerInput}>
+            <Text style={s.quickComposerPlaceholder}>
+              Ask a question or share a tip with the community...
+            </Text>
           </View>
+          <View style={s.quickComposerBadge}>
+            <Sparkles size={14} color="#4F46E5" />
+          </View>
+        </TouchableOpacity>
 
-          <View style={[styles.filtersCard, isSmallScreen && styles.filtersCardMobile]}>
-            <View style={[styles.searchRow, isSmallScreen && styles.searchRowMobile]}>
-              <TextInput
-                placeholder="Search resources, topics, or mentors"
-                placeholderTextColor="rgba(15, 23, 42, 0.4)"
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                style={[styles.searchInput, isSmallScreen && styles.searchInputMobile]}
-                returnKeyType="search"
-                testID="resources-search"
-              />
-              {searchQuery.length > 0 && (
-                <TouchableOpacity onPress={() => setSearchQuery('')} style={[styles.clearButton, isSmallScreen && styles.clearButtonMobile]} testID="resources-clear-search">
-                  <Text style={[styles.clearButtonText, isSmallScreen && styles.clearButtonTextMobile]}>Reset</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.filterRow, isSmallScreen && styles.filterRowMobile]}>
-              <TouchableOpacity
-                style={[styles.filterChip, isSmallScreen && styles.filterChipMobile, selectedType === 'All' && styles.filterChipActive]}
-                onPress={() => setSelectedType('All')}
-                testID="filter-type-all"
-              >
-                <Text style={[styles.filterChipText, isSmallScreen && styles.filterChipTextMobile, selectedType === 'All' && styles.filterChipTextActive]}>All Types</Text>
+        {/* Search + Filter Bar */}
+        <View style={{ gap: 10 }}>
+          <View style={s.searchBox}>
+            <Search size={16} color="#94A3B8" />
+            <TextInput
+              style={s.searchInput}
+              placeholder="Search questions, topics, or @username..."
+              placeholderTextColor="#94A3B8"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity onPress={() => setSearchQuery('')}>
+                <X size={16} color="#94A3B8" />
               </TouchableOpacity>
-              {RESOURCE_TYPES.map((type) => (
-                <TouchableOpacity
-                  key={type}
-                  style={[styles.filterChip, isSmallScreen && styles.filterChipMobile, selectedType === type && styles.filterChipActive]}
-                  onPress={() => setSelectedType(type)}
-                  testID={`filter-type-${type}`}
-                >
-                  <Text style={[styles.filterChipText, isSmallScreen && styles.filterChipTextMobile, selectedType === type && styles.filterChipTextActive]}>{type}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.filterRow, isSmallScreen && styles.filterRowMobile]}>
-              <TouchableOpacity
-                style={[styles.filterChip, isSmallScreen && styles.filterChipMobile, selectedCategory === 'All' && styles.filterChipActiveSecondary]}
-                onPress={() => setSelectedCategory('All')}
-                testID="filter-category-all"
-              >
-                <Text style={[styles.filterChipTextSecondary, isSmallScreen && styles.filterChipTextSecondaryMobile, selectedCategory === 'All' && styles.filterChipTextActiveSecondary]}>All Categories</Text>
-              </TouchableOpacity>
-              {resourceCategories.map((category) => (
-                <TouchableOpacity
-                  key={category}
-                  style={[styles.filterChip, isSmallScreen && styles.filterChipMobile, selectedCategory === category && styles.filterChipActiveSecondary]}
-                  onPress={() => setSelectedCategory(category as SkillCategory)}
-                  testID={`filter-category-${category}`}
-                >
-                  <Text style={[styles.filterChipTextSecondary, isSmallScreen && styles.filterChipTextSecondaryMobile, selectedCategory === category && styles.filterChipTextActiveSecondary]}>{category}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-
-          <View style={[styles.sectionHeaderRow, isSmallScreen && styles.sectionHeaderRowMobile]}>
-            <Text style={[styles.sectionTitle, isSmallScreen && styles.sectionTitleMobile]}>Community Library</Text>
-            <Text style={[styles.sectionCount, isSmallScreen && styles.sectionCountMobile]}>{filteredResources.length} resources</Text>
-          </View>
-
-          <View style={[
-            styles.resourceList,
-            numResourceColumns > 1 && {
-              flexDirection: 'row',
-              flexWrap: 'wrap',
-              gap: resourceGridGap,
-            }
-          ]}>
-            {filteredResources.map((resource, i) => (
-              <ResourceCardItem
-                key={resource._id || i}
-                resource={resource}
-                isSaved={savedResourceIds.includes(resource._id || "")}
-                difficultyText={difficultyLabel(resource.difficulty)}
-                onOpen={() => handleVisitResource(resource.url, resource.title)}
-                onToggleSave={() => handleToggleSave(resource._id || "")}
-                onEndorse={() => handleEndorse(resource._id || "")}
-                cardWidth={resourceCardWidth}
-                isSmallScreen={isSmallScreen}
-              />
-            ))}
-            {filteredResources.length === 0 && (
-              <View style={[styles.emptyState, isSmallScreen && styles.emptyStateMobile]} testID="resources-empty">
-                <Text style={[styles.emptyTitle, isSmallScreen && styles.emptyTitleMobile]}>Nothing yet</Text>
-                <Text style={[styles.emptySubtitle, isSmallScreen && styles.emptySubtitleMobile]}>Try updating your filters or sharing a resource to kick things off.</Text>
-                <TouchableOpacity style={[styles.emptyButton, isSmallScreen && styles.emptyButtonMobile]} onPress={openComposer} testID="empty-share-resource">
-                  <Plus size={isSmallScreen ? 13 : 16} color="#0F172A" />
-                  <Text style={[styles.emptyButtonText, isSmallScreen && styles.emptyButtonTextMobile]}>Share now</Text>
-                </TouchableOpacity>
-              </View>
             )}
           </View>
+
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {FILTER_TABS.map((tab) => {
+              const active = activeFilter === tab.key;
+              return (
+                <TouchableOpacity
+                  key={tab.key}
+                  style={[s.filterChip, active && s.filterChipActive]}
+                  onPress={() => setActiveFilter(tab.key)}
+                >
+                  <Text style={[s.filterChipText, active && s.filterChipTextActive]}>{tab.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
         </View>
+
+        {/* Feed Posts */}
+        {loading ? (
+          <View style={{ paddingVertical: 48, alignItems: 'center', gap: 10 }}>
+            <ActivityIndicator size="large" color="#4F46E5" />
+            <Text style={{ fontSize: 13.5, color: '#64748B', fontWeight: '600' }}>Loading community posts...</Text>
+          </View>
+        ) : filteredPosts.length === 0 ? (
+          <View style={s.emptyCard}>
+            <MessageSquare size={34} color="#94A3B8" />
+            <Text style={s.emptyTitle}>No posts yet</Text>
+            <Text style={s.emptySub}>
+              Be the first to ask a question or start a discussion!
+            </Text>
+            <TouchableOpacity
+              style={s.emptyBtn}
+              onPress={() => {
+                if (requireLogin('create a post')) setComposerOpen(true);
+              }}
+            >
+              <Text style={s.emptyBtnText}>Create First Post</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          filteredPosts.map((post) => {
+            const postId = String(post._id);
+            const typeMeta = POST_TYPES.find((t) => t.key === post.postType) || POST_TYPES[1];
+            const likesArr: any[] = Array.isArray(post.likes) ? post.likes : [];
+            const isLiked = Boolean(myId && likesArr.some((id) => String(id) === myId));
+            const commentsArr: any[] = Array.isArray(post.comments) ? post.comments : [];
+            const totalDiscussionCount = commentsArr.reduce(
+              (acc, c) => acc + 1 + (Array.isArray(c.replies) ? c.replies.length : 0),
+              0
+            );
+            const isExpanded = Boolean(expandedPosts[postId]);
+            const authorObj = post.authorId || {};
+            const authorIdStr = String(authorObj._id || authorObj.id || post.authorId || '');
+            const isOwnPost = Boolean(myId && authorIdStr === myId);
+
+            return (
+              <View key={postId} style={s.postCard}>
+                {/* Post Header */}
+                <View style={s.postHeader}>
+                  <TouchableOpacity
+                    style={s.authorRow}
+                    onPress={() => openUserProfile(authorObj)}
+                    activeOpacity={0.75}
+                  >
+                    <UserAvatar uri={authorObj.avatarUrl} style={{ width: 42, height: 42, borderRadius: 21 }} />
+                    <View style={{ flex: 1 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                        <Text style={s.authorHandle}>{formatAuthorLabel(authorObj)}</Text>
+                        {authorObj.isVerified && <BadgeCheck size={14} color="#4F46E5" />}
+                      </View>
+                      <Text style={s.postMeta}>
+                        {formatRelativeTime(post.createdAt)} • {post.category || 'General'}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <View style={[s.typeBadge, { backgroundColor: typeMeta.bg }]}>
+                      <Text style={[s.typeBadgeText, { color: typeMeta.color }]}>{typeMeta.label}</Text>
+                    </View>
+                    {isOwnPost && (
+                      <TouchableOpacity onPress={() => handleDeletePost(postId)} style={{ padding: 4 }}>
+                        <Trash2 size={15} color="#94A3B8" />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+
+                {/* Post Content (click to open dedicated Post Details page) */}
+                <TouchableOpacity
+                  onPress={() => router.push(`/community/${postId}` as any)}
+                  activeOpacity={0.85}
+                  style={{ gap: 6 }}
+                >
+                  {!!post.title && <Text style={s.postTitle}>{post.title}</Text>}
+                  <Text style={s.postBody}>{post.body}</Text>
+                </TouchableOpacity>
+
+                {/* Action Bar: Like, Comment, Share */}
+                <View style={s.actionsBar}>
+                  <TouchableOpacity
+                    style={[s.actionBtn, isLiked && s.actionBtnActive]}
+                    onPress={() => handleTogglePostLike(postId)}
+                    activeOpacity={0.75}
+                  >
+                    <Heart
+                      size={16}
+                      color={isLiked ? '#E11D48' : '#64748B'}
+                      fill={isLiked ? '#E11D48' : 'none'}
+                    />
+                    <Text style={[s.actionText, isLiked && { color: '#E11D48', fontWeight: '700' }]}>
+                      {likesArr.length} {likesArr.length === 1 ? 'Like' : 'Likes'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[s.actionBtn, isExpanded && { backgroundColor: '#EEF2FF' }]}
+                    onPress={() =>
+                      setExpandedPosts((prev) => ({ ...prev, [postId]: !prev[postId] }))
+                    }
+                    activeOpacity={0.75}
+                  >
+                    <MessageCircle size={16} color={isExpanded ? '#4F46E5' : '#64748B'} />
+                    <Text style={[s.actionText, isExpanded && { color: '#4F46E5', fontWeight: '700' }]}>
+                      {totalDiscussionCount} {totalDiscussionCount === 1 ? 'Comment' : 'Comments'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={s.actionBtn}
+                    onPress={() => handleSharePost(post)}
+                    activeOpacity={0.75}
+                  >
+                    <Share2 size={16} color="#64748B" />
+                    <Text style={s.actionText}>
+                      Share{post.sharesCount > 0 ? ` (${post.sharesCount})` : ''}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Connected Comments & Nested Replies Section */}
+                {isExpanded && (
+                  <View style={s.commentsSection}>
+                    {/* Add Comment Input */}
+                    <View style={s.commentInputRow}>
+                      <UserAvatar uri={currentUser?.avatarUrl} style={{ width: 30, height: 30, borderRadius: 15 }} />
+                      <TextInput
+                        style={s.commentInput}
+                        placeholder="Write a comment or answer..."
+                        placeholderTextColor="#94A3B8"
+                        value={commentDrafts[postId] || ''}
+                        onChangeText={(t) => setCommentDrafts((prev) => ({ ...prev, [postId]: t }))}
+                        multiline
+                      />
+                      <TouchableOpacity
+                        style={s.sendBtn}
+                        onPress={() => handleAddComment(postId)}
+                        disabled={submittingComment}
+                      >
+                        <Send size={15} color="#FFFFFF" />
+                      </TouchableOpacity>
+                    </View>
+
+                    {commentsArr.length === 0 ? (
+                      <Text style={{ fontSize: 12.5, color: '#94A3B8', textAlign: 'center', paddingVertical: 8 }}>
+                        No comments yet. Start the conversation!
+                      </Text>
+                    ) : (
+                      <View style={{ gap: 12 }}>
+                        {commentsArr.map((comment) => {
+                          const commentId = String(comment._id);
+                          const cAuthor = comment.authorId || {};
+                          const cLikes: any[] = Array.isArray(comment.likes) ? comment.likes : [];
+                          const cLiked = Boolean(myId && cLikes.some((id) => String(id) === myId));
+                          const replies: any[] = Array.isArray(comment.replies) ? comment.replies : [];
+                          const isReplyingHere =
+                            replyingTo?.postId === postId && replyingTo?.commentId === commentId;
+
+                          return (
+                            <View key={commentId} style={s.commentThreadBlock}>
+                              {/* Parent Comment */}
+                              <View style={s.commentCard}>
+                                <TouchableOpacity onPress={() => openUserProfile(cAuthor)} activeOpacity={0.75}>
+                                  <UserAvatar uri={cAuthor.avatarUrl} style={{ width: 32, height: 32, borderRadius: 16 }} />
+                                </TouchableOpacity>
+                                <View style={{ flex: 1, gap: 4 }}>
+                                  <View style={s.commentBubble}>
+                                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                                      <TouchableOpacity
+                                        style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                                        onPress={() => openUserProfile(cAuthor)}
+                                      >
+                                        <Text style={s.commentAuthor}>{formatAuthorLabel(cAuthor)}</Text>
+                                        {cAuthor.isVerified && <BadgeCheck size={12} color="#4F46E5" />}
+                                      </TouchableOpacity>
+                                      <Text style={s.commentTime}>{formatRelativeTime(comment.createdAt)}</Text>
+                                    </View>
+                                    <Text style={s.commentBody}>{comment.body}</Text>
+                                  </View>
+
+                                  {/* Comment Actions: Like + Reply */}
+                                  <View style={s.commentActions}>
+                                    <TouchableOpacity
+                                      style={s.miniActionBtn}
+                                      onPress={() => handleToggleCommentLike(postId, commentId)}
+                                    >
+                                      <Heart
+                                        size={13}
+                                        color={cLiked ? '#E11D48' : '#64748B'}
+                                        fill={cLiked ? '#E11D48' : 'none'}
+                                      />
+                                      <Text style={[s.miniActionText, cLiked && { color: '#E11D48', fontWeight: '700' }]}>
+                                        {cLikes.length > 0 ? `${cLikes.length} Like${cLikes.length === 1 ? '' : 's'}` : 'Like'}
+                                      </Text>
+                                    </TouchableOpacity>
+
+                                    <TouchableOpacity
+                                      style={s.miniActionBtn}
+                                      onPress={() => {
+                                        if (!requireLogin('reply')) return;
+                                        setReplyingTo(isReplyingHere ? null : { postId, commentId });
+                                        setReplyDraft('');
+                                      }}
+                                    >
+                                      <CornerDownRight size={13} color="#4F46E5" />
+                                      <Text style={[s.miniActionText, { color: '#4F46E5', fontWeight: '600' }]}>Reply</Text>
+                                    </TouchableOpacity>
+                                  </View>
+
+                                  {/* Inline Reply Input */}
+                                  {isReplyingHere && (
+                                    <View style={s.replyInputRow}>
+                                      <TextInput
+                                        style={s.replyInput}
+                                        placeholder={`Reply to ${formatUsername(cAuthor, allUsers)}...`}
+                                        placeholderTextColor="#94A3B8"
+                                        value={replyDraft}
+                                        onChangeText={setReplyDraft}
+                                        autoFocus
+                                      />
+                                      <TouchableOpacity
+                                        style={s.sendBtnSmall}
+                                        onPress={() => handleAddReply(postId, commentId)}
+                                        disabled={submittingComment}
+                                      >
+                                        <Send size={13} color="#FFFFFF" />
+                                      </TouchableOpacity>
+                                    </View>
+                                  )}
+                                </View>
+                              </View>
+
+                              {/* Connected Nested Replies Thread */}
+                              {replies.length > 0 && (
+                                <View style={s.repliesThread}>
+                                  {replies.map((reply) => {
+                                    const replyId = String(reply._id);
+                                    const rAuthor = reply.authorId || {};
+                                    const rLikes: any[] = Array.isArray(reply.likes) ? reply.likes : [];
+                                    const rLiked = Boolean(myId && rLikes.some((id) => String(id) === myId));
+
+                                    return (
+                                      <View key={replyId} style={s.replyItem}>
+                                        <TouchableOpacity onPress={() => openUserProfile(rAuthor)} activeOpacity={0.75}>
+                                          <UserAvatar uri={rAuthor.avatarUrl} style={{ width: 26, height: 26, borderRadius: 13 }} />
+                                        </TouchableOpacity>
+                                        <View style={{ flex: 1, gap: 3 }}>
+                                          <View style={s.replyBubble}>
+                                            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                                              <TouchableOpacity
+                                                style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                                                onPress={() => openUserProfile(rAuthor)}
+                                              >
+                                                <Text style={s.replyAuthor}>{formatAuthorLabel(rAuthor)}</Text>
+                                                {rAuthor.isVerified && <BadgeCheck size={11} color="#4F46E5" />}
+                                              </TouchableOpacity>
+                                              <Text style={s.commentTime}>{formatRelativeTime(reply.createdAt)}</Text>
+                                            </View>
+                                            <Text style={s.replyBody}>{reply.body}</Text>
+                                          </View>
+                                          <View style={s.commentActions}>
+                                            <TouchableOpacity
+                                              style={s.miniActionBtn}
+                                              onPress={() => handleToggleReplyLike(postId, commentId, replyId)}
+                                            >
+                                              <Heart
+                                                size={12}
+                                                color={rLiked ? '#E11D48' : '#64748B'}
+                                                fill={rLiked ? '#E11D48' : 'none'}
+                                              />
+                                              <Text style={[s.miniActionText, rLiked && { color: '#E11D48', fontWeight: '700' }]}>
+                                                {rLikes.length > 0 ? `${rLikes.length} Like${rLikes.length === 1 ? '' : 's'}` : 'Like'}
+                                              </Text>
+                                            </TouchableOpacity>
+                                          </View>
+                                        </View>
+                                      </View>
+                                    );
+                                  })}
+                                </View>
+                              )}
+                            </View>
+                          );
+                        })}
+                      </View>
+                    )}
+                  </View>
+                )}
+              </View>
+            );
+          })
+        )}
       </ScrollView>
 
-      {isComposerOpen && (
-        <Animated.View style={[styles.composerOverlay, { opacity: composerOpacity }]} testID="resource-composer-overlay">
-          <Pressable style={StyleSheet.absoluteFill} onPress={closeComposer} />
-          <Animated.View style={[styles.composerCard, { transform: [{ translateY: composerTranslate }] }]}>
-            <View style={styles.composerHeader}>
-              <View style={styles.composerTitleWrap}>
-                <Plus size={18} color={Colors.light.primary} />
-                <Text style={styles.composerTitle}>Share a resource</Text>
-              </View>
-              <TouchableOpacity onPress={closeComposer} testID="close-resource-composer">
-                <Text style={styles.closeText}>Close</Text>
+      {/* Create Post / Question Modal */}
+      <Modal visible={composerOpen} transparent animationType="fade">
+        <View style={s.modalBackdrop}>
+          <View style={s.modalCard}>
+            <View style={s.modalHeader}>
+              <Text style={s.modalTitle}>Create Community Post</Text>
+              <TouchableOpacity onPress={() => setComposerOpen(false)} style={{ padding: 4 }}>
+                <X size={20} color="#64748B" />
               </TouchableOpacity>
             </View>
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.composerContent}>
-              <View style={styles.fieldBlock}>
-                <Text style={styles.fieldLabel}>Title</Text>
-                <TextInput
-                  value={composerDraft.title}
-                  onChangeText={(value) => updateComposerField('title', value)}
-                  style={styles.input}
-                  placeholder="Give it a standout name"
-                  placeholderTextColor="rgba(15,23,42,0.35)"
-                  testID="composer-title"
-                />
-              </View>
-              <View style={styles.fieldBlock}>
-                <Text style={styles.fieldLabel}>Description</Text>
-                <TextInput
-                  value={composerDraft.description}
-                  onChangeText={(value) => updateComposerField('description', value)}
-                  style={[styles.input, styles.inputMultiline]}
-                  placeholder="Summarize why this resource is worth sharing"
-                  placeholderTextColor="rgba(15,23,42,0.35)"
-                  multiline
-                  numberOfLines={4}
-                  textAlignVertical="top"
-                  testID="composer-description"
-                />
-              </View>
-              <View style={styles.fieldRow}>
-                <View style={styles.halfField}>
-                  <Text style={styles.fieldLabel}>URL</Text>
-                  <TextInput
-                    value={composerDraft.url}
-                    onChangeText={(value) => updateComposerField('url', value)}
-                    style={styles.input}
-                    placeholder="https://"
-                    placeholderTextColor="rgba(15,23,42,0.35)"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType={Platform.OS === 'web' ? 'default' : 'url'}
-                    testID="composer-url"
-                  />
-                </View>
-                <View style={styles.halfField}>
-                  <Text style={styles.fieldLabel}>Cover image</Text>
-                  <TextInput
-                    value={composerDraft.coverImageUrl}
-                    onChangeText={(value) => updateComposerField('coverImageUrl', value)}
-                    style={styles.input}
-                    placeholder="Image URL"
-                    placeholderTextColor="rgba(15,23,42,0.35)"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    testID="composer-cover"
-                  />
-                </View>
-              </View>
-              <View style={styles.fieldBlock}>
-                <Text style={styles.fieldLabel}>Resource type</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-                  {RESOURCE_TYPES.map((type) => (
-                    <TouchableOpacity
-                      key={`composer-type-${type}`}
-                      style={[styles.filterChip, composerDraft.type === type && styles.filterChipActive]}
-                      onPress={() => updateComposerField('type', type)}
-                      testID={`composer-type-${type}`}
-                    >
-                      <Text style={[styles.filterChipText, composerDraft.type === type && styles.filterChipTextActive]}>{type}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              </View>
-              <View style={styles.fieldBlock}>
-                <Text style={styles.fieldLabel}>Difficulty</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-                  {DIFFICULTY_OPTIONS.map((option) => (
-                    <TouchableOpacity
-                      key={`composer-difficulty-${option}`}
-                      style={[styles.filterChip, composerDraft.difficulty === option && styles.filterChipActiveSecondary]}
-                      onPress={() => updateComposerField('difficulty', option)}
-                      testID={`composer-difficulty-${option}`}
-                    >
-                      <Text style={[styles.filterChipTextSecondary, composerDraft.difficulty === option && styles.filterChipTextActiveSecondary]}>{option}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              </View>
-              <View style={styles.fieldBlock}>
-                <Text style={styles.fieldLabel}>Categories</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-                  {resourceCategories.map((category, i) => {
-                    const isSelected = composerDraft.categories.includes(category as SkillCategory);
-                    return (
-                      <TouchableOpacity
-                        key={`composer-category-${i}`}
-                        style={[styles.filterChip, isSelected && styles.filterChipActiveSecondary]}
-                        onPress={() => toggleComposerCategory(category as SkillCategory)}
-                        testID={`composer-category-${category}`}
-                      >
-                        <Text style={[styles.filterChipTextSecondary, isSelected && styles.filterChipTextActiveSecondary]}>{category}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-              <View style={styles.fieldRow}>
-                <View style={styles.halfField}>
-                  <Text style={styles.fieldLabel}>Duration (minutes)</Text>
-                  <TextInput
-                    value={composerDraft.durationMinutes ? String(composerDraft.durationMinutes) : ''}
-                    onChangeText={(value) => updateComposerField('durationMinutes', value ? Number(value) : undefined)}
-                    style={styles.input}
-                    placeholder="Optional"
-                    placeholderTextColor="rgba(15,23,42,0.35)"
-                    keyboardType="number-pad"
-                    testID="composer-duration"
-                  />
-                </View>
-                <View style={styles.halfField}>
-                  <Text style={styles.fieldLabel}>Format badge</Text>
-                  <TextInput
-                    value={composerDraft.formatBadge ?? ''}
-                    onChangeText={(value) => updateComposerField('formatBadge', value.length === 0 ? undefined : value)}
-                    style={styles.input}
-                    placeholder="Optional label"
-                    placeholderTextColor="rgba(15,23,42,0.35)"
-                    testID="composer-format"
-                  />
-                </View>
-              </View>
-              <View style={styles.fieldBlock}>
-                <Text style={styles.fieldLabel}>Tags</Text>
-                <View style={styles.tagInputRow}>
-                  <TextInput
-                    placeholder="Add a tag and press space"
-                    placeholderTextColor="rgba(15,23,42,0.35)"
-                    style={[styles.input, styles.tagInput]}
-                    value={composerTagInput}
-                    onChangeText={handleTagInputChange}
-                    onSubmitEditing={handleTagInputSubmit}
-                    blurOnSubmit={false}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    testID="composer-tag-input"
-                  />
-                </View>
-                <View style={styles.selectedTagsRow}>
-                  {composerDraft.tags.map((tag, i) => (
-                    <TouchableOpacity key={`composer-tag-${i}`} style={styles.selectedTag} onPress={() => removeComposerTag(tag)} testID={`composer-tag-${tag}`}>
-                      <Text style={styles.selectedTagText}>#{tag}</Text>
-                      <Check size={14} color="#0F172A" />
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-              {composerError ? (
-                <Text style={styles.errorText} testID="composer-error">{composerError}</Text>
-              ) : null}
-              <TouchableOpacity style={styles.submitButton} onPress={handleSubmitComposer} activeOpacity={0.9} testID="composer-submit">
-                <UploadCloud size={18} color="#0F172A" />
-                <Text style={styles.submitButtonText}>Publish to library</Text>
-              </TouchableOpacity>
+
+            <Text style={s.fieldLabel}>Post Type</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {POST_TYPES.map((t) => {
+                const selected = newPostType === t.key;
+                return (
+                  <TouchableOpacity
+                    key={t.key}
+                    style={[
+                      s.typeSelectChip,
+                      selected && { backgroundColor: t.color, borderColor: t.color },
+                    ]}
+                    onPress={() => setNewPostType(t.key)}
+                  >
+                    <Text style={[s.typeSelectText, selected && { color: '#FFFFFF' }]}>{t.label}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <Text style={s.fieldLabel}>Category</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+              {['General', ...MAIN_CATEGORIES].map((cat) => {
+                const selected = newCategory === cat;
+                return (
+                  <TouchableOpacity
+                    key={cat}
+                    style={[s.catChip, selected && s.catChipActive]}
+                    onPress={() => setNewCategory(cat)}
+                  >
+                    <Text style={[s.catChipText, selected && s.catChipTextActive]}>{cat}</Text>
+                  </TouchableOpacity>
+                );
+              })}
             </ScrollView>
-          </Animated.View>
-        </Animated.View>
-      )}
+
+            <Text style={s.fieldLabel}>Title / Question Headline (Optional)</Text>
+            <TextInput
+              style={s.modalInput}
+              placeholder="e.g. How do I structure a beginner React class?"
+              placeholderTextColor="#94A3B8"
+              value={newTitle}
+              onChangeText={setNewTitle}
+              maxLength={120}
+            />
+
+            <Text style={s.fieldLabel}>Details *</Text>
+            <TextInput
+              style={[s.modalInput, { minHeight: 110, textAlignVertical: 'top' }]}
+              placeholder="Write your question, insight, or discussion..."
+              placeholderTextColor="#94A3B8"
+              value={newBody}
+              onChangeText={setNewBody}
+              multiline
+            />
+
+            <TouchableOpacity
+              style={[s.publishBtn, posting && { opacity: 0.7 }]}
+              onPress={handleCreatePost}
+              disabled={posting}
+            >
+              {posting ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Text style={s.publishBtnText}>Publish to Community</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: Colors.light.backgroundSecondary,
-  },
-  hero: {
-    paddingHorizontal: 20,
-    paddingBottom: 36,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
-    overflow: 'hidden',
-  },
-  heroMobile: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
-  },
-  heroHeaderMobile: {
-    gap: 12,
+const s = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  header: { paddingHorizontal: 18, paddingBottom: 14 },
+  headerInner: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  headerTitle: { fontSize: 24, fontWeight: '800', color: '#FFFFFF' },
+  headerSub: { fontSize: 13, color: 'rgba(255,255,255,0.88)', marginTop: 2 },
+  newPostBtn: {
+    flexDirection: 'row',
     alignItems: 'center',
-  },
-  heroTextBlockMobile: {
-    gap: 3,
-  },
-  heroEyebrowMobile: {
-    fontSize: 10.5,
-    letterSpacing: 0.8,
-  },
-  heroTitleMobile: {
-    fontSize: 18,
-    lineHeight: 23,
-  },
-  heroSubtitleMobile: {
-    fontSize: 11.5,
-    lineHeight: 16,
-  },
-  heroButtonMobile: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
     gap: 5,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 999,
   },
-  heroButtonTextMobile: {
-    fontSize: 12.5,
+  newPostBtnText: { fontSize: 13, fontWeight: '700', color: '#4F46E5' },
+  feedContent: { padding: 14, gap: 14, paddingBottom: 48 },
+  quickComposer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
-  heroMetricsMobile: {
-    marginTop: 14,
+  quickComposerInput: {
+    flex: 1,
+    backgroundColor: '#F1F5F9',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  quickComposerPlaceholder: { fontSize: 13, color: '#64748B' },
+  quickComposerBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#EEF2FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
-  },
-  metricCardMobile: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingHorizontal: 12,
     paddingVertical: 9,
-    paddingHorizontal: 6,
-    borderRadius: 12,
-    gap: 3,
-  },
-  metricValueMobile: {
-    fontSize: 16,
-  },
-  metricLabelMobile: {
-    fontSize: 10,
-  },
-  contentMobile: {
-    paddingTop: 16,
-    gap: 20,
-  },
-  heroHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 16,
-  },
-  heroTextBlock: {
-    flex: 1,
-    gap: 10,
-  },
-  heroEyebrow: {
-    fontSize: 13,
-    fontWeight: '700' as const,
-    letterSpacing: 1,
-    textTransform: 'uppercase' as const,
-    color: 'rgba(199, 210, 254, 0.9)',
-  },
-  heroTitle: {
-    fontSize: 30,
-    fontWeight: '800' as const,
-    color: '#F8FAFC',
-    lineHeight: 36,
-  },
-  heroSubtitle: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: 'rgba(226, 232, 240, 0.8)',
-  },
-  heroButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: '#C7D2FE',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 16,
-    shadowColor: '#312E81',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  heroButtonText: {
-    fontSize: 15,
-    fontWeight: '700' as const,
-    color: '#0F172A',
-  },
-  heroMetrics: {
-    marginTop: 28,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  metricCard: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
-    paddingVertical: 16,
-    borderRadius: 18,
-    alignItems: 'center',
-    gap: 8,
     borderWidth: 1,
-    borderColor: 'rgba(129, 140, 248, 0.35)',
+    borderColor: '#E2E8F0',
   },
-  metricValue: {
-    fontSize: 20,
-    fontWeight: '800' as const,
-    color: '#E0E7FF',
-  },
-  metricLabel: {
-    fontSize: 12,
-    color: 'rgba(226, 232, 240, 0.7)',
-  },
-  heroInner: {
-    maxWidth: 1280,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingTop: 28,
-    gap: 32,
-    maxWidth: 1280,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  section: {
-    gap: 16,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  sectionTitle: {
-    fontSize: 22,
-    fontWeight: '700' as const,
-    color: Colors.light.text,
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 12,
-  },
-  sectionCount: {
-    fontSize: 14,
-    fontWeight: '600' as const,
-    color: Colors.light.textSecondary,
-  },
-  featuredScroll: {
-    gap: 16,
-    paddingRight: 4,
-  },
-  featuredCard: {
-    width: 260,
-    height: 320,
-    borderRadius: 24,
-    overflow: 'hidden',
-    backgroundColor: Colors.light.card,
-    marginRight: 16,
-  },
-  featuredImage: {
-    flex: 1,
-  },
-  featuredImageRadius: {
-    borderRadius: 24,
-  },
-  featuredOverlay: {
-    flex: 1,
-    padding: 20,
-    justifyContent: 'space-between',
-  },
-  featuredBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  featuredTitle: {
-    fontSize: 24,
-    fontWeight: '800' as const,
-    color: '#F8FAFC',
-    lineHeight: 30,
-  },
-  featuredCaption: {
-    fontSize: 14,
-    color: 'rgba(226, 232, 240, 0.75)',
-    lineHeight: 20,
-  },
-  trendingRow: {
-    gap: 12,
-    paddingRight: 4,
-  },
-  trendingPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: Colors.light.card,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: Colors.light.borderLight,
-  },
-  trendingText: {
-    fontSize: 14,
-    fontWeight: '600' as const,
-    color: Colors.light.primary,
-  },
-  emptyTrending: {
-    fontSize: 14,
-    color: Colors.light.textSecondary,
-  },
-  filtersCard: {
-    backgroundColor: Colors.light.card,
-    borderRadius: 20,
-    padding: 16,
-    gap: 16,
-    borderWidth: 1,
-    borderColor: Colors.light.borderLight,
-    shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.05,
-    shadowRadius: 16,
-    elevation: 3,
-  },
-  searchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  searchInput: {
-    flex: 1,
-    backgroundColor: Colors.light.backgroundTertiary,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: Colors.light.text,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-  },
-  clearButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 12,
-    backgroundColor: Colors.light.backgroundTertiary,
-  },
-  clearButtonText: {
-    fontSize: 13,
-    fontWeight: '700' as const,
-    color: Colors.light.primary,
-  },
-  filterRow: {
-    flexDirection: 'row',
-    gap: 10,
-    paddingRight: 4,
-  },
+  searchInput: { flex: 1, fontSize: 13.5, color: '#0F172A' },
   filterChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 14,
-    backgroundColor: Colors.light.backgroundTertiary,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-  },
-  filterChipActive: {
-    backgroundColor: Colors.light.primary,
-    borderColor: Colors.light.primary,
-  },
-  filterChipActiveSecondary: {
-    backgroundColor: '#C7F7E2',
-    borderColor: Colors.light.secondary,
-  },
-  filterChipText: {
-    fontSize: 14,
-    fontWeight: '600' as const,
-    color: Colors.light.text,
-  },
-  filterChipTextSecondary: {
-    fontSize: 14,
-    fontWeight: '600' as const,
-    color: Colors.light.textSecondary,
-  },
-  filterChipTextActive: {
-    color: '#FFFFFF',
-  },
-  filterChipTextActiveSecondary: {
-    color: Colors.light.secondary,
-  },
-  resourceList: {
-    gap: 20,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  resourceCard: {
-    borderRadius: 24,
-    backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.borderLight,
-    shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.07,
-    shadowRadius: 18,
-    elevation: 4,
-  },
-  cardImage: {
-    height: 220,
-  },
-  cardImageRadius: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-  },
-  cardOverlay: {
-    flex: 1,
-    padding: 20,
-    justifyContent: 'space-between',
-  },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  badgePill: {
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'center',
-    backgroundColor: 'rgba(30, 64, 175, 0.55)',
     paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 16,
-  },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: '600' as const,
-    color: '#E0E7FF',
-  },
-  badgeAccent: {
-    backgroundColor: 'rgba(236, 72, 153, 0.9)',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 16,
-  },
-  badgeAccentText: {
-    fontSize: 12,
-    fontWeight: '700' as const,
-    color: '#FFF7ED',
-  },
-  cardContent: {
-    gap: 12,
-  },
-  cardTitle: {
-    fontSize: 20,
-    fontWeight: '800' as const,
-    color: '#F8FAFC',
-    lineHeight: 26,
-  },
-  cardSubtitle: {
-    fontSize: 14,
-    color: 'rgba(226, 232, 240, 0.9)',
-    lineHeight: 20,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  metaLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    flex: 1,
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    overflow: 'hidden',
-  },
-  avatarImage: {
-    borderRadius: 22,
-  },
-  metaTextBlock: {
-    flex: 1,
-    gap: 4,
-  },
-  contributorName: {
-    fontSize: 15,
-    fontWeight: '700' as const,
-    color: '#F8FAFC',
-  },
-  contributorSubtitle: {
-    fontSize: 12,
-    color: 'rgba(226, 232, 240, 0.75)',
-  },
-  openButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: 'rgba(30, 64, 175, 0.6)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardFooter: {
-    paddingHorizontal: 18,
-    paddingVertical: 16,
-    gap: 12,
-  },
-  tagRow: {
-    flexDirection: 'row',
-    gap: 10,
-    paddingRight: 4,
-  },
-  tagPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 14,
-    backgroundColor: Colors.light.backgroundTertiary,
-  },
-  tagText: {
-    fontSize: 13,
-    fontWeight: '600' as const,
-    color: Colors.light.primary,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  saveButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: Colors.light.primary,
-    backgroundColor: Colors.light.background,
-  },
-  saveButtonActive: {
-    backgroundColor: '#C7D2FE',
-    borderColor: '#A5B4FC',
-  },
-  saveButtonText: {
-    fontSize: 14,
-    fontWeight: '700' as const,
-    color: Colors.light.primary,
-  },
-  saveButtonTextActive: {
-    color: '#312E81',
-  },
-  endorseButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 14,
-    backgroundColor: '#F97316',
-  },
-  endorseText: {
-    fontSize: 14,
-    fontWeight: '700' as const,
-    color: '#FFFFFF',
-  },
-  emptyState: {
-    alignItems: 'center',
-    gap: 12,
-    padding: 24,
-    borderRadius: 20,
-    backgroundColor: Colors.light.card,
-    borderWidth: 1,
-    borderColor: Colors.light.borderLight,
-    width: '100%',
-  },
-  resourceCardMobile: {
-    borderRadius: 16,
-  },
-  cardImageMobile: {
-    height: 185,
-  },
-  cardImageRadiusMobile: {
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-  },
-  cardOverlayMobile: {
-    padding: 10,
-  },
-  badgePillMobile: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 10,
-    gap: 4,
-  },
-  badgeTextMobile: {
-    fontSize: 10,
-  },
-  badgeAccentMobile: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 10,
-  },
-  badgeAccentTextMobile: {
-    fontSize: 10,
-  },
-  cardContentMobile: {
-    gap: 6,
-  },
-  cardHeaderRowMobile: {
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: 4,
-  },
-  cardTitleMobile: {
-    fontSize: 13,
-    lineHeight: 17,
-    flexWrap: 'wrap',
-  },
-  cardSubtitleMobile: {
-    fontSize: 11,
-    lineHeight: 15,
-    flexWrap: 'wrap',
-  },
-  metaLeftMobile: {
-    gap: 6,
-    flex: 1,
-  },
-  metaTextBlockMobile: {
-    flex: 1,
-    minWidth: 0,
-  },
-  avatarMobile: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-  },
-  avatarImageMobile: {
-    borderRadius: 12,
-  },
-  contributorNameMobile: {
-    fontSize: 11,
-    flexWrap: 'wrap',
-  },
-  contributorSubtitleMobile: {
-    fontSize: 9.5,
-    flexWrap: 'wrap',
-  },
-  cardFooterMobile: {
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    gap: 8,
-  },
-  tagRowMobile: {
-    gap: 6,
-  },
-  tagPillMobile: {
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 8,
-    gap: 4,
-  },
-  tagTextMobile: {
-    fontSize: 9.5,
-  },
-  actionsRowMobile: {
-    gap: 6,
-  },
-  saveButtonMobile: {
     paddingVertical: 7,
-    borderRadius: 10,
-    gap: 4,
-  },
-  saveButtonTextMobile: {
-    fontSize: 11,
-  },
-  endorseButtonMobile: {
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 10,
-    gap: 4,
-  },
-  endorseTextMobile: {
-    fontSize: 11,
-  },
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: '700' as const,
-    color: Colors.light.text,
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    color: Colors.light.textSecondary,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  emptyButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: Colors.light.primary,
-    borderRadius: 14,
-  },
-  emptyButtonText: {
-    fontSize: 14,
-    fontWeight: '700' as const,
-    color: '#FFFFFF',
-  },
-  composerOverlay: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
-  composerCard: {
-    backgroundColor: Colors.light.card,
-    borderRadius: 24,
-    padding: 20,
-    maxHeight: '85%',
-    shadowColor: Colors.light.shadow,
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.25,
-    shadowRadius: 28,
-    elevation: 12,
-  },
-  composerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  composerTitleWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  composerTitle: {
-    fontSize: 18,
-    fontWeight: '700' as const,
-    color: Colors.light.text,
-  },
-  closeText: {
-    fontSize: 14,
-    fontWeight: '600' as const,
-    color: Colors.light.primary,
-  },
-  composerContent: {
-    gap: 16,
-    paddingBottom: 12,
-  },
-  fieldBlock: {
-    gap: 8,
-  },
-  fieldRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  halfField: {
-    flex: 1,
-    gap: 8,
-  },
-  fieldLabel: {
-    fontSize: 14,
-    fontWeight: '600' as const,
-    color: Colors.light.textSecondary,
-  },
-  input: {
-    backgroundColor: Colors.light.backgroundSecondary,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: Colors.light.text,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: Colors.light.border,
+    borderColor: '#E2E8F0',
   },
-  inputMultiline: {
-    height: 120,
-  },
-  tagInputRow: {
-    flexDirection: 'row',
-  },
-  tagInput: {
-    flex: 1,
-  },
-  selectedTagsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap' as const,
-    gap: 10,
-  },
-  selectedTag: {
-    flexDirection: 'row',
+  filterChipActive: { backgroundColor: '#4F46E5', borderColor: '#4F46E5' },
+  filterChipText: { fontSize: 12.5, fontWeight: '600', color: '#475569' },
+  filterChipTextActive: { color: '#FFFFFF' },
+  emptyCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 32,
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 16,
-    backgroundColor: '#C7D2FE',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
-  selectedTagText: {
-    fontSize: 13,
-    fontWeight: '600' as const,
-    color: '#0F172A',
-  },
-  errorText: {
-    fontSize: 13,
-    color: Colors.light.error,
-    fontWeight: '600' as const,
-  },
-  submitButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    paddingVertical: 14,
-    borderRadius: 16,
-    backgroundColor: Colors.light.primary,
+  emptyTitle: { fontSize: 17, fontWeight: '700', color: '#0F172A' },
+  emptySub: { fontSize: 13, color: '#64748B', textAlign: 'center' },
+  emptyBtn: {
     marginTop: 8,
+    backgroundColor: '#4F46E5',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 999,
   },
-  submitButtonText: {
-    fontSize: 16,
-    fontWeight: '700' as const,
-    color: '#0F172A',
+  emptyBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13.5 },
+  postCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
+  postHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
+  authorRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
+  authorHandle: { fontSize: 14.5, fontWeight: '700', color: '#0F172A' },
+  postMeta: { fontSize: 12, color: '#64748B' },
+  typeBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  typeBadgeText: { fontSize: 11, fontWeight: '700' },
+  postTitle: { fontSize: 16.5, fontWeight: '800', color: '#0F172A', lineHeight: 22 },
+  postBody: { fontSize: 14, color: '#334155', lineHeight: 21 },
+  actionsBar: {
+    flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.light.background,
+    gap: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+    paddingTop: 10,
+    marginTop: 2,
   },
-  featuredCardSmall: {
-    height: 250,
-    borderRadius: 16,
+  actionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: '#F8FAFC',
   },
-  featuredImageRadiusSmall: {
-    borderRadius: 16,
+  actionBtnActive: { backgroundColor: '#FFF1F2' },
+  actionText: { fontSize: 12.5, fontWeight: '600', color: '#475569' },
+  commentsSection: {
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+    paddingTop: 12,
+    gap: 12,
   },
-  featuredOverlaySmall: {
+  commentInputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  commentInput: {
+    flex: 1,
+    backgroundColor: '#F1F5F9',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 13,
+    color: '#0F172A',
+    maxHeight: 80,
+  },
+  sendBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#4F46E5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  commentThreadBlock: { gap: 8 },
+  commentCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  commentBubble: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
     padding: 10,
-    justifyContent: 'space-between',
-  },
-  badgePillSmall: {
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     gap: 3,
   },
-  badgeTextSmall: {
-    fontSize: 8.5,
+  commentAuthor: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
+  commentTime: { fontSize: 11, color: '#94A3B8' },
+  commentBody: { fontSize: 13.5, color: '#334155', lineHeight: 19 },
+  commentActions: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 4 },
+  miniActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 2 },
+  miniActionText: { fontSize: 12, color: '#64748B', fontWeight: '500' },
+  replyInputRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  replyInput: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    fontSize: 12.5,
+    color: '#0F172A',
   },
-  badgeAccentSmall: {
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: 6,
+  sendBtnSmall: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#4F46E5',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  badgeAccentTextSmall: {
-    fontSize: 8.5,
+  repliesThread: {
+    marginLeft: 16,
+    paddingLeft: 12,
+    borderLeftWidth: 2,
+    borderLeftColor: '#CBD5E1',
+    gap: 8,
   },
-  featuredTitleSmall: {
-    fontSize: 13,
-    lineHeight: 17,
-    flexWrap: 'wrap',
+  replyItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  replyBubble: {
+    backgroundColor: '#F1F5F9',
+    borderRadius: 10,
+    padding: 9,
+    gap: 2,
   },
-  featuredCaptionSmall: {
-    fontSize: 10,
-    lineHeight: 14,
-    flexWrap: 'wrap',
+  replyAuthor: { fontSize: 12.5, fontWeight: '700', color: '#0F172A' },
+  replyBody: { fontSize: 13, color: '#334155', lineHeight: 18 },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15,23,42,0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
   },
-  sectionMobile: {
+  modalCard: {
+    width: '100%',
+    maxWidth: 520,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 20,
     gap: 10,
   },
-  sectionTitleMobile: {
-    fontSize: 15,
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  fieldLabel: { fontSize: 12.5, fontWeight: '700', color: '#475569', marginTop: 4 },
+  typeSelectChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
   },
-  sectionHeaderRowMobile: {
+  typeSelectText: { fontSize: 12.5, fontWeight: '700', color: '#334155' },
+  catChip: {
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: '#F1F5F9',
+  },
+  catChipActive: { backgroundColor: '#EEF2FF', borderWidth: 1, borderColor: '#4F46E5' },
+  catChipText: { fontSize: 12, fontWeight: '600', color: '#475569' },
+  catChipTextActive: { color: '#4F46E5' },
+  modalInput: {
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: '#0F172A',
+    backgroundColor: '#F8FAFC',
+  },
+  publishBtn: {
     marginTop: 6,
+    backgroundColor: '#4F46E5',
+    paddingVertical: 13,
+    borderRadius: 12,
+    alignItems: 'center',
   },
-  sectionCountMobile: {
-    fontSize: 11.5,
-  },
-  trendingRowMobile: {
-    gap: 8,
-  },
-  trendingPillMobile: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-    gap: 4,
-  },
-  trendingTextMobile: {
-    fontSize: 11,
-  },
-  emptyTrendingMobile: {
-    fontSize: 11,
-  },
-  filtersCardMobile: {
-    padding: 10,
-    gap: 8,
-    borderRadius: 14,
-  },
-  searchRowMobile: {
-    gap: 6,
-  },
-  searchInputMobile: {
-    fontSize: 12.5,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
-  },
-  clearButtonMobile: {
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 10,
-  },
-  clearButtonTextMobile: {
-    fontSize: 11,
-  },
-  filterRowMobile: {
-    gap: 6,
-  },
-  filterChipMobile: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-  },
-  filterChipTextMobile: {
-    fontSize: 11,
-  },
-  filterChipTextSecondaryMobile: {
-    fontSize: 11,
-  },
-  emptyStateMobile: {
-    padding: 20,
-  },
-  emptyTitleMobile: {
-    fontSize: 15,
-  },
-  emptySubtitleMobile: {
-    fontSize: 11.5,
-  },
-  emptyButtonMobile: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
-  },
-  emptyButtonTextMobile: {
-    fontSize: 12,
-  },
+  publishBtnText: { color: '#FFFFFF', fontSize: 14.5, fontWeight: '700' },
 });

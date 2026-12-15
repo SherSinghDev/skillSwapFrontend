@@ -101,6 +101,8 @@ function RootLayoutNav() {
       'help',
       'blogs',
       'blog',
+      'community',
+      'resources',
       'reset-password',
     ];
 
@@ -108,7 +110,9 @@ function RootLayoutNav() {
       isRootWeb ||
       publicRouteNames.includes(segment0) ||
       pathClean.startsWith('blogs/') ||
-      pathClean.startsWith('blog/');
+      pathClean.startsWith('blog/') ||
+      pathClean.startsWith('community/') ||
+      pathClean === 'resources';
 
     const isLogin = segment0 === 'login' || pathClean === 'login';
     const isOnboarding = segment0 === 'onboarding' || pathClean === 'onboarding';
@@ -188,8 +192,8 @@ function RootLayoutNav() {
       const pathClean = rawPath.startsWith('/') ? rawPath.slice(1) : rawPath;
       const segment0 = (segments[0] || pathClean.split('/')[0] || '').toLowerCase();
       const isRootWeb = segment0 === '' || segment0 === 'index' || rawPath === '' || rawPath === '/';
-      const publicRoutes = ['teach', 'learn', 'swap', 'login', 'terms', 'privacy', 'about', 'contact', 'help', 'admin', 'banned', 'reset-password', 'blogs', 'blog'];
-      const isPublic = isRootWeb || publicRoutes.includes(segment0) || pathClean.startsWith('blogs/') || pathClean.startsWith('blog/');
+      const publicRoutes = ['teach', 'learn', 'swap', 'login', 'terms', 'privacy', 'about', 'contact', 'help', 'admin', 'banned', 'reset-password', 'blogs', 'blog', 'community', 'resources'];
+      const isPublic = isRootWeb || publicRoutes.includes(segment0) || pathClean.startsWith('blogs/') || pathClean.startsWith('blog/') || pathClean.startsWith('community/') || pathClean === 'resources';
       if (!isPublic) {
         return (
           <View style={styles.loadingContainer}>

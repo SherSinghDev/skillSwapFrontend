@@ -20,6 +20,7 @@ const classRoutes = require('./controllers/classes');
 const reportsRoutes = require('./controllers/reports');
 const aiRoutes = require('./controllers/ai');
 const blogRoutes = require('./controllers/blogs');
+const communityRoutes = require('./controllers/community');
 const { s3UploadServeMiddleware } = require('./utils/s3Storage');
 const Review = require('./models/Review');
 // let Users = require('./models/User')
@@ -93,6 +94,8 @@ app.use('/reports', reportsRoutes);
 app.use('/ai', aiRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/blogs', blogRoutes);
+app.use('/community', communityRoutes);
+app.use('/api/community', communityRoutes);
 
 // app.get('/data', async (req, res) => {
 //     await Review.updateMany({}, {
