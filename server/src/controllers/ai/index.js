@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Skill = require('../../models/Skill');
 const GroupClass = require('../../models/GroupClass');
+const CertificateAssessment = require('../../models/CertificateAssessment');
 const {
   BEDROCK_REGION,
   PRIMARY_MODEL_ID,
@@ -451,6 +452,128 @@ router.post('/smart-search', async (req, res) => {
   } catch (err) {
     console.error('[AI /smart-search Error]', err?.message || err);
     return res.status(500).json({ success: false, message: 'Smart search failed' });
+  }
+});
+
+// GET /ai/assessment/status?userId=...
+router.get('/assessment/status', async (req, res) => {
+  try {
+    const userId = String(req.query.userId || '');
+    if (!userId || userId === '1') {
+      return res.json({ success: true, passedCertIds: [], assessments: [] });
+    }
+    const assessments = await CertificateAssessment.find({ userId, passed: true })
+      .sort({ completedAt: -1 })
+      .lean();
+    const passedCertIds = [...new Set(assessments.map((a) => String(a.certId)))];
+    return res.json({ success: true, passedCertIds, assessments });
+  } catch (err) {
+    console.error('[AI /assessment/status Error]', err?.message || err);
+    return res.status(500).json({ success: false, message: 'Failed to load assessment status' });
+  }
+});
+
+// POST /ai/assessment/generate — Generate 10 topic-specific MCQs using Gemini AI
+router.post('/assessment/generate', async (req, res) => {
+  try {
+    const { topic, category = 'General', level = 'Intermediate' } = req.body || {};
+    const cleanTopic = String(topic || '').trim();
+    if (!cleanTopic) {
+      return res.status(400).json({ success: false, message: 'Topic is required to generate assessment' });
+    }
+
+    const prompt = [
+      {
+        role: 'system',
+        content:
+          'You are an expert technical and skill assessment generator for Leteski. Output ONLY valid JSON (no markdown, no code fences, no extra text).',
+      },
+      {
+        role: 'user',
+        content: `Generate exactly 10 multiple-choice questions to test a student's practical understanding of the topic "${cleanTopic}" (Category: ${category}, Level: ${level}).
+Return a JSON array of exactly 10 objects, each with:
+- "question": string (clear, specific question about ${cleanTopic})
+- "options": array of exactly 4 distinct answer strings
+- "correctIndex": integer 0, 1, 2, or 3
+- "explanation": short 1-sentence explanation of the correct answer
+
+Strict rules:
+- All 10 questions must be directly relevant to "${cleanTopic}".
+- Do not include markdown or backticks. Return raw JSON array only.`,
+      },
+    ];
+
+    const result = await converseGemini(prompt, { temperature: 0.4, maxTokens: 3200 });
+    const raw = String(result?.text || '').trim();
+    const cleaned = raw.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+
+    let parsed = [];
+    try {
+      parsed = JSON.parse(cleaned);
+    } catch {
+      const match = cleaned.match(/\[[\s\S]*\]/);
+      if (match) parsed = JSON.parse(match[0]);
+    }
+
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return res.status(500).json({ success: false, message: 'AI failed to generate valid questions. Please retry.' });
+    }
+
+    const questions = parsed.slice(0, 10).map((q, idx) => ({
+      id: `q-${idx + 1}`,
+      question: String(q.question || `Question ${idx + 1} on ${cleanTopic}`),
+      options: Array.isArray(q.options) && q.options.length >= 4
+        ? q.options.slice(0, 4).map((o) => String(o))
+        : ['Option A', 'Option B', 'Option C', 'Option D'],
+      correctIndex: typeof q.correctIndex === 'number' && q.correctIndex >= 0 && q.correctIndex <= 3 ? q.correctIndex : 0,
+      explanation: String(q.explanation || ''),
+    }));
+
+    return res.json({
+      success: true,
+      topic: cleanTopic,
+      category,
+      level,
+      questions,
+      modelId: result.modelId,
+    });
+  } catch (err) {
+    console.error('[AI /assessment/generate Error]', err?.message || err);
+    return res.status(500).json({ success: false, message: err?.message || 'Failed to generate assessment questions' });
+  }
+});
+
+// POST /ai/assessment/submit — Save assessment attempt and unlock certificate if passed (>= 60%)
+router.post('/assessment/submit', async (req, res) => {
+  try {
+    const { userId, certId, topic, category = 'General', level = 'Intermediate', score, totalQuestions = 10 } = req.body || {};
+    if (!userId || !certId || typeof score !== 'number') {
+      return res.status(400).json({ success: false, message: 'userId, certId, and score are required' });
+    }
+    const passingScore = Math.ceil(Number(totalQuestions) * 0.6); // 6 out of 10
+    const passed = score >= passingScore;
+
+    const record = await CertificateAssessment.create({
+      userId,
+      certId: String(certId),
+      topic: String(topic || 'Skill Assessment'),
+      category: String(category),
+      level: String(level),
+      score,
+      totalQuestions,
+      passed,
+      completedAt: new Date(),
+    });
+
+    return res.json({
+      success: true,
+      passed,
+      passingScore,
+      assessment: record,
+    });
+  } catch (err) {
+    console.error('[AI /assessment/submit Error]', err?.message || err);
+    return res.status(500).json({ success: false, message: 'Failed to submit assessment' });
   }
 });
 

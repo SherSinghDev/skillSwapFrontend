@@ -57,13 +57,12 @@ function buildGeminiRequestBody(rawMessages, options = {}) {
   base.generationConfig = {
     temperature: typeof options.temperature === 'number' ? options.temperature : 0.7,
     maxOutputTokens: typeof options.maxTokens === 'number' ? options.maxTokens : 800,
-    thinkingConfig: { thinkingBudget: 0 },
   };
   return base;
 }
 
 function shouldFallbackModel(status) {
-  return status === 404 || status === 429 || status === 503;
+  return status === 400 || status === 404 || status === 429 || status === 503;
 }
 
 /**

@@ -13,7 +13,8 @@ import {
   useWindowDimensions,
   Linking,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { formatUsername } from '@/lib/username';
 import {
   MapPin,
   Star,
@@ -135,6 +136,28 @@ export default function ProfileScreen() {
     currentUser?.role === 'teacher' ||
     userRole === 'teacher' ||
     (currentUser?.skillsOffered && currentUser.skillsOffered.length > 0)
+  );
+
+  const [passedCertIds, setPassedCertIds] = useState<string[]>([]);
+
+  const fetchAssessmentStatus = useCallback(() => {
+    if (!currentUser?.id || currentUser.id === '1') return;
+    fetch(`${url}/ai/assessment/status?userId=${currentUser.id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.passedCertIds)) setPassedCertIds(d.passedCertIds);
+      })
+      .catch(() => {});
+  }, [currentUser?.id]);
+
+  useEffect(() => {
+    fetchAssessmentStatus();
+  }, [fetchAssessmentStatus]);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchAssessmentStatus();
+    }, [fetchAssessmentStatus])
   );
 
   const certificates = useMemo(() => {
@@ -1179,12 +1202,42 @@ export default function ProfileScreen() {
               <View style={styles.certList}>
                 {certificates.map((cert: CertificateData) => {
                   const label = getCertificateLabel(cert.type);
-                  const isLocked = cert.type === 'swap_completion';
+                  const requiresAssessment = cert.type === 'swap_completion' || cert.type === 'class_completion';
+                  const isLocked = requiresAssessment && !passedCertIds.includes(cert.id);
+                  const matchedTeacher = allUsers.find((u) => u.name === cert.partnerName || u.username === cert.partnerName);
+                  const teacherHandle = formatUsername(matchedTeacher || { name: cert.partnerName }, allUsers, cert.partnerName || 'Teacher');
+                  const completedTimeStr = cert.completedAt
+                    ? new Date(cert.completedAt).toLocaleString('en-IN', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : formatDate(cert.completedAt);
+
                   const handleCertPress = () => {
                     if (isLocked) {
                       showAlert(
-                        'Certificate Locked 🔒',
-                        'Your certificate will be unlocked after an assessment, and the assessment will be provided soon.'
+                        'Assessment Required 🔒',
+                        'You can open and get your certificate access only after completing the 10-question assessment.',
+                        [
+                          { text: 'Cancel', style: 'cancel' },
+                          {
+                            text: 'Take Assessment Now',
+                            onPress: () =>
+                              router.push({
+                                pathname: '/assessment',
+                                params: {
+                                  certId: cert.id,
+                                  topic: cert.skillTitle,
+                                  category: cert.skillCategory,
+                                  level: cert.skillLevel,
+                                  teacher: teacherHandle,
+                                },
+                              } as any),
+                          },
+                        ]
                       );
                       return;
                     }
@@ -1215,11 +1268,24 @@ export default function ProfileScreen() {
                         )}
                       </LinearGradient>
                       <View style={styles.certCardInfo}>
-                        <Text style={[styles.certCardTitle, isSmallScreen && styles.certCardTitleMobile]}>{cert.skillTitle}</Text>
-                        <Text style={[styles.certCardSub, isSmallScreen && styles.certCardSubMobile, isLocked && { color: '#D97706' }]}>
-                          {isLocked ? 'Locked · Assessment required' : label.subtitle}
+                        <Text style={[styles.certCardTitle, isSmallScreen && styles.certCardTitleMobile]}>
+                          {cert.skillTitle}
                         </Text>
-                        <Text style={[styles.certCardDate, isSmallScreen && styles.certCardDateMobile]}>{formatDate(cert.completedAt)}</Text>
+                        <Text style={[styles.certCardSub, isSmallScreen && styles.certCardSubMobile, { color: '#475569' }]}>
+                          {cert.skillCategory} • {cert.skillLevel} • Teacher: {teacherHandle}
+                        </Text>
+                        <Text style={[styles.certCardDate, isSmallScreen && styles.certCardDateMobile]}>
+                          Completed: {completedTimeStr}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.certCardSub,
+                            isSmallScreen && styles.certCardSubMobile,
+                            { color: isLocked ? '#D97706' : '#059669', fontWeight: '700', marginTop: 2 },
+                          ]}
+                        >
+                          {isLocked ? 'Locked · Take assessment to unlock' : `Unlocked · ${label.subtitle}`}
+                        </Text>
                       </View>
                       <View style={styles.certCardActions}>
                         <TouchableOpacity

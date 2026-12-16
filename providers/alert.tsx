@@ -156,55 +156,63 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   button: {
-    height: 44,
+    minHeight: 44,
+    paddingVertical: 10,
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 10,
   },
   buttonText: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '600',
+    textAlign: 'center',
   },
   primaryButton: {
-    height: 44,
+    minHeight: 44,
+    paddingVertical: 10,
     borderRadius: 8,
     backgroundColor: '#6366F1', // Indigo-500
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 10,
   },
   primaryButtonText: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '600',
     color: '#FFFFFF',
+    textAlign: 'center',
   },
   cancelButton: {
-    height: 44,
+    minHeight: 44,
+    paddingVertical: 10,
     borderRadius: 8,
     backgroundColor: '#F1F5F9', // slate-100
     borderWidth: 1,
     borderColor: '#E2E8F0', // slate-200
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 10,
   },
   cancelButtonText: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '600',
     color: '#475569', // slate-600
+    textAlign: 'center',
   },
   destructiveButton: {
-    height: 44,
+    minHeight: 44,
+    paddingVertical: 10,
     borderRadius: 8,
     backgroundColor: '#EF4444', // red-500
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 10,
   },
   destructiveButtonText: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontWeight: '600',
     color: '#FFFFFF',
+    textAlign: 'center',
   },
 });

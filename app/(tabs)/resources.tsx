@@ -48,7 +48,6 @@ const POST_TYPES: { key: PostType; label: string; color: string; bg: string }[] 
   { key: 'question', label: 'Question', color: '#4F46E5', bg: '#EEF2FF' },
   { key: 'discussion', label: 'Discussion', color: '#0284C7', bg: '#E0F2FE' },
   { key: 'tip', label: 'Tip', color: '#059669', bg: '#ECFDF5' },
-  { key: 'resource', label: 'Resource', color: '#D97706', bg: '#FEF3C7' },
 ];
 
 const FILTER_TABS: { key: FilterType; label: string }[] = [
@@ -476,7 +475,13 @@ export default function CommunityScreen() {
                 <TouchableOpacity
                   key={tab.key}
                   style={[s.filterChip, active && s.filterChipActive]}
-                  onPress={() => setActiveFilter(tab.key)}
+                  onPress={() => {
+                    if (tab.key === 'resource') {
+                      router.push('/resources-library' as any);
+                      return;
+                    }
+                    setActiveFilter(tab.key);
+                  }}
                 >
                   <Text style={[s.filterChipText, active && s.filterChipTextActive]}>{tab.label}</Text>
                 </TouchableOpacity>

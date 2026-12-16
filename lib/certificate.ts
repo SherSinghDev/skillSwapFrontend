@@ -69,8 +69,16 @@ export function buildSwapCertificates(
     // In 'learn' or 'swap' where currentUser is requester -> recipientSkillId
     // In 'teach' where currentUser is recipient -> requesterSkillId
     // In 'swap' where currentUser is recipient -> requesterSkillId
-    const learnedSkillId = isRequester ? swap.recipientSkillId : (swap.requesterSkillId || swap.recipientSkillId);
-    const taughtSkill = skills?.find(sk => String(sk.id) === String(learnedSkillId) || String((sk as any)._id) === String(learnedSkillId));
+    const learnedSkillRaw: any = isRequester ? swap.recipientSkillId : (swap.requesterSkillId || swap.recipientSkillId);
+    const learnedSkillIdStr = String(learnedSkillRaw?._id || learnedSkillRaw?.id || learnedSkillRaw || '');
+    const allPartnerSkills: any[] = Array.isArray(partner?.skillsOffered) ? partner.skillsOffered : [];
+    const allUserSkills: any[] = Array.isArray(currentUser?.skillsOffered) ? currentUser.skillsOffered : [];
+    const taughtSkill =
+      (learnedSkillRaw && typeof learnedSkillRaw === 'object' && learnedSkillRaw.title ? learnedSkillRaw : null) ||
+      skills?.find(sk => String(sk.id) === learnedSkillIdStr || String((sk as any)._id) === learnedSkillIdStr) ||
+      allPartnerSkills.find(sk => typeof sk === 'object' && (String(sk.id) === learnedSkillIdStr || String(sk._id) === learnedSkillIdStr)) ||
+      allUserSkills.find(sk => typeof sk === 'object' && (String(sk.id) === learnedSkillIdStr || String(sk._id) === learnedSkillIdStr)) ||
+      (typeof allPartnerSkills[0] === 'object' && allPartnerSkills[0]?.title ? allPartnerSkills[0] : null);
 
     const fallbackTitle = swap.id === 'swap-completed-1'
       ? 'Hindi Conversation'
@@ -84,7 +92,7 @@ export function buildSwapCertificates(
       id: certId,
       type: 'swap_completion' as CertificateType,
       recipientName: currentUser.name || 'Student',
-      skillTitle: taughtSkill?.title ?? (swap as any).skillTitle ?? fallbackTitle,
+      skillTitle: taughtSkill?.title ?? (swap as any).recipientSkillTitle ?? (swap as any).skillTitle ?? fallbackTitle,
       skillCategory: taughtSkill?.category ?? (swap as any).skillCategory ?? 'General',
       skillLevel: taughtSkill?.level ?? (swap as any).skillLevel ?? 'Intermediate',
       partnerName: partner?.name ?? (swap as any).partnerName ?? 'Leteski Member',

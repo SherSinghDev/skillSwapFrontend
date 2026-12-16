@@ -103,6 +103,7 @@ function RootLayoutNav() {
       'blog',
       'community',
       'resources',
+      'resources-library',
       'reset-password',
     ];
 
@@ -192,7 +193,7 @@ function RootLayoutNav() {
       const pathClean = rawPath.startsWith('/') ? rawPath.slice(1) : rawPath;
       const segment0 = (segments[0] || pathClean.split('/')[0] || '').toLowerCase();
       const isRootWeb = segment0 === '' || segment0 === 'index' || rawPath === '' || rawPath === '/';
-      const publicRoutes = ['teach', 'learn', 'swap', 'login', 'terms', 'privacy', 'about', 'contact', 'help', 'admin', 'banned', 'reset-password', 'blogs', 'blog', 'community', 'resources'];
+      const publicRoutes = ['teach', 'learn', 'swap', 'login', 'terms', 'privacy', 'about', 'contact', 'help', 'admin', 'banned', 'reset-password', 'blogs', 'blog', 'community', 'resources', 'resources-library'];
       const isPublic = isRootWeb || publicRoutes.includes(segment0) || pathClean.startsWith('blogs/') || pathClean.startsWith('blog/') || pathClean.startsWith('community/') || pathClean === 'resources';
       if (!isPublic) {
         return (

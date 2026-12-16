@@ -510,6 +510,20 @@ export default function SwapDetailScreen() {
     if (!swap) {
       return;
     }
+    const lockedSlot = swap.acceptedTimeId
+      ? swap.proposedTimes?.find((t) => String(t._id || t.id) === String(swap.acceptedTimeId))
+      : swap.proposedTimes?.find((t) => t.status === 'accepted');
+    if (roleInfo?.myRole !== 'Teacher') {
+      if (!lockedSlot?.startISO || Date.now() < new Date(lockedSlot.startISO).getTime()) {
+        showAlert(
+          'Session Not Started',
+          lockedSlot?.startISO
+            ? `You can mark this swap as completed after the scheduled time (${formatTimestamp(lockedSlot.startISO)}).`
+            : 'Please wait until a session time slot is confirmed and started.'
+        );
+        return;
+      }
+    }
     console.log('[SwapDetail] Completing swap', { swapId: swap.id });
     try {
       await completeSwap(swap.id || (swap as any)._id);
@@ -627,6 +641,18 @@ export default function SwapDetailScreen() {
     }
     return swap.proposedTimes?.find((t) => t.status === 'accepted') || null;
   }, [swap]);
+
+  const [nowTs, setNowTs] = useState(() => Date.now());
+  useEffect(() => {
+    if (!lockedInSlot?.startISO) return;
+    const startMs = new Date(lockedInSlot.startISO).getTime();
+    if (Date.now() >= startMs) return;
+    const timer = setInterval(() => setNowTs(Date.now()), 15000);
+    return () => clearInterval(timer);
+  }, [lockedInSlot?.startISO]);
+
+  const isBeforeSessionStart =
+    !lockedInSlot?.startISO || nowTs < new Date(lockedInSlot.startISO).getTime();
 
   const handleStartCall = useCallback((callMode: 'video' | 'voice') => {
     if (typeof document !== 'undefined' && document.activeElement) {
@@ -1086,15 +1112,30 @@ export default function SwapDetailScreen() {
               </View>
             )}
             {roleInfo?.myRole !== 'Teacher' && (
-              <TouchableOpacity
-                style={[styles.counterButton, styles.completeButton, isSmallScreen && styles.counterButtonMobile]}
-                onPress={handleCompleteSwap}
-                activeOpacity={0.9}
-                testID="complete-swap"
-              >
-                <ShieldCheck size={isSmallScreen ? 15 : 18} color="#0F172A" />
-                <Text style={[styles.completeText, isSmallScreen && styles.completeTextMobile]}>Mark swap as completed</Text>
-              </TouchableOpacity>
+              <View style={{ gap: 6 }}>
+                <TouchableOpacity
+                  style={[
+                    styles.counterButton,
+                    styles.completeButton,
+                    isSmallScreen && styles.counterButtonMobile,
+                    isBeforeSessionStart && { opacity: 0.45 },
+                  ]}
+                  onPress={handleCompleteSwap}
+                  disabled={isBeforeSessionStart}
+                  activeOpacity={0.9}
+                  testID="complete-swap"
+                >
+                  <ShieldCheck size={isSmallScreen ? 15 : 18} color="#0F172A" />
+                  <Text style={[styles.completeText, isSmallScreen && styles.completeTextMobile]}>Mark swap as completed</Text>
+                </TouchableOpacity>
+                {isBeforeSessionStart && (
+                  <Text style={{ fontSize: 12, color: '#64748B', textAlign: 'center' }}>
+                    {lockedInSlot?.startISO
+                      ? `Available after session starts (${formatTimestamp(lockedInSlot.startISO)})`
+                      : 'Available after session time starts'}
+                  </Text>
+                )}
+              </View>
             )}
           </View>
         )}
