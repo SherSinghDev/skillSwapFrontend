@@ -99,6 +99,65 @@ export default function BlogPostDetailScreen() {
       .slice(0, 3);
   }, [allBlogs, post]);
 
+  const schemaJsonString = useMemo(() => {
+    if (!post) return '';
+    const pageUrl = `https://leteski.com/blogs/${post.slug}`;
+    const metaDesc = post.seoDescription?.trim() || post.excerpt;
+    const defaultBlogJsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'BlogPosting',
+      mainEntityOfPage: {
+        '@type': 'WebPage',
+        '@id': pageUrl,
+      },
+      headline: post.title,
+      description: metaDesc,
+      image: post.coverImage,
+      datePublished: '2026-11-20',
+      dateModified: '2026-11-22',
+      author: {
+        '@type': 'Person',
+        name: post.author.name,
+        jobTitle: post.author.role,
+        image: post.author.avatar,
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: 'Leteski',
+        url: 'https://leteski.com',
+        logo: {
+          '@type': 'ImageObject',
+          url: 'https://leteski.com/logo-web.webp',
+        },
+      },
+    };
+    if (post.seoSchema?.trim()) {
+      try {
+        const parsed = JSON.parse(post.seoSchema.trim());
+        return JSON.stringify(parsed);
+      } catch {
+        return post.seoSchema.trim();
+      }
+    }
+    return JSON.stringify(defaultBlogJsonLd);
+  }, [post]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined' || !schemaJsonString) return;
+    const existingScripts = document.head.querySelectorAll('script[type="application/ld+json"]');
+    existingScripts.forEach((el) => el.remove());
+
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.setAttribute('data-blog-schema', 'true');
+    script.textContent = schemaJsonString;
+    document.head.appendChild(script);
+
+    return () => {
+      script.remove();
+    };
+  }, [schemaJsonString]);
+
   // Handle inline links (internal routes & external backlinks)
   const handleInlineLinkPress = (href: string) => {
     const clean = String(href || '').trim();
@@ -201,61 +260,6 @@ export default function BlogPostDetailScreen() {
   const metaTitle = post.seoTitle?.trim() || `${post.title} — Leteski Blog & Guides`;
   const metaDescription = post.seoDescription?.trim() || post.excerpt;
   const metaKeywords = post.seoKeywords?.trim() || post.tags.join(', ');
-
-  const defaultBlogJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': pageUrl,
-    },
-    headline: post.title,
-    description: metaDescription,
-    image: post.coverImage,
-    datePublished: '2026-11-20',
-    dateModified: '2026-11-22',
-    author: {
-      '@type': 'Person',
-      name: post.author.name,
-      jobTitle: post.author.role,
-      image: post.author.avatar,
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: 'Leteski',
-      url: 'https://leteski.com',
-      logo: {
-        '@type': 'ImageObject',
-        url: 'https://leteski.com/logo-web.webp',
-      },
-    },
-  };
-
-  let schemaJsonString = JSON.stringify(defaultBlogJsonLd);
-  if (post.seoSchema?.trim()) {
-    try {
-      const parsed = JSON.parse(post.seoSchema.trim());
-      schemaJsonString = JSON.stringify(parsed);
-    } catch {
-      schemaJsonString = post.seoSchema.trim();
-    }
-  }
-
-  useEffect(() => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const existingScripts = document.head.querySelectorAll('script[type="application/ld+json"]');
-    existingScripts.forEach((el) => el.remove());
-
-    const script = document.createElement('script');
-    script.type = 'application/ld+json';
-    script.setAttribute('data-blog-schema', 'true');
-    script.textContent = schemaJsonString;
-    document.head.appendChild(script);
-
-    return () => {
-      script.remove();
-    };
-  }, [schemaJsonString]);
 
   return (
     <>
