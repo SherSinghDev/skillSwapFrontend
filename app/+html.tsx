@@ -7,15 +7,20 @@ export default function Root({ children }: PropsWithChildren) {
   return (
     <html lang="en">
       <head>
-        {/* Google tag (gtag.js) */}
-        <script async src="https://www.googletagmanager.com/gtag/js?id=G-LJQG26T4ZP" />
+        {/* Google tag (gtag.js) - deferred until window load to avoid blocking LCP */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', 'G-LJQG26T4ZP');
+              window.addEventListener('load', function() {
+                var s = document.createElement('script');
+                s.async = true;
+                s.src = 'https://www.googletagmanager.com/gtag/js?id=G-LJQG26T4ZP';
+                document.head.appendChild(s);
+                gtag('js', new Date());
+                gtag('config', 'G-LJQG26T4ZP');
+              });
             `,
           }}
         />

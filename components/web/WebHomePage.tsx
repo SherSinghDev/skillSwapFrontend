@@ -2109,9 +2109,9 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   heroSubtitleMobile: {
-    fontSize: 15,
-    lineHeight: 23,
-    marginBottom: 24,
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 20,
   },
   heroActionGroup: {
     flexDirection: 'row',
