@@ -24,6 +24,7 @@ import { BLOG_POSTS, BLOG_CATEGORIES, BlogPost, getPersistedBlogs } from '@/cons
 import { WebHeader } from '@/components/web/WebHeader';
 import UserAvatar from '@/components/UserAvatar';
 import { WebFooter } from '@/components/web/WebFooter';
+import { BlogAuthorModal, BlogAuthorInfo } from '@/components/web/BlogAuthorModal';
 
 const WebH1 = ({ style, children, ...props }: any) => (
   <Text
@@ -58,6 +59,7 @@ export default function BlogsPage() {
   const [blogList, setBlogList] = useState<BlogPost[]>(BLOG_POSTS);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [selectedAuthor, setSelectedAuthor] = useState<BlogAuthorInfo | null>(null);
 
   // Sync with persisted / admin-uploaded blogs
   useEffect(() => {
@@ -270,11 +272,23 @@ export default function BlogsPage() {
                   <Text style={[styles.featuredExcerpt, isMobile && styles.featuredExcerptMobile]}>{featuredPost.excerpt}</Text>
 
                   <View style={styles.featuredAuthorRow}>
-                    <UserAvatar uri={featuredPost.author.avatar} style={styles.authorAvatar} resizeMode="cover" />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.authorName}>{featuredPost.author.name}</Text>
-                      <Text style={styles.authorRole}>{featuredPost.author.role}</Text>
-                    </View>
+                    <TouchableOpacity
+                      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+                      activeOpacity={0.75}
+                      onPress={(e: any) => {
+                        e?.preventDefault?.();
+                        e?.stopPropagation?.();
+                        setSelectedAuthor(featuredPost.author);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`View profile of ${featuredPost.author.name}`}
+                    >
+                      <UserAvatar uri={featuredPost.author.avatar} style={styles.authorAvatar} resizeMode="cover" />
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.authorName}>{featuredPost.author.name}</Text>
+                        <Text style={styles.authorRole}>{featuredPost.author.role}</Text>
+                      </View>
+                    </TouchableOpacity>
                     <View style={styles.readMoreBtn}>
                       <Text style={styles.readMoreBtnText}>Read Article</Text>
                       <ArrowRight size={14} color="#6366F1" />
@@ -351,15 +365,27 @@ export default function BlogsPage() {
                       </Text>
 
                       <View style={styles.blogCardFooter}>
-                        <UserAvatar uri={post.author.avatar} style={styles.cardAuthorAvatar} resizeMode="cover" />
-                        <View style={{ flex: 1, minWidth: 80 }}>
-                          <Text style={styles.cardAuthorName} numberOfLines={1}>
-                            {post.author.name}
-                          </Text>
-                          <Text style={styles.cardAuthorRole} numberOfLines={1}>
-                            {post.author.role}
-                          </Text>
-                        </View>
+                        <TouchableOpacity
+                          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 80 }}
+                          activeOpacity={0.75}
+                          onPress={(e: any) => {
+                            e?.preventDefault?.();
+                            e?.stopPropagation?.();
+                            setSelectedAuthor(post.author);
+                          }}
+                          accessibilityRole="button"
+                          accessibilityLabel={`View profile of ${post.author.name}`}
+                        >
+                          <UserAvatar uri={post.author.avatar} style={styles.cardAuthorAvatar} resizeMode="cover" />
+                          <View style={{ flex: 1, minWidth: 80 }}>
+                            <Text style={styles.cardAuthorName} numberOfLines={1}>
+                              {post.author.name}
+                            </Text>
+                            <Text style={styles.cardAuthorRole} numberOfLines={1}>
+                              {post.author.role}
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
                         <View style={styles.cardArrowLink}>
                           <ArrowRight size={16} color="#6366F1" />
                         </View>
@@ -397,6 +423,12 @@ export default function BlogsPage() {
           {/* FOOTER */}
           <WebFooter />
         </ScrollView>
+
+        <BlogAuthorModal
+          visible={!!selectedAuthor}
+          author={selectedAuthor}
+          onClose={() => setSelectedAuthor(null)}
+        />
       </View>
     </>
   );

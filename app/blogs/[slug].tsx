@@ -33,6 +33,7 @@ import {
 import { WebHeader } from '@/components/web/WebHeader';
 import { WebFooter } from '@/components/web/WebFooter';
 import UserAvatar from '@/components/UserAvatar';
+import { BlogAuthorModal, BlogAuthorInfo } from '@/components/web/BlogAuthorModal';
 
 export default function BlogPostDetailScreen() {
   const router = useRouter();
@@ -50,6 +51,7 @@ export default function BlogPostDetailScreen() {
   const [allBlogs, setAllBlogs] = useState<BlogPost[]>(BLOG_POSTS);
   const [loading, setLoading] = useState<boolean>(!post);
   const [copySuccess, setCopySuccess] = useState<boolean>(false);
+  const [selectedAuthor, setSelectedAuthor] = useState<BlogAuthorInfo | null>(null);
 
   // Fetch article (supporting both pre-seeded and admin-persisted articles)
   useEffect(() => {
@@ -358,7 +360,13 @@ export default function BlogPostDetailScreen() {
 
               {/* Author & Share Row */}
               <View style={[styles.authorShareRow, isMobile && styles.authorShareRowMobile]}>
-                <View style={styles.authorInfoWrap}>
+                <TouchableOpacity
+                  style={styles.authorInfoWrap}
+                  activeOpacity={0.75}
+                  onPress={() => setSelectedAuthor(post.author)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`View profile of ${post.author.name}`}
+                >
                   <UserAvatar
                     uri={post.author.avatar}
                     style={styles.authorAvatar}
@@ -368,7 +376,7 @@ export default function BlogPostDetailScreen() {
                     <Text style={styles.authorName}>{post.author.name}</Text>
                     <Text style={styles.authorRole}>{post.author.role}</Text>
                   </View>
-                </View>
+                </TouchableOpacity>
 
                 <TouchableOpacity
                   style={styles.shareBtn}
@@ -551,6 +559,12 @@ export default function BlogPostDetailScreen() {
           {/* FOOTER */}
           <WebFooter />
         </ScrollView>
+
+        <BlogAuthorModal
+          visible={!!selectedAuthor}
+          author={selectedAuthor}
+          onClose={() => setSelectedAuthor(null)}
+        />
       </View>
     </>
   );
