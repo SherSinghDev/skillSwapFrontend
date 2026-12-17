@@ -71,6 +71,30 @@ export const HOMEPAGE_FAQS: FAQItem[] = [
     answer:
       'Leteski is platform where you can teach, learn, and earn. For example: You know graphic designing and someone out there know YouTube SEO. You can learn the specific skills you want by paying fees or you can teach that person, the skill he wants to learn. Then no money is required to learn.',
   },
+  {
+    id: 'faq-13',
+    question: 'How do I withdraw earnings on Leteski?',
+    answer:
+      "You can withdraw your available earnings through Leteski's withdrawal option. Simply add your bank details, enter the withdrawal amount, and submit your request, subject to applicable withdrawal terms.",
+  },
+  {
+    id: 'faq-14',
+    question: 'How many credits do you earn per swap or class?',
+    answer:
+      'Credits earned on Leteski depend on the class or skill-swap arrangement. You can use your credits to learn new skills or withdraw eligible earnings as money.',
+  },
+  {
+    id: 'faq-15',
+    question: 'Does Leteski charge a platform commission or fee on payouts?',
+    answer:
+      'Yes. Leteski charges teachers a 20% commission on their earnings, which includes the platform fee. The remaining 80% goes to the teacher.',
+  },
+  {
+    id: 'faq-16',
+    question: 'What is the minimum withdrawal amount, and which Indian payment methods (UPI, bank transfer) are supported?',
+    answer:
+      'Currently, Leteski does not have a minimum withdrawal limit. Teachers can withdraw their available earnings without meeting a minimum balance requirement. Multiple payment methods are available, including UPI and bank transfers.',
+  },
 ];
 
 export const HOMEPAGE_FAQ_SCHEMA = {

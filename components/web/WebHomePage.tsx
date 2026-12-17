@@ -708,18 +708,11 @@ export default function WebHomePage() {
           <Sparkles size={isMobile ? 12 : 14} color="#FDE047" />
           <Text style={[styles.announcementText, isMobile && styles.announcementTextMobile]}>
             {isMobile ? (
-              'Trade skills & learn, 100% peer-to-peer!'
+              'Trade skills & learn, 100%'
             ) : (
-              <>Welcome to <Text style={styles.boldText}>Leteski</Text> — Trade your skills, grow together, 100% peer-to-peer!</>
+              <>Welcome to <Text style={styles.boldText}>Leteski</Text> — Trade your skills, grow together, 100%</>
             )}
           </Text>
-          <Link href={(isAuthenticated ? '/(tabs)/home' : '/login') as any} asChild>
-            <TouchableOpacity style={StyleSheet.flatten([styles.announcementLink, isMobile && styles.announcementLinkMobile])} accessibilityRole="link">
-              <Text style={[styles.announcementLinkText, isMobile && styles.announcementLinkTextMobile]}>
-                {isMobile ? 'Join →' : 'Join Platform →'}
-              </Text>
-            </TouchableOpacity>
-          </Link>
         </View>
       </View>
 
@@ -755,9 +748,14 @@ export default function WebHomePage() {
             </TouchableOpacity>
           </Link>
 
-          {/* Platform Pages Navigation Links (Teach, Learn, Swap, About Us, Privacy Policy, Contact Us) */}
+          {/* Platform Pages Navigation Links (Home, Teach, Learn, Swap, About Us, Privacy Policy, Contact Us) */}
           {!isMobile && (
             <View style={styles.navLinks}>
+              <Link href="/" asChild>
+                <TouchableOpacity style={styles.navLinkItem} accessibilityRole="link">
+                  <Text style={styles.navLinkText}>Home</Text>
+                </TouchableOpacity>
+              </Link>
               <Link href="/teach" asChild>
                 <TouchableOpacity style={styles.navLinkItem} accessibilityRole="link">
                   <Text style={styles.navLinkText}>Teach</Text>
@@ -847,6 +845,15 @@ export default function WebHomePage() {
         {isMobile && mobileMenuOpen && (
           <View style={styles.mobileNavDropdown}>
             <Text style={styles.mobileNavHeader}>Categories</Text>
+            <TouchableOpacity
+              style={styles.mobileNavItem}
+              onPress={() => {
+                setMobileMenuOpen(false);
+                router.push('/' as any);
+              }}
+            >
+              <Text style={styles.mobileNavText}>Home</Text>
+            </TouchableOpacity>
             <TouchableOpacity
               style={styles.mobileNavItem}
               onPress={() => {

@@ -39,6 +39,7 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
   };
 
   const navLinks = [
+    { label: 'Home', route: '/' },
     { label: 'Teach', route: '/teach' },
     { label: 'Learn', route: '/learn' },
     { label: 'Swap', route: '/swap' },
