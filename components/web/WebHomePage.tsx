@@ -708,9 +708,9 @@ export default function WebHomePage() {
           <Sparkles size={isMobile ? 12 : 14} color="#FDE047" />
           <Text style={[styles.announcementText, isMobile && styles.announcementTextMobile]}>
             {isMobile ? (
-              'Trade skills & learn, 100%'
+              'Trade skills & learn'
             ) : (
-              <>Welcome to <Text style={styles.boldText}>Leteski</Text> — Trade your skills, grow together, 100%</>
+              <>Welcome to <Text style={styles.boldText}>Leteski</Text> — Trade your skills, grow together</>
             )}
           </Text>
         </View>
