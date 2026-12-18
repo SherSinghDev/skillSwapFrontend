@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const Course = require('../../models/Course');
 const CourseEnrollment = require('../../models/CourseEnrollment');
@@ -8,7 +9,34 @@ const {
   createPresignedGetUrl,
   createMemoryUpload,
   uploadMulterFileToS3,
+  getS3ObjectStream,
 } = require('../../utils/s3Storage');
+
+const STREAM_SECRET = process.env.JWT_SECRET || process.env.STREAM_SECRET || 'leteski-course-stream-secret';
+
+function createStreamToken(courseId, lectureId, userId = '', expiresInSec = 7200) {
+  const exp = Math.floor(Date.now() / 1000) + expiresInSec;
+  const payload = `${courseId}:${lectureId}:${userId}:${exp}`;
+  const sig = crypto.createHmac('sha256', STREAM_SECRET).update(payload).digest('hex');
+  return { token: sig, exp };
+}
+
+function verifyStreamToken(courseId, lectureId, userId = '', exp, token) {
+  if (!token || !exp) return false;
+  if (Number(exp) < Math.floor(Date.now() / 1000)) return false;
+  const payload = `${courseId}:${lectureId}:${userId}:${exp}`;
+  const expected = crypto.createHmac('sha256', STREAM_SECRET).update(payload).digest('hex');
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(String(token)));
+}
+
+function buildPublicBaseUrl(req) {
+  if (process.env.BACKEND_PUBLIC_URL) {
+    return process.env.BACKEND_PUBLIC_URL.replace(/\/$/, '');
+  }
+  const host = req.get('host') || 'localhost:3201';
+  const proto = host.includes('localhost') || host.includes('127.0.0.1') ? req.protocol || 'http' : 'https';
+  return `${proto}://${host}`;
+}
 
 const assetUpload = createMemoryUpload({ maxSizeBytes: 250 * 1024 * 1024 });
 
@@ -374,12 +402,22 @@ router.get('/:id/lectures/:lectureId/playback', async (req, res) => {
 
     const isOwner = Boolean(userId && String(course.teacherId) === String(userId));
 
+    const isWeb = String(req.query.platform || '').toLowerCase() === 'web';
+
     // Handle promo video playback
     if (lectureId === 'promo') {
-      const promoUrl = course.promoVideoKey
-        ? await createPresignedGetUrl(course.promoVideoKey, 7200)
-        : course.promoVideoUrl;
-      return res.json({ playbackUrl: promoUrl || '', isFreePreview: true });
+      let promoUrl = '';
+      if (course.promoVideoKey) {
+        if (isWeb) {
+          const { token, exp } = createStreamToken(id, 'promo', String(userId || ''), 7200);
+          promoUrl = `${buildPublicBaseUrl(req)}/courses/${id}/lectures/promo/stream?uid=${encodeURIComponent(String(userId || ''))}&exp=${exp}&token=${token}`;
+        } else {
+          promoUrl = await createPresignedGetUrl(course.promoVideoKey, 7200);
+        }
+      } else {
+        promoUrl = course.promoVideoUrl || '';
+      }
+      return res.json({ playbackUrl: promoUrl, isFreePreview: true });
     }
 
     let foundLecture = null;
@@ -405,9 +443,17 @@ router.get('/:id/lectures/:lectureId/playback', async (req, res) => {
       return res.status(403).json({ message: 'Please purchase this course to watch this lecture' });
     }
 
-    const playbackUrl = foundLecture.videoKey
-      ? await createPresignedGetUrl(foundLecture.videoKey, 7200)
-      : foundLecture.videoUrl;
+    let playbackUrl = '';
+    if (foundLecture.videoKey) {
+      if (isWeb) {
+        const { token, exp } = createStreamToken(id, String(foundLecture._id), String(userId || ''), 7200);
+        playbackUrl = `${buildPublicBaseUrl(req)}/courses/${id}/lectures/${foundLecture._id}/stream?uid=${encodeURIComponent(String(userId || ''))}&exp=${exp}&token=${token}`;
+      } else {
+        playbackUrl = await createPresignedGetUrl(foundLecture.videoKey, 7200);
+      }
+    } else {
+      playbackUrl = foundLecture.videoUrl || '';
+    }
 
     const resourceUrl = foundLecture.resourceKey
       ? await createPresignedGetUrl(foundLecture.resourceKey, 7200)
@@ -424,6 +470,80 @@ router.get('/:id/lectures/:lectureId/playback', async (req, res) => {
   } catch (err) {
     console.error('[Course Playback URL Error]', err);
     res.status(500).json({ message: 'Failed to authorize video playback' });
+  }
+});
+
+// GET /courses/:id/lectures/:lectureId/stream
+// Token-gated Range stream proxy that blocks direct new-tab / document navigation
+router.get('/:id/lectures/:lectureId/stream', async (req, res) => {
+  try {
+    const { id, lectureId } = req.params;
+    const { uid = '', exp, token } = req.query;
+
+    // Block opening video URL directly in a new browser tab
+    const fetchDest = String(req.headers['sec-fetch-dest'] || '').toLowerCase();
+    const fetchMode = String(req.headers['sec-fetch-mode'] || '').toLowerCase();
+    if (fetchDest === 'document' || fetchMode === 'navigate') {
+      return res.status(403).send('Direct video download or new-tab playback is not allowed.');
+    }
+
+    let validToken = false;
+    try {
+      validToken = verifyStreamToken(id, lectureId, String(uid), exp, token);
+    } catch {
+      validToken = false;
+    }
+    if (!validToken) {
+      return res.status(403).json({ message: 'Stream token invalid or expired' });
+    }
+
+    const course = await Course.findById(id);
+    if (!course) {
+      return res.status(404).json({ message: 'Course not found' });
+    }
+
+    let videoKey = '';
+    if (lectureId === 'promo') {
+      videoKey = course.promoVideoKey || '';
+    } else {
+      for (const sec of course.sections || []) {
+        const match = (sec.lectures || []).find((l) => String(l._id) === String(lectureId));
+        if (match) {
+          videoKey = match.videoKey || '';
+          break;
+        }
+      }
+    }
+
+    if (!videoKey) {
+      return res.status(404).json({ message: 'Video not found' });
+    }
+
+    const s3Res = await getS3ObjectStream(videoKey, req.headers.range);
+    const statusCode = s3Res.ContentRange ? 206 : 200;
+
+    res.status(statusCode);
+    res.setHeader('Content-Type', s3Res.ContentType || 'video/mp4');
+    res.setHeader('Content-Disposition', 'inline');
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    if (s3Res.ContentLength != null) {
+      res.setHeader('Content-Length', String(s3Res.ContentLength));
+    }
+    if (s3Res.ContentRange) {
+      res.setHeader('Content-Range', s3Res.ContentRange);
+    }
+
+    if (s3Res.Body && typeof s3Res.Body.pipe === 'function') {
+      s3Res.Body.pipe(res);
+    } else {
+      res.end();
+    }
+  } catch (err) {
+    console.error('[Course Stream Proxy Error]', err);
+    if (!res.headersSent) {
+      res.status(500).json({ message: 'Failed to stream video' });
+    }
   }
 });
 

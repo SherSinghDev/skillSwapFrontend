@@ -213,6 +213,23 @@ async function createPresignedGetUrl(key, expiresIn = 7200) {
   );
 }
 
+/**
+ * Stream an S3 object directly (supports HTTP Range requests for video seeking).
+ */
+async function getS3ObjectStream(key, rangeHeader) {
+  const { bucket } = getS3Config();
+  const client = getS3Client();
+  const normalizedKey = String(key).replace(/^\/+/, '');
+  const params = {
+    Bucket: bucket,
+    Key: normalizedKey,
+  };
+  if (rangeHeader) {
+    params.Range = rangeHeader;
+  }
+  return client.send(new GetObjectCommand(params));
+}
+
 module.exports = {
   ALLOWED_UPLOAD_FOLDERS,
   getS3Config,
@@ -222,4 +239,5 @@ module.exports = {
   s3UploadServeMiddleware,
   createPresignedUploadUrl,
   createPresignedGetUrl,
+  getS3ObjectStream,
 };

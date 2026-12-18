@@ -209,7 +209,7 @@ export default function CourseDetailScreen() {
     if (!course) return;
     try {
       const uid = currentUser?.id && currentUser.id !== '1' ? currentUser.id : '';
-      const res = await fetch(`${url}/courses/${course._id}/lectures/${lectureId}/playback?userId=${uid}`);
+      const res = await fetch(`${url}/courses/${course._id}/lectures/${lectureId}/playback?userId=${uid}&platform=${Platform.OS}`);
       const data = await res.json();
       if (!res.ok || !data.playbackUrl) {
         Alert.alert('Preview Unavailable', data.message || 'Video has not been uploaded for this lecture yet.');

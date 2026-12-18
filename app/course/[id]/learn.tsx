@@ -102,7 +102,7 @@ export default function CoursePlayerScreen() {
     if (!id || !activeLectureId || !currentUser?.id) return;
     let mounted = true;
     setLoadingVideo(true);
-    fetch(`${url}/courses/${id}/lectures/${activeLectureId}/playback?userId=${currentUser.id}`)
+    fetch(`${url}/courses/${id}/lectures/${activeLectureId}/playback?userId=${currentUser.id}&platform=${Platform.OS}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!mounted || !data) return;
