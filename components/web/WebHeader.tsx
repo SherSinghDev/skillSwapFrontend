@@ -13,7 +13,9 @@ import { Compass, LogIn, ArrowRight, Menu, X } from 'lucide-react-native';
 import { useAuth } from '@/providers/auth';
 import { PlayStoreButton } from '@/components/web/PlayStoreButton';
 
-const APP_LOGO = 'https://play-lh.googleusercontent.com/35J-ORwusrzWcMKh393skhcvv_02vx6aaAN7Sx9ApGtSK0uC05J1ARQYM72i8PYrI8M__MHAxI81Xkzhq8-nzSg';
+const APP_LOGO = Platform.OS === 'web'
+  ? { uri: '/logo-web.webp' }
+  : require('@/assets/images/logo-web.webp');
 
 interface WebHeaderProps {
   activeRoute?: '/teach' | '/learn' | '/swap' | '/about' | '/privacy' | '/contact' | '/' | string;
@@ -60,7 +62,7 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
         >
         <View style={[styles.logoImageWrapper, isMobile && styles.logoImageWrapperMobile]}>
           <Image
-            source={{ uri: APP_LOGO }}
+            source={APP_LOGO}
             style={[styles.logoImage, isMobile && styles.logoImageMobile]}
             resizeMode="contain"
             {...(Platform.OS === 'web'

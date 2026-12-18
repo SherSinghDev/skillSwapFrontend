@@ -152,6 +152,59 @@ async function fulfillPaymentOrder(orderId, cashfreeOrderData = {}) {
                     if (tid) emitToUser(tid, 'promotion_updated', { promotionId: String(promo._id), teacherId: tid, action: 'activated' });
                 } catch {}
             }
+        } else if (order.purchaseType === 'course' && order.courseId) {
+            const Course = require('../../models/Course');
+            const CourseEnrollment = require('../../models/CourseEnrollment');
+            const course = await Course.findById(order.courseId);
+            if (course) {
+                const existing = await CourseEnrollment.findOne({
+                    courseId: course._id,
+                    studentId: user._id,
+                });
+                if (!existing) {
+                    const paidInr = Number(order.amount || course.priceInr || 0);
+                    const teacherShareInr = Math.round(paidInr * 0.8 * 100) / 100;
+                    const platformFeeInr = Math.round((paidInr - teacherShareInr) * 100) / 100;
+
+                    await CourseEnrollment.create({
+                        courseId: course._id,
+                        studentId: user._id,
+                        teacherId: course.teacherId,
+                        paymentMethod: 'cashfree',
+                        paymentOrderId: order.orderId,
+                        amountInr: paidInr,
+                        teacherShareInr,
+                        platformFeeInr,
+                    });
+
+                    course.enrolledCount = (course.enrolledCount || 0) + 1;
+                    await course.save();
+
+                    const teacherPoints = Math.round(teacherShareInr);
+                    if (teacherPoints > 0 && course.teacherId) {
+                        await PointTransaction.create({
+                            userId: course.teacherId,
+                            amount: teacherPoints,
+                            type: 'earned',
+                            source: 'class_taught',
+                            description: `Course Sale (80% share): ${course.title} — ${teacherPoints} credits (₹${paidInr}, Order ${order.orderId})`,
+                        });
+                    }
+
+                    try {
+                        const { emitToUser, broadcastEvent } = require('../../socket');
+                        const payload = {
+                            courseId: String(course._id),
+                            studentId: String(user._id),
+                            teacherId: String(course.teacherId),
+                        };
+                        emitToUser(String(user._id), 'course_enrolled', payload);
+                        emitToUser(String(course.teacherId), 'course_enrolled', payload);
+                        emitToUser(String(course.teacherId), 'earnings_updated', { teacherId: String(course.teacherId) });
+                        broadcastEvent('course_updated', { courseId: String(course._id) });
+                    } catch {}
+                }
+            }
         } else if (order.purchaseType === 'premium') {
             const tierInfo = premiumTiers[order.tier] || premiumTiers.monthly;
             if (tierInfo) {
@@ -290,7 +343,7 @@ async function fulfillSubscription(subscriptionId, cashfreeSubData = {}) {
  */
 router.post('/create-order', async (req, res) => {
     try {
-        const { userId, purchaseType, packageId, tier, duration, origin, promotionId } = req.body;
+        const { userId, purchaseType, packageId, tier, duration, origin, promotionId, courseId } = req.body;
 
         if (!userId || !purchaseType) {
             return res.status(400).json({ message: 'Missing required fields' });
@@ -444,6 +497,25 @@ router.post('/create-order', async (req, res) => {
             const promoMode = (process.env.PROMOTION_PAYMENT_MODE || PROMOTION_PAYMENT_MODE || 'production').toLowerCase();
             price = promoMode === 'demo' ? 1 : Number(promo.amountInr);
             orderNote = `Leteski ${promo.planName} Promotion (${promo.durationDays} days)${promoMode === 'demo' ? ' [Demo ₹1]' : ''}`;
+        } else if (purchaseType === 'course') {
+            const Course = require('../../models/Course');
+            const CourseEnrollment = require('../../models/CourseEnrollment');
+            const course = courseId ? await Course.findById(courseId) : null;
+            if (!course || course.status !== 'published') {
+                return res.status(400).json({ message: 'Course is not available for purchase' });
+            }
+            if (String(course.teacherId) === String(user._id)) {
+                return res.status(400).json({ message: 'You cannot purchase your own course' });
+            }
+            const alreadyEnrolled = await CourseEnrollment.findOne({ courseId: course._id, studentId: user._id });
+            if (alreadyEnrolled) {
+                return res.status(400).json({ message: 'You are already enrolled in this course' });
+            }
+            price = Number(course.priceInr || 0);
+            if (price <= 0) {
+                return res.status(400).json({ message: 'This course is free — use free enrollment' });
+            }
+            orderNote = `Course: ${course.title} (INR ${price})`;
         } else {
             const tierInfo = premiumTiers[tier];
             price = tierInfo?.price || (duration === 'yearly' ? 1499 : 199);
@@ -491,6 +563,7 @@ router.post('/create-order', async (req, res) => {
             userId: user._id,
             purchaseType,
             promotionId: promotionId || null,
+            courseId: courseId || null,
             packageId: packageId || null,
             tier: tier || null,
             duration: duration || null,

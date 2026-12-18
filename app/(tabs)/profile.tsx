@@ -78,6 +78,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   buildSwapCertificates,
   buildClassCertificates,
+  buildCourseCertificates,
   getCertificateLabel,
   formatDate,
   type CertificateData,
@@ -139,6 +140,7 @@ export default function ProfileScreen() {
   );
 
   const [passedCertIds, setPassedCertIds] = useState<string[]>([]);
+  const [courseEnrollments, setCourseEnrollments] = useState<any[]>([]);
 
   const fetchAssessmentStatus = useCallback(() => {
     if (!currentUser?.id || currentUser.id === '1') return;
@@ -146,6 +148,12 @@ export default function ProfileScreen() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d && Array.isArray(d.passedCertIds)) setPassedCertIds(d.passedCertIds);
+      })
+      .catch(() => {});
+    fetch(`${url}/courses/my-learning/${currentUser.id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (Array.isArray(d)) setCourseEnrollments(d);
       })
       .catch(() => {});
   }, [currentUser?.id]);
@@ -164,8 +172,9 @@ export default function ProfileScreen() {
     if (!currentUser) return [];
     const swapCerts = buildSwapCertificates(swaps, currentUser, allUsers);
     const classCerts = buildClassCertificates(classes, enrollments as any, currentUser, allUsers);
-    return [...swapCerts, ...classCerts];
-  }, [swaps, currentUser, allUsers, classes, enrollments]);
+    const courseCerts = buildCourseCertificates(courseEnrollments, currentUser, allUsers);
+    return [...swapCerts, ...classCerts, ...courseCerts];
+  }, [swaps, currentUser, allUsers, classes, enrollments, courseEnrollments]);
 
   const handleUploadCertificate = (skillId: string, skillTitle: string) => {
     if (isDemoUser) {
@@ -1202,7 +1211,10 @@ export default function ProfileScreen() {
               <View style={styles.certList}>
                 {certificates.map((cert: CertificateData) => {
                   const label = getCertificateLabel(cert.type);
-                  const requiresAssessment = cert.type === 'swap_completion' || cert.type === 'class_completion';
+                  const requiresAssessment =
+                    cert.type === 'swap_completion' ||
+                    cert.type === 'class_completion' ||
+                    cert.type === 'course_completion';
                   const isLocked = requiresAssessment && !passedCertIds.includes(cert.id);
                   const matchedTeacher = allUsers.find((u) => u.name === cert.partnerName || u.username === cert.partnerName);
                   const teacherHandle = formatUsername(matchedTeacher || { name: cert.partnerName }, allUsers, cert.partnerName || 'Teacher');

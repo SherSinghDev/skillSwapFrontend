@@ -12,6 +12,7 @@ const ALLOWED_UPLOAD_FOLDERS = new Set([
   'avatars',
   'certificates',
   'classes',
+  'courses',
   'attachments',
   'verifications',
 ]);
@@ -163,6 +164,55 @@ async function s3UploadServeMiddleware(req, res, next) {
   }
 }
 
+/**
+ * Generate a direct-to-S3 Presigned PUT URL for large course videos/PDFs/thumbnails.
+ */
+async function createPresignedUploadUrl({
+  folder = 'courses',
+  filename = 'upload.bin',
+  contentType = 'application/octet-stream',
+  prefix = 'course',
+  expiresIn = 900,
+} = {}) {
+  if (!ALLOWED_UPLOAD_FOLDERS.has(folder)) {
+    throw new Error(`Invalid upload folder: ${folder}`);
+  }
+  const { bucket } = getS3Config();
+  const client = getS3Client();
+  const safeName = buildUploadFilename(filename, prefix);
+  const key = `uploads/${folder}/${safeName}`;
+
+  const command = new PutObjectCommand({
+    Bucket: bucket,
+    Key: key,
+    ContentType: contentType || 'application/octet-stream',
+  });
+
+  const uploadUrl = await getSignedUrl(client, command, { expiresIn });
+  return {
+    bucket,
+    key,
+    filename: safeName,
+    uploadUrl,
+    publicPath: `/uploads/${folder}/${safeName}`,
+  };
+}
+
+/**
+ * Generate a short-lived Presigned GET URL for protected course video/resource streaming.
+ */
+async function createPresignedGetUrl(key, expiresIn = 7200) {
+  if (!key) return '';
+  const { bucket } = getS3Config();
+  const client = getS3Client();
+  const normalizedKey = String(key).replace(/^\/+/, '');
+  return getSignedUrl(
+    client,
+    new GetObjectCommand({ Bucket: bucket, Key: normalizedKey }),
+    { expiresIn }
+  );
+}
+
 module.exports = {
   ALLOWED_UPLOAD_FOLDERS,
   getS3Config,
@@ -170,4 +220,6 @@ module.exports = {
   createMemoryUpload,
   uploadMulterFileToS3,
   s3UploadServeMiddleware,
+  createPresignedUploadUrl,
+  createPresignedGetUrl,
 };

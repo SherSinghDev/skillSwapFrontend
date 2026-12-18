@@ -25,6 +25,7 @@ import {
   Facebook,
 } from 'lucide-react-native';
 import UserAvatar from '@/components/UserAvatar';
+import { DEFAULT_MOCK_AVATAR } from '@/lib/resolveImageUrl';
 
 export interface BlogAuthorInfo {
   name: string;
@@ -136,10 +137,8 @@ export function BlogAuthorModal({ visible, author, onClose }: BlogAuthorModalPro
   const { width, height } = useWindowDimensions();
   const isMobile = width < 640;
 
-  if (!author) return null;
-
-  const isShashwat = author.name.toLowerCase().includes('shashwat');
-  const demo = !isShashwat ? getDemoAuthorProfile(author) : null;
+  const isShashwat = Boolean(author?.name?.toLowerCase().includes('shashwat'));
+  const demo = author && !isShashwat ? getDemoAuthorProfile(author) : null;
 
   const openExternalUrl = (url: string) => {
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
@@ -157,11 +156,12 @@ export function BlogAuthorModal({ visible, author, onClose }: BlogAuthorModalPro
 
   return (
     <Modal
-      visible={visible}
+      visible={Boolean(visible && author)}
       transparent
       animationType="fade"
       onRequestClose={onClose}
     >
+      {author ? (
       <View style={styles.backdrop}>
         <TouchableOpacity
           style={StyleSheet.absoluteFill}
@@ -180,7 +180,7 @@ export function BlogAuthorModal({ visible, author, onClose }: BlogAuthorModalPro
           {/* Header Banner */}
           <View style={styles.header}>
             <View style={styles.headerLeft}>
-              <UserAvatar uri={author.avatar} style={styles.avatar} resizeMode="cover" />
+              <UserAvatar uri={DEFAULT_MOCK_AVATAR} style={styles.avatar} resizeMode="cover" />
               <View style={styles.headerInfo}>
                 <View style={styles.badgeRow}>
                   <View style={styles.authorBadge}>
@@ -446,6 +446,7 @@ export function BlogAuthorModal({ visible, author, onClose }: BlogAuthorModalPro
           </ScrollView>
         </View>
       </View>
+      ) : null}
     </Modal>
   );
 }
@@ -453,6 +454,7 @@ export function BlogAuthorModal({ visible, author, onClose }: BlogAuthorModalPro
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
+    zIndex: 9999,
     backgroundColor: 'rgba(15, 23, 42, 0.6)',
     justifyContent: 'center',
     alignItems: 'center',

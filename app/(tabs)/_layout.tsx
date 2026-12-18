@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router";
-import { Home, Compass, User, MessageSquare, Bell, Users } from "lucide-react-native";
+import { Home, Compass, User, MessageSquare, Bell, Users, PlayCircle } from "lucide-react-native";
 import React, { useMemo } from "react";
 import { Platform, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -137,6 +137,21 @@ export default function TabLayout() {
             headerShown: false,
             tabBarIcon: ({ color, focused }) => (
               <Users
+                size={isMobile ? 19 : 24}
+                color={color}
+                fill={focused ? color : 'none'}
+                strokeWidth={focused ? 2 : 2}
+              />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="courses"
+          options={{
+            title: "Courses",
+            headerShown: false,
+            tabBarIcon: ({ color, focused }) => (
+              <PlayCircle
                 size={isMobile ? 19 : 24}
                 color={color}
                 fill={focused ? color : 'none'}

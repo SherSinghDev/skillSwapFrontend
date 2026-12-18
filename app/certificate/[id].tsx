@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Share, Platform, Alert, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -10,9 +10,11 @@ import { useSafeTopInset } from '@/lib/safeArea';
 import { useCurrentUser } from '@/providers/current-user';
 import { useSkillSwaps } from '@/providers/skill-swaps';
 import { useClasses } from '@/providers/classes';
+import url from '@/constants/backurl';
 import {
   buildSwapCertificates,
   buildClassCertificates,
+  buildCourseCertificates,
   generateCertificateHTML,
   getCertificateLabel,
   formatDate,
@@ -30,13 +32,25 @@ export default function CertificateScreen() {
   const { swaps } = useSkillSwaps();
   const { classes, enrollments } = useClasses();
   const [downloading, setDownloading] = useState(false);
+  const [courseEnrollments, setCourseEnrollments] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!currentUser?.id || currentUser.id === '1') return;
+    fetch(`${url}/courses/my-learning/${currentUser.id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (Array.isArray(d)) setCourseEnrollments(d);
+      })
+      .catch(() => {});
+  }, [currentUser?.id]);
 
   const allCertificates = useMemo<CertificateData[]>(() => {
     if (!currentUser) return [];
     const swapCerts = buildSwapCertificates(swaps, currentUser, allUsers);
     const classCerts = buildClassCertificates(classes, enrollments as any, currentUser, allUsers);
-    return [...swapCerts, ...classCerts];
-  }, [swaps, currentUser, allUsers, classes, enrollments]);
+    const courseCerts = buildCourseCertificates(courseEnrollments, currentUser, allUsers);
+    return [...swapCerts, ...classCerts, ...courseCerts];
+  }, [swaps, currentUser, allUsers, classes, enrollments, courseEnrollments]);
 
   const cert = useMemo(() => allCertificates.find(c => c.id === id), [allCertificates, id]);
 

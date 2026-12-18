@@ -4,7 +4,7 @@ import type { SkillSwapRequest, GroupClass, User, Skill } from '@/types';
 //  Leteski Certificate System
 // ============================================================
 
-export type CertificateType = 'swap_completion' | 'class_teaching' | 'class_completion';
+export type CertificateType = 'swap_completion' | 'class_teaching' | 'class_completion' | 'course_completion';
 
 export interface CertificateData {
   id: string;
@@ -143,6 +143,42 @@ export function buildClassCertificates(
   return certs;
 }
 
+export function buildCourseCertificates(
+  courseEnrollments: any[],
+  currentUser: User | null | undefined,
+  allUsers: User[],
+): CertificateData[] {
+  if (!currentUser || !Array.isArray(courseEnrollments)) return [];
+  const certs: CertificateData[] = [];
+
+  for (const enr of courseEnrollments) {
+    if (Number(enr?.progressPercent || 0) < 100 && !enr?.completedAt) continue;
+    const course = typeof enr.courseId === 'object' ? enr.courseId : null;
+    if (!course) continue;
+    const teacherObj = typeof course.teacherId === 'object' ? course.teacherId : null;
+    const teacherIdStr = String(teacherObj?._id || course.teacherId || enr.teacherId || '');
+    const matchedTeacher =
+      teacherObj ||
+      allUsers.find((u) => String(u.id) === teacherIdStr || String((u as any)._id) === teacherIdStr);
+
+    certs.push({
+      id: `cert-course-${course._id}`,
+      type: 'course_completion',
+      recipientName: currentUser.name || 'Student',
+      skillTitle: course.title,
+      skillCategory: course.category || 'General',
+      skillLevel: course.level || 'Intermediate',
+      partnerName: matchedTeacher?.name || 'Leteski Instructor',
+      completedAt: enr.completedAt || enr.updatedAt || new Date().toISOString(),
+      certificateNumber: generateCertificateNumber(`course-${course._id}-${currentUser.id}`),
+      role: 'learner',
+      sessionId: String(course._id),
+    });
+  }
+
+  return certs;
+}
+
 const typeLabels: Record<CertificateType, { title: string; subtitle: string }> = {
   swap_completion: {
     title: 'Certificate of Skill Exchange',
@@ -155,6 +191,10 @@ const typeLabels: Record<CertificateType, { title: string; subtitle: string }> =
   class_completion: {
     title: 'Certificate of Completion',
     subtitle: 'Group Class Attended',
+  },
+  course_completion: {
+    title: 'Certificate of Course Completion',
+    subtitle: 'Pre-Recorded Course',
   },
 };
 

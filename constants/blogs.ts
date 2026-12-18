@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import url from '@/constants/backurl';
+import { DEFAULT_MOCK_AVATAR } from '@/lib/resolveImageUrl';
 
 export const ADMIN_BLOGS_STORAGE_KEY = '@skillswap/admin_blogs';
 
@@ -64,7 +65,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: 'Alex Morgan',
       role: 'Staff Frontend Engineer & Mentor',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?fit=crop&w=150&h=150&q=80&auto=format',
+      avatar: DEFAULT_MOCK_AVATAR,
     },
     publishedAt: 'Nov 22, 2026',
     readTime: '5 min read',
@@ -113,7 +114,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: 'Priya Sharma',
       role: 'Creative Director & Design Instructor',
-      avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?fit=crop&w=150&h=150&q=80&auto=format',
+      avatar: DEFAULT_MOCK_AVATAR,
     },
     publishedAt: 'Nov 20, 2026',
     readTime: '6 min read',
@@ -155,7 +156,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: 'David Ross',
       role: 'Career Strategy Coach & ESL Specialist',
-      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?fit=crop&w=150&h=150&q=80&auto=format',
+      avatar: DEFAULT_MOCK_AVATAR,
     },
     publishedAt: 'Nov 18, 2026',
     readTime: '4 min read',
@@ -196,7 +197,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: 'Sara Chen',
       role: 'Product Lead & Community Architect',
-      avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?fit=crop&w=150&h=150&q=80&auto=format',
+      avatar: DEFAULT_MOCK_AVATAR,
     },
     publishedAt: 'Nov 15, 2026',
     readTime: '5 min read',
@@ -236,7 +237,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: 'Carlos Ramirez',
       role: 'Native Spanish Coach & Translator',
-      avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?fit=crop&w=150&h=150&q=80&auto=format',
+      avatar: DEFAULT_MOCK_AVATAR,
     },
     publishedAt: 'Nov 12, 2026',
     readTime: '4 min read',
@@ -273,7 +274,7 @@ export const BLOG_POSTS: BlogPost[] = [
     author: {
       name: 'Rahul Verma',
       role: 'Senior Fullstack Engineer & Tech Mentor',
-      avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?fit=crop&w=150&h=150&q=80&auto=format',
+      avatar: DEFAULT_MOCK_AVATAR,
     },
     publishedAt: 'Nov 08, 2026',
     readTime: '6 min read',
@@ -301,6 +302,16 @@ export function getBlogPostBySlug(slug: string): BlogPost | undefined {
   return BLOG_POSTS.find((p) => p.slug.toLowerCase() === clean || p.id.toLowerCase() === clean);
 }
 
+function withMaleAuthorAvatar(post: BlogPost): BlogPost {
+  return {
+    ...post,
+    author: {
+      ...post.author,
+      avatar: DEFAULT_MOCK_AVATAR,
+    },
+  };
+}
+
 export async function getPersistedBlogBySlug(slug: string): Promise<BlogPost | undefined> {
   const clean = String(slug || '').trim().toLowerCase();
   try {
@@ -310,7 +321,7 @@ export async function getPersistedBlogBySlug(slug: string): Promise<BlogPost | u
     if (res.ok) {
       const data = await res.json();
       if (data?.blog) {
-        return data.blog as BlogPost;
+        return withMaleAuthorAvatar(data.blog as BlogPost);
       }
     }
   } catch {
@@ -333,7 +344,7 @@ function mergeBlogsWithDefaults(dbBlogs: BlogPost[]): BlogPost[] {
     if (!b || !b.slug) continue;
     seenIds.add(String(b.id));
     seenSlugs.add(String(b.slug).toLowerCase());
-    merged.push(b);
+    merged.push(withMaleAuthorAvatar(b));
   }
 
   for (const def of BLOG_POSTS) {
@@ -365,7 +376,7 @@ export async function getPersistedBlogs(): Promise<BlogPost[]> {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
+        return parsed.map(withMaleAuthorAvatar);
       }
     }
   } catch (e) {

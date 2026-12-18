@@ -62,6 +62,7 @@ import { getSkillsWithUsers } from '@/mocks/data';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
 import { BLOG_POSTS, BlogPost, getPersistedBlogs } from '@/constants/blogs';
 import { HOMEPAGE_FAQS, HOMEPAGE_FAQ_SCHEMA } from '@/constants/faqs';
+import { BlogAuthorModal, BlogAuthorInfo } from '@/components/web/BlogAuthorModal';
 
 const APP_LOGO = Platform.OS === 'web'
   ? { uri: '/logo-web.webp' }
@@ -432,6 +433,7 @@ export default function WebHomePage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [realPosts, setRealPosts] = useState<SkillPost[]>(LATEST_POSTS);
   const [homeBlogs, setHomeBlogs] = useState<BlogPost[]>(BLOG_POSTS);
+  const [selectedBlogAuthor, setSelectedBlogAuthor] = useState<BlogAuthorInfo | null>(null);
   const [isLoadingPosts, setIsLoadingPosts] = useState<boolean>(true);
   const [categoriesY, setCategoriesY] = useState<number>(0);
   const [isHydrated, setIsHydrated] = useState<boolean>(Platform.OS !== 'web');
@@ -1416,50 +1418,62 @@ export default function WebHomePage() {
 
               <View style={styles.homeBlogsGrid}>
                 {homeBlogs.slice(0, 3).map((post) => (
-                  <Link key={post.id} href={`/blogs/${post.slug}` as any} asChild>
-                    <TouchableOpacity
-                      style={StyleSheet.flatten([
-                        styles.homeBlogCard,
-                        isDesktop ? styles.homeBlogCard3Col : isTablet ? styles.homeBlogCard2Col : styles.homeBlogCard1Col,
-                      ])}
-                      activeOpacity={0.88}
-                      accessibilityRole="link"
-                    >
-                    <View style={styles.homeBlogCoverWrap}>
-                      <Image
-                        source={{ uri: post.coverImage }}
-                        style={styles.homeBlogCover}
-                        resizeMode="cover"
-                        {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
-                      />
-                      <View style={styles.homeBlogBadgeWrap}>
-                        <View style={[styles.categoryBadge, { backgroundColor: '#FFFFFF' }]}>
-                          <Text style={[styles.categoryBadgeText, { color: post.categoryColor }]}>
-                            {post.category}
-                          </Text>
+                  <View
+                    key={post.id}
+                    style={StyleSheet.flatten([
+                      styles.homeBlogCard,
+                      isDesktop ? styles.homeBlogCard3Col : isTablet ? styles.homeBlogCard2Col : styles.homeBlogCard1Col,
+                    ])}
+                  >
+                    <Link href={`/blogs/${post.slug}` as any} asChild>
+                      <TouchableOpacity activeOpacity={0.88} accessibilityRole="link">
+                        <View style={styles.homeBlogCoverWrap}>
+                          <Image
+                            source={{ uri: post.coverImage }}
+                            style={styles.homeBlogCover}
+                            resizeMode="cover"
+                            {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
+                          />
+                          <View style={styles.homeBlogBadgeWrap}>
+                            <View style={[styles.categoryBadge, { backgroundColor: '#FFFFFF' }]}>
+                              <Text style={[styles.categoryBadgeText, { color: post.categoryColor }]}>
+                                {post.category}
+                              </Text>
+                            </View>
+                          </View>
                         </View>
-                      </View>
-                    </View>
+                      </TouchableOpacity>
+                    </Link>
 
                     <View style={styles.homeBlogBody}>
-                      <View style={styles.homeBlogMetaRow}>
-                        <View style={styles.metaItem}>
-                          <Clock size={12} color="#64748B" />
-                          <Text style={styles.metaText}>{post.readTime}</Text>
-                        </View>
-                        <Text style={styles.metaDot}>•</Text>
-                        <Text style={styles.metaDateText}>{post.publishedAt}</Text>
-                      </View>
+                      <Link href={`/blogs/${post.slug}` as any} asChild>
+                        <TouchableOpacity activeOpacity={0.88} accessibilityRole="link">
+                          <View style={styles.homeBlogMetaRow}>
+                            <View style={styles.metaItem}>
+                              <Clock size={12} color="#64748B" />
+                              <Text style={styles.metaText}>{post.readTime}</Text>
+                            </View>
+                            <Text style={styles.metaDot}>•</Text>
+                            <Text style={styles.metaDateText}>{post.publishedAt}</Text>
+                          </View>
 
-                      <Text style={styles.homeBlogTitle} numberOfLines={2}>
-                        {post.title}
-                      </Text>
-                      <Text style={styles.homeBlogExcerpt} numberOfLines={3}>
-                        {post.excerpt}
-                      </Text>
+                          <Text style={styles.homeBlogTitle} numberOfLines={2}>
+                            {post.title}
+                          </Text>
+                          <Text style={styles.homeBlogExcerpt} numberOfLines={3}>
+                            {post.excerpt}
+                          </Text>
+                        </TouchableOpacity>
+                      </Link>
 
                       <View style={styles.homeBlogFooter}>
-                        <View style={styles.authorRowSmall}>
+                        <TouchableOpacity
+                          style={styles.authorRowSmall}
+                          activeOpacity={0.75}
+                          onPress={() => setSelectedBlogAuthor(post.author)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`View profile of ${post.author.name}`}
+                        >
                           <Image
                             source={{ uri: post.author.avatar }}
                             style={styles.authorAvatarSmall}
@@ -1469,16 +1483,17 @@ export default function WebHomePage() {
                           <Text style={styles.authorNameSmall} numberOfLines={1}>
                             {post.author.name}
                           </Text>
-                        </View>
+                        </TouchableOpacity>
 
-                        <View style={styles.cardReadLink}>
-                          <Text style={styles.cardReadLinkText}>Read Guide</Text>
-                          <ArrowRight size={14} color="#4F46E5" />
-                        </View>
+                        <Link href={`/blogs/${post.slug}` as any} asChild>
+                          <TouchableOpacity style={styles.cardReadLink} activeOpacity={0.85} accessibilityRole="link">
+                            <Text style={styles.cardReadLinkText}>Read Guide</Text>
+                            <ArrowRight size={14} color="#4F46E5" />
+                          </TouchableOpacity>
+                        </Link>
                       </View>
                     </View>
-                    </TouchableOpacity>
-                  </Link>
+                  </View>
                 ))}
               </View>
 
@@ -1703,6 +1718,12 @@ export default function WebHomePage() {
           </>
         )}
       </ScrollView>
+
+      <BlogAuthorModal
+        visible={!!selectedBlogAuthor}
+        author={selectedBlogAuthor}
+        onClose={() => setSelectedBlogAuthor(null)}
+      />
     </View>
   );
 }

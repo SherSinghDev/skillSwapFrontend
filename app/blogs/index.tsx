@@ -247,39 +247,46 @@ export default function BlogsPage() {
                 <WebH2 style={styles.featuredSectionTitle}>Editor's Pick</WebH2>
               </View>
 
-              <Link href={`/blogs/${featuredPost.slug}` as any} asChild>
-                <TouchableOpacity
-                  style={StyleSheet.flatten([styles.featuredCard, isMobile && styles.featuredCardMobile])}
-                  activeOpacity={0.92}
-                  accessibilityRole="link"
-                >
-                <Image source={{ uri: featuredPost.coverImage }} style={[styles.featuredImage, isMobile && styles.featuredImageMobile]} resizeMode="cover" />
+              <View style={StyleSheet.flatten([styles.featuredCard, isMobile && styles.featuredCardMobile])}>
+                <Link href={`/blogs/${featuredPost.slug}` as any} asChild>
+                  <TouchableOpacity
+                    style={StyleSheet.flatten([styles.featuredImage, isMobile && styles.featuredImageMobile])}
+                    activeOpacity={0.92}
+                    accessibilityRole="link"
+                  >
+                    <Image
+                      source={{ uri: featuredPost.coverImage }}
+                      style={{ width: '100%', height: '100%' }}
+                      resizeMode="cover"
+                    />
+                  </TouchableOpacity>
+                </Link>
 
                 <View style={[styles.featuredContent, isMobile && styles.featuredContentMobile]}>
-                  <View style={styles.featuredMetaRow}>
-                    <View style={[styles.categoryBadge, { backgroundColor: '#EEF2FF' }]}>
-                      <Text style={[styles.categoryBadgeText, { color: featuredPost.categoryColor }]}>
-                        {featuredPost.category}
-                      </Text>
-                    </View>
-                    <View style={styles.metaTimeWrap}>
-                      <Clock size={13} color="#64748B" />
-                      <Text style={styles.metaTimeText}>{featuredPost.readTime}</Text>
-                    </View>
-                  </View>
+                  <Link href={`/blogs/${featuredPost.slug}` as any} asChild>
+                    <TouchableOpacity activeOpacity={0.9} accessibilityRole="link">
+                      <View style={styles.featuredMetaRow}>
+                        <View style={[styles.categoryBadge, { backgroundColor: '#EEF2FF' }]}>
+                          <Text style={[styles.categoryBadgeText, { color: featuredPost.categoryColor }]}>
+                            {featuredPost.category}
+                          </Text>
+                        </View>
+                        <View style={styles.metaTimeWrap}>
+                          <Clock size={13} color="#64748B" />
+                          <Text style={styles.metaTimeText}>{featuredPost.readTime}</Text>
+                        </View>
+                      </View>
 
-                  <Text style={[styles.featuredTitle, isMobile && styles.featuredTitleMobile]}>{featuredPost.title}</Text>
-                  <Text style={[styles.featuredExcerpt, isMobile && styles.featuredExcerptMobile]}>{featuredPost.excerpt}</Text>
+                      <Text style={[styles.featuredTitle, isMobile && styles.featuredTitleMobile]}>{featuredPost.title}</Text>
+                      <Text style={[styles.featuredExcerpt, isMobile && styles.featuredExcerptMobile]}>{featuredPost.excerpt}</Text>
+                    </TouchableOpacity>
+                  </Link>
 
                   <View style={styles.featuredAuthorRow}>
                     <TouchableOpacity
                       style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}
                       activeOpacity={0.75}
-                      onPress={(e: any) => {
-                        e?.preventDefault?.();
-                        e?.stopPropagation?.();
-                        setSelectedAuthor(featuredPost.author);
-                      }}
+                      onPress={() => setSelectedAuthor(featuredPost.author)}
                       accessibilityRole="button"
                       accessibilityLabel={`View profile of ${featuredPost.author.name}`}
                     >
@@ -289,14 +296,15 @@ export default function BlogsPage() {
                         <Text style={styles.authorRole}>{featuredPost.author.role}</Text>
                       </View>
                     </TouchableOpacity>
-                    <View style={styles.readMoreBtn}>
-                      <Text style={styles.readMoreBtnText}>Read Article</Text>
-                      <ArrowRight size={14} color="#6366F1" />
-                    </View>
+                    <Link href={`/blogs/${featuredPost.slug}` as any} asChild>
+                      <TouchableOpacity style={styles.readMoreBtn} activeOpacity={0.85} accessibilityRole="link">
+                        <Text style={styles.readMoreBtnText}>Read Article</Text>
+                        <ArrowRight size={14} color="#6366F1" />
+                      </TouchableOpacity>
+                    </Link>
                   </View>
                 </View>
-                </TouchableOpacity>
-              </Link>
+              </View>
             </View>
           )}
 
@@ -333,46 +341,45 @@ export default function BlogsPage() {
             ) : (
               <View style={[styles.blogGrid, isDesktop ? styles.blogGrid3Col : isTablet ? styles.blogGrid2Col : styles.blogGrid1Col]}>
                 {filteredPosts.map((post) => (
-                  <Link key={post.id} href={`/blogs/${post.slug}` as any} asChild>
-                    <TouchableOpacity
-                      style={styles.blogCard}
-                      activeOpacity={0.9}
-                      accessibilityRole="link"
-                    >
-                    <View style={styles.blogCardImageWrap}>
-                      <Image source={{ uri: post.coverImage }} style={styles.blogCardImage} resizeMode="cover" />
-                      <View style={[styles.cardBadge, { backgroundColor: '#FFFFFF' }]}>
-                        <Text style={[styles.cardBadgeText, { color: post.categoryColor }]}>
-                          {post.category}
-                        </Text>
-                      </View>
-                    </View>
+                  <View key={post.id} style={styles.blogCard}>
+                    <Link href={`/blogs/${post.slug}` as any} asChild>
+                      <TouchableOpacity activeOpacity={0.9} accessibilityRole="link">
+                        <View style={styles.blogCardImageWrap}>
+                          <Image source={{ uri: post.coverImage }} style={styles.blogCardImage} resizeMode="cover" />
+                          <View style={[styles.cardBadge, { backgroundColor: '#FFFFFF' }]}>
+                            <Text style={[styles.cardBadgeText, { color: post.categoryColor }]}>
+                              {post.category}
+                            </Text>
+                          </View>
+                        </View>
+                      </TouchableOpacity>
+                    </Link>
 
                     <View style={styles.blogCardBody}>
-                      <View style={styles.blogCardMeta}>
-                        <Clock size={12} color="#64748B" />
-                        <Text style={styles.blogCardMetaText}>{post.readTime}</Text>
-                        <Text style={styles.blogCardMetaDot}>•</Text>
-                        <Text style={styles.blogCardMetaText}>{post.publishedAt}</Text>
-                      </View>
+                      <Link href={`/blogs/${post.slug}` as any} asChild>
+                        <TouchableOpacity activeOpacity={0.9} accessibilityRole="link">
+                          <View style={styles.blogCardMeta}>
+                            <Clock size={12} color="#64748B" />
+                            <Text style={styles.blogCardMetaText}>{post.readTime}</Text>
+                            <Text style={styles.blogCardMetaDot}>•</Text>
+                            <Text style={styles.blogCardMetaText}>{post.publishedAt}</Text>
+                          </View>
 
-                      <Text style={styles.blogCardTitle} numberOfLines={2}>
-                        {post.title}
-                      </Text>
+                          <Text style={styles.blogCardTitle} numberOfLines={2}>
+                            {post.title}
+                          </Text>
 
-                      <Text style={styles.blogCardExcerpt} numberOfLines={3}>
-                        {post.excerpt}
-                      </Text>
+                          <Text style={styles.blogCardExcerpt} numberOfLines={3}>
+                            {post.excerpt}
+                          </Text>
+                        </TouchableOpacity>
+                      </Link>
 
                       <View style={styles.blogCardFooter}>
                         <TouchableOpacity
                           style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 80 }}
                           activeOpacity={0.75}
-                          onPress={(e: any) => {
-                            e?.preventDefault?.();
-                            e?.stopPropagation?.();
-                            setSelectedAuthor(post.author);
-                          }}
+                          onPress={() => setSelectedAuthor(post.author)}
                           accessibilityRole="button"
                           accessibilityLabel={`View profile of ${post.author.name}`}
                         >
@@ -386,13 +393,14 @@ export default function BlogsPage() {
                             </Text>
                           </View>
                         </TouchableOpacity>
-                        <View style={styles.cardArrowLink}>
-                          <ArrowRight size={16} color="#6366F1" />
-                        </View>
+                        <Link href={`/blogs/${post.slug}` as any} asChild>
+                          <TouchableOpacity style={styles.cardArrowLink} activeOpacity={0.8} accessibilityRole="link">
+                            <ArrowRight size={16} color="#6366F1" />
+                          </TouchableOpacity>
+                        </Link>
                       </View>
                     </View>
-                    </TouchableOpacity>
-                  </Link>
+                  </View>
                 ))}
               </View>
             )}

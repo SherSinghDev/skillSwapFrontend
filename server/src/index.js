@@ -17,6 +17,7 @@ const promotionsRoutes = require('./controllers/promotions');
 const paymentRoutes = require('./controllers/payment');
 const earningsRoutes = require('./controllers/earnings');
 const classRoutes = require('./controllers/classes');
+const courseRoutes = require('./controllers/courses');
 const reportsRoutes = require('./controllers/reports');
 const aiRoutes = require('./controllers/ai');
 const blogRoutes = require('./controllers/blogs');
@@ -32,7 +33,7 @@ db()
 
 // Ensure all upload directories exist
 const uploadsBaseDir = path.resolve(__dirname, '../assets/uploads');
-['avatars', 'certificates', 'classes', 'attachments', 'verifications'].forEach(sub => {
+['avatars', 'certificates', 'classes', 'courses', 'attachments', 'verifications'].forEach(sub => {
     const dir = path.join(uploadsBaseDir, sub);
     if (!fs.existsSync(dir)) {
         fs.mkdirSync(dir, { recursive: true });
@@ -90,6 +91,8 @@ app.use('/payments', paymentRoutes);
 app.use('/earnings', earningsRoutes);
 app.use('/classes', classRoutes);
 app.use('/api/classes', classRoutes);
+app.use('/courses', courseRoutes);
+app.use('/api/courses', courseRoutes);
 app.use('/reports', reportsRoutes);
 app.use('/ai', aiRoutes);
 app.use('/api/ai', aiRoutes);
