@@ -222,6 +222,9 @@ export default function CoursePlayerScreen() {
                     key={playbackUrl}
                     src={playbackUrl}
                     controls
+                    controlsList="nodownload noremoteplayback"
+                    disablePictureInPicture
+                    onContextMenu={(e: any) => e.preventDefault()}
                     autoPlay
                     onLoadedMetadata={() => {
                       if (
@@ -242,7 +245,7 @@ export default function CoursePlayerScreen() {
                   <WebView
                     key={playbackUrl}
                     source={{
-                      html: `<html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;"><video id="v" src="${playbackUrl}" controls autoplay playsinline style="width:100%;max-height:100%;"></video><script>var v=document.getElementById('v');v.playbackRate=${playbackSpeed};v.onended=function(){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('ENDED');};</script></body></html>`,
+                      html: `<html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;"><video id="v" src="${playbackUrl}" controls controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false;" autoplay playsinline style="width:100%;max-height:100%;"></video><script>var v=document.getElementById('v');v.playbackRate=${playbackSpeed};v.onended=function(){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('ENDED');};</script></body></html>`,
                     }}
                     onMessage={(e) => {
                       if (e.nativeEvent.data === 'ENDED') {

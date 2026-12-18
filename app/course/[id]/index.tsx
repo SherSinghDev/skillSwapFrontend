@@ -650,13 +650,16 @@ export default function CourseDetailScreen() {
                     <video
                       src={previewModal.videoUrl}
                       controls
+                      controlsList="nodownload noremoteplayback"
+                      disablePictureInPicture
+                      onContextMenu={(e: any) => e.preventDefault()}
                       autoPlay
                       style={{ width: '100%', height: '100%', backgroundColor: '#000' }}
                     />
                   ) : (
                     <WebView
                       source={{
-                        html: `<html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;"><video src="${previewModal.videoUrl}" controls autoplay playsinline style="width:100%;max-height:100%;"></video></body></html>`,
+                        html: `<html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;"><video src="${previewModal.videoUrl}" controls controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false;" autoplay playsinline style="width:100%;max-height:100%;"></video></body></html>`,
                       }}
                       allowsFullscreenVideo
                       mediaPlaybackRequiresUserAction={false}
