@@ -147,7 +147,7 @@ router.get('/', async (req, res) => {
     }
     if (search && String(search).trim()) {
       const rx = new RegExp(String(search).trim(), 'i');
-      filter.$or = [{ title: rx }, { subtitle: rx }, { description: rx }, { category: rx }];
+      filter.$or = [{ title: rx }, { subtitle: rx }, { description: rx }, { category: rx }, { subCategory: rx }];
     }
 
     const courses = await Course.find(filter)
@@ -260,6 +260,7 @@ router.post('/', async (req, res) => {
       subtitle,
       description,
       category,
+      subCategory,
       level,
       language,
       thumbnail,
@@ -284,6 +285,7 @@ router.post('/', async (req, res) => {
       subtitle: subtitle ? String(subtitle).trim() : '',
       description: description || '',
       category: category || 'Technology',
+      subCategory: subCategory ? String(subCategory).trim() : '',
       level: level || 'All Levels',
       language: language || 'English',
       thumbnail: thumbnail || '',
@@ -321,6 +323,7 @@ router.put('/:id', async (req, res) => {
       subtitle,
       description,
       category,
+      subCategory,
       level,
       language,
       thumbnail,
@@ -342,6 +345,7 @@ router.put('/:id', async (req, res) => {
     if (subtitle !== undefined) course.subtitle = String(subtitle).trim();
     if (description !== undefined) course.description = description;
     if (category !== undefined) course.category = category;
+    if (subCategory !== undefined) course.subCategory = String(subCategory).trim();
     if (level !== undefined) course.level = level;
     if (language !== undefined) course.language = language;
     if (thumbnail !== undefined) course.thumbnail = thumbnail;

@@ -50,6 +50,7 @@ const courseSchema = new mongoose.Schema(
     subtitle: { type: String, default: '', trim: true },
     description: { type: String, default: '' },
     category: { type: String, default: 'Technology', index: true },
+    subCategory: { type: String, default: '', trim: true },
     level: {
       type: String,
       enum: ['Beginner', 'Intermediate', 'Advanced', 'All Levels'],

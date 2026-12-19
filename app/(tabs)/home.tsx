@@ -13,7 +13,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { RefreshCcw, Star, TrendingUp, Users, Zap, GraduationCap, BookOpen, ArrowLeftRight, Sparkles, Bell, Bot, ChevronLeft, ChevronRight, BadgeCheck } from 'lucide-react-native';
+import { RefreshCcw, Star, TrendingUp, Users, Zap, GraduationCap, BookOpen, ArrowLeftRight, Sparkles, Bell, Bot, ChevronLeft, ChevronRight, BadgeCheck, PlayCircle } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Colors from '../../constants/colors';
 import { getSkillsWithUsers } from '../../mocks/data';
@@ -30,6 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeTopInset } from '@/lib/safeArea';
 import { resolveImageUrl } from '../../lib/resolveImageUrl';
 import { sortByNewestFirst } from '@/lib/timestamps';
+import { CourseItem, formatDuration, resolveCourseAssetUrl } from '@/lib/courses';
 import {
   MAIN_CATEGORIES,
   getSubcategoriesForCategory,
@@ -77,6 +78,11 @@ export default function HomeScreen() {
   const teacherClassesScrollRef = useRef<ScrollView>(null);
   const teacherClassesPosRef = useRef({ x: 0, contentWidth: 0, layoutWidth: 0 });
   const [teacherClassesNav, setTeacherClassesNav] = useState({ canLeft: false, canRight: true });
+
+  const trendingCoursesScrollRef = useRef<ScrollView>(null);
+  const trendingCoursesPosRef = useRef({ x: 0, contentWidth: 0, layoutWidth: 0 });
+  const [trendingCoursesNav, setTrendingCoursesNav] = useState({ canLeft: false, canRight: true });
+  const [trendingCourses, setTrendingCourses] = useState<CourseItem[]>([]);
 
   const updateCarouselMetrics = (
     posRef: React.MutableRefObject<{ x: number; contentWidth: number; layoutWidth: number }>,
@@ -250,15 +256,35 @@ export default function HomeScreen() {
     }
   }, [fetchSkillsData]);
 
+  const fetchTrendingCourses = useCallback(async () => {
+    try {
+      const res = await fetch(`${url}/courses`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          const sorted = [...data].sort((a, b) => {
+            const diff = Number(b.enrolledCount || 0) - Number(a.enrolledCount || 0);
+            if (diff !== 0) return diff;
+            return Number(b.rating || 0) - Number(a.rating || 0);
+          });
+          setTrendingCourses(sorted);
+        }
+      }
+    } catch (err) {
+      console.warn('[Home] Failed fetching trending courses:', err);
+    }
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       if (activeRole === 'learner' || activeRole === 'swap') {
         fetchSkillsData(true);
+        fetchTrendingCourses();
       }
       if (activeRole === 'learner') {
         fetchHomePromotions();
       }
-    }, [activeRole, fetchSkillsData, fetchHomePromotions])
+    }, [activeRole, fetchSkillsData, fetchTrendingCourses, fetchHomePromotions])
   );
 
   const handleRefresh = async () => {
@@ -268,6 +294,7 @@ export default function HomeScreen() {
       await Promise.race([
         Promise.all([
           fetchSkillsData(true),
+          fetchTrendingCourses(),
           refreshRecommendations(),
         ]),
         timeoutPromise,
@@ -485,7 +512,7 @@ export default function HomeScreen() {
           <View style={{ width: '100%', maxWidth: 1120, gap: 20 }}>
             {/* Top Header */}
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-              <View style={{ gap: 4 }}>
+              <View style={{ gap: 4, flexShrink: 1, maxWidth: '100%', ...(isSmallScreen ? { width: '100%' } : { flex: 1 }) }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#EEF2FF', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
                   <GraduationCap size={14} color="#4F46E5" />
                   <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#4F46E5' }}>Teacher Dashboard</Text>
@@ -493,29 +520,57 @@ export default function HomeScreen() {
                 <Text style={{ fontSize: isSmallScreen ? 22 : 28, fontWeight: '800', color: '#0F172A' }}>
                   Welcome back, {userDisplayName || formatUsername(currentUser, allUsers, 'Teacher')}
                 </Text>
-                <Text style={{ fontSize: 13.5, color: '#64748B' }}>
+                <Text style={{ fontSize: 13.5, color: '#64748B', flexShrink: 1, lineHeight: 19 }}>
                   Manage your skills, live classes, and track your teaching earnings.
                 </Text>
               </View>
 
-              <TouchableOpacity
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 6,
-                  backgroundColor: '#FFFFFF',
-                  borderWidth: 1,
-                  borderColor: '#E2E8F0',
-                  paddingHorizontal: 14,
-                  paddingVertical: 9,
-                  borderRadius: 999,
-                }}
-                onPress={() => router.push('/select-role' as any)}
-                activeOpacity={0.85}
-              >
-                <ArrowLeftRight size={14} color="#4F46E5" />
-                <Text style={{ fontSize: 13, fontWeight: '700', color: '#4F46E5' }}>Switch Role</Text>
-              </TouchableOpacity>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <TouchableOpacity
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    backgroundColor: '#FFFFFF',
+                    borderWidth: 1,
+                    borderColor: '#E2E8F0',
+                    paddingHorizontal: 14,
+                    paddingVertical: 9,
+                    borderRadius: 999,
+                  }}
+                  onPress={() => router.push('/select-role' as any)}
+                  activeOpacity={0.85}
+                >
+                  <ArrowLeftRight size={14} color="#4F46E5" />
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: '#4F46E5' }}>Switch Role</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={{
+                    width: isSmallScreen ? 38 : 42,
+                    height: isSmallScreen ? 38 : 42,
+                    borderRadius: 999,
+                    backgroundColor: '#FFFFFF',
+                    borderWidth: 1,
+                    borderColor: '#E2E8F0',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    position: 'relative',
+                  }}
+                  onPress={() => router.push('/(tabs)/notifications' as any)}
+                  activeOpacity={0.8}
+                  testID="teacher-home-alerts-bell-button"
+                >
+                  <Bell size={isSmallScreen ? 18 : 20} color="#4F46E5" />
+                  {unreadCount > 0 && (
+                    <View style={[styles.bellBadge, isSmallScreen && styles.bellBadgeSmall]}>
+                      <Text style={[styles.bellBadgeText, isSmallScreen && styles.bellBadgeTextSmall]}>
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                      </Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              </View>
               <TouchableOpacity
                 style={{
                   flexDirection: 'row',
@@ -1483,6 +1538,142 @@ export default function HomeScreen() {
           </View>
           </>
           )}
+
+          {/* Trending Courses Carousel (Learner & Swapper roles, sorted by total purchased) */}
+          {trendingCourses.length > 0 && (() => {
+            const tcCardWidth = isSmallScreen
+              ? horizontalCardWidth
+              : isDesktop
+                ? Math.floor((contentMaxWidth - skillGridPadding * 2 - 3 * skillGridGap) / 4)
+                : 280;
+
+            return (
+              <View style={[styles.section, isSmallScreen && styles.sectionSmall]} testID="trending-courses-section">
+                <View style={[styles.matchesHeader, isSmallScreen && styles.matchesHeaderSmall, isDesktop && { paddingHorizontal: 28 }]}>
+                  <View style={[styles.matchesTitleGroup, isSmallScreen && styles.matchesTitleGroupSmall]}>
+                    <Text style={[styles.matchesTitle, isSmallScreen && styles.matchesTitleSmall]}>Trending Courses</Text>
+                    <Text style={[styles.matchesSubtitle, isSmallScreen && styles.matchesSubtitleSmall]}>
+                      Most purchased courses
+                    </Text>
+                  </View>
+                  <View style={[styles.carouselNavRow, isSmallScreen && styles.carouselNavRowSmall]}>
+                    <TouchableOpacity
+                      style={[styles.carouselNavBtn, isSmallScreen && styles.carouselNavBtnSmall, !trendingCoursesNav.canLeft && styles.carouselNavBtnDisabled]}
+                      onPress={() => handleScrollCarouselStep(trendingCoursesScrollRef, trendingCoursesPosRef, setTrendingCoursesNav, 'left', isSmallScreen ? (horizontalCardWidth + horizontalCardGap) : 300)}
+                      activeOpacity={0.7}
+                      disabled={!trendingCoursesNav.canLeft}
+                    >
+                      <ChevronLeft size={isSmallScreen ? 14 : 16} color={!trendingCoursesNav.canLeft ? '#CCC' : '#333'} />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.carouselNavBtn, isSmallScreen && styles.carouselNavBtnSmall, !trendingCoursesNav.canRight && styles.carouselNavBtnDisabled]}
+                      onPress={() => handleScrollCarouselStep(trendingCoursesScrollRef, trendingCoursesPosRef, setTrendingCoursesNav, 'right', isSmallScreen ? (horizontalCardWidth + horizontalCardGap) : 300)}
+                      activeOpacity={0.7}
+                      disabled={!trendingCoursesNav.canRight}
+                    >
+                      <ChevronRight size={isSmallScreen ? 14 : 16} color={!trendingCoursesNav.canRight ? '#CCC' : '#333'} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                <ScrollView
+                  ref={trendingCoursesScrollRef}
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ paddingHorizontal: isSmallScreen ? horizontalScrollPadding : skillGridPadding }}
+                  onLayout={(e) => updateCarouselMetrics(trendingCoursesPosRef, setTrendingCoursesNav, { layoutWidth: e.nativeEvent.layout.width })}
+                  onContentSizeChange={(w) => updateCarouselMetrics(trendingCoursesPosRef, setTrendingCoursesNav, { contentWidth: w })}
+                  onScroll={(e) => {
+                    updateCarouselMetrics(trendingCoursesPosRef, setTrendingCoursesNav, {
+                      x: e.nativeEvent.contentOffset.x,
+                      contentWidth: e.nativeEvent.contentSize.width,
+                      layoutWidth: e.nativeEvent.layoutMeasurement.width,
+                    });
+                  }}
+                  scrollEventThrottle={16}
+                >
+                  {trendingCourses.map((course) => {
+                    const teacherObj = typeof course.teacherId === 'object' ? course.teacherId : null;
+                    const teacherHandle = teacherObj?.username
+                      ? `@${teacherObj.username}`
+                      : teacherObj?.name || 'Instructor';
+                    const thumbUri = course.thumbnail
+                      ? resolveCourseAssetUrl(course.thumbnail)
+                      : DEFAULT_SKILL_IMAGE;
+
+                    return (
+                      <TouchableOpacity
+                        key={course._id}
+                        style={{
+                          width: tcCardWidth,
+                          marginRight: isSmallScreen ? horizontalCardGap : skillGridGap,
+                          backgroundColor: '#FFFFFF',
+                          borderRadius: 16,
+                          overflow: 'hidden',
+                          borderWidth: 1,
+                          borderColor: '#E2E8F0',
+                        }}
+                        onPress={() => router.push(`/course/${course._id}` as any)}
+                        activeOpacity={0.85}
+                      >
+                        <View style={{ position: 'relative' }}>
+                          {course.thumbnail ? (
+                            <Image
+                              source={{ uri: thumbUri }}
+                              style={{ width: '100%', height: isSmallScreen ? 104 : isDesktop ? 136 : 145, backgroundColor: '#EEF2FF' }}
+                              resizeMode="cover"
+                            />
+                          ) : (
+                            <View style={{ width: '100%', height: isSmallScreen ? 104 : isDesktop ? 136 : 145, backgroundColor: '#EEF2FF', justifyContent: 'center', alignItems: 'center' }}>
+                              <PlayCircle size={32} color="#6366F1" />
+                            </View>
+                          )}
+                          <View style={{ position: 'absolute', top: 8, left: 8, backgroundColor: '#4F46E5', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
+                            <Text style={{ fontSize: 9.5, fontWeight: '800', color: '#FFFFFF' }}>
+                              {Number(course.priceInr || 0) > 0 ? `₹${course.priceInr}` : 'Free'}
+                            </Text>
+                          </View>
+                        </View>
+
+                        <View style={{ padding: isSmallScreen ? 10 : isDesktop ? 14 : 15, gap: isSmallScreen ? 5 : 7 }}>
+                          <Text style={{ fontSize: isSmallScreen ? 9.5 : 11, fontWeight: '700', color: '#4F46E5', textTransform: 'uppercase' }} numberOfLines={1}>
+                            {course.category}{course.subCategory ? ` • ${course.subCategory}` : ''}
+                          </Text>
+
+                          <Text style={{ fontSize: isSmallScreen ? 13 : isDesktop ? 15 : 15.5, fontWeight: '800', color: '#0F172A' }} numberOfLines={2}>
+                            {course.title}
+                          </Text>
+
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <UserAvatar
+                              uri={teacherObj?.avatarUrl || teacherObj?.avatar || ''}
+                              style={{ width: 20, height: 20, borderRadius: 10 }}
+                              resizeMode="cover"
+                            />
+                            <Text style={{ fontSize: isSmallScreen ? 11 : 12.5, fontWeight: '600', color: '#475569', flex: 1 }} numberOfLines={1}>
+                              {teacherHandle}
+                            </Text>
+                          </View>
+
+                          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4, paddingTop: 2 }}>
+                            <Text style={{ fontSize: isSmallScreen ? 10.5 : 12, color: '#64748B', fontWeight: '600' }} numberOfLines={1}>
+                              {course.enrolledCount || 0} enrolled • {formatDuration(course.totalDurationSec)}
+                            </Text>
+                            {!isSmallScreen && (
+                              <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#4F46E5' }}>
+                                View →
+                              </Text>
+                            )}
+                          </View>
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            );
+          })()}
+
           <View style={[styles.section, isSmallScreen && styles.sectionSmall]}>
             <View style={[styles.sectionHeader, isSmallScreen && styles.sectionHeaderSmall, isDesktop && { paddingHorizontal: 28 }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: isSmallScreen ? 6 : 8, flex: 1 }}>

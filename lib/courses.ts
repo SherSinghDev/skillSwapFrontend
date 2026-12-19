@@ -54,6 +54,7 @@ export interface CourseItem {
   subtitle?: string;
   description?: string;
   category: string;
+  subCategory?: string;
   level: 'Beginner' | 'Intermediate' | 'Advanced' | 'All Levels';
   language: string;
   thumbnail?: string;

@@ -29,12 +29,15 @@ import {
 import url from '@/constants/backurl';
 import { useCurrentUser } from '@/providers/current-user';
 import {
-  COURSE_CATEGORIES,
   COURSE_LEVELS,
   CourseSection,
   uploadFileDirectToS3,
   resolveCourseAssetUrl,
 } from '@/lib/courses';
+import {
+  MAIN_CATEGORIES,
+  getSubcategoriesForCategory,
+} from '@/constants/categories';
 
 export default function CreateCourseScreen() {
   const router = useRouter();
@@ -48,6 +51,11 @@ export default function CreateCourseScreen() {
   const [subtitle, setSubtitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<string>('Technology');
+  const [customCategory, setCustomCategory] = useState<string>('');
+  const [useCustomCategory, setUseCustomCategory] = useState<boolean>(false);
+  const [subCategory, setSubCategory] = useState<string>('');
+  const [customSubCategory, setCustomSubCategory] = useState<string>('');
+  const [useCustomSubCategory, setUseCustomSubCategory] = useState<boolean>(false);
   const [level, setLevel] = useState<string>('Beginner');
   const [language, setLanguage] = useState('English');
   const [priceInr, setPriceInr] = useState('499');
@@ -67,7 +75,7 @@ export default function CreateCourseScreen() {
           videoKey: '',
           resourceKey: '',
           resourceName: '',
-          durationSec: 180,
+          durationSec: 0,
           isFreePreview: true,
         },
       ],
@@ -88,7 +96,23 @@ export default function CreateCourseScreen() {
         setTitle(c.title || '');
         setSubtitle(c.subtitle || '');
         setDescription(c.description || '');
-        setCategory(c.category || 'Technology');
+        const loadedCat = c.category || 'Technology';
+        if (MAIN_CATEGORIES.includes(loadedCat)) {
+          setCategory(loadedCat);
+          setUseCustomCategory(false);
+        } else {
+          setCustomCategory(loadedCat);
+          setUseCustomCategory(true);
+        }
+        const loadedSub = c.subCategory || '';
+        const knownSubs = getSubcategoriesForCategory(loadedCat);
+        if (!loadedSub || knownSubs.includes(loadedSub)) {
+          setSubCategory(loadedSub);
+          setUseCustomSubCategory(false);
+        } else {
+          setCustomSubCategory(loadedSub);
+          setUseCustomSubCategory(true);
+        }
         setLevel(c.level || 'Beginner');
         setLanguage(c.language || 'English');
         setPriceInr(String(c.priceInr ?? 0));
@@ -173,6 +197,42 @@ export default function CreateCourseScreen() {
     }
   };
 
+  const detectVideoDurationSec = (uri?: string, file?: any): Promise<number | null> => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      return Promise.resolve(null);
+    }
+    return new Promise((resolve) => {
+      try {
+        const videoEl = document.createElement('video');
+        videoEl.preload = 'metadata';
+        let objUrl = '';
+        if (file instanceof Blob) {
+          objUrl = URL.createObjectURL(file);
+          videoEl.src = objUrl;
+        } else if (uri) {
+          videoEl.src = uri;
+        } else {
+          resolve(null);
+          return;
+        }
+        const cleanup = () => {
+          if (objUrl) URL.revokeObjectURL(objUrl);
+        };
+        videoEl.onloadedmetadata = () => {
+          const d = Number.isFinite(videoEl.duration) ? Math.round(videoEl.duration) : null;
+          cleanup();
+          resolve(d && d > 0 ? d : null);
+        };
+        videoEl.onerror = () => {
+          cleanup();
+          resolve(null);
+        };
+      } catch {
+        resolve(null);
+      }
+    });
+  };
+
   const handlePickLectureVideo = async (sIdx: number, lIdx: number) => {
     const mapKey = `vid-${sIdx}-${lIdx}`;
     try {
@@ -183,14 +243,17 @@ export default function CreateCourseScreen() {
       if (res.canceled || !res.assets?.[0]) return;
       const asset = res.assets[0];
       setUploadProgressMap((p) => ({ ...p, [mapKey]: 1 }));
-      const uploaded = await uploadFileDirectToS3({
-        uri: asset.uri,
-        file: (asset as any).file,
-        filename: asset.name || 'lecture.mp4',
-        contentType: asset.mimeType || 'video/mp4',
-        prefix: 'lecture',
-        onProgress: (pct) => setUploadProgressMap((p) => ({ ...p, [mapKey]: pct })),
-      });
+      const [detectedDur, uploaded] = await Promise.all([
+        detectVideoDurationSec(asset.uri, (asset as any).file),
+        uploadFileDirectToS3({
+          uri: asset.uri,
+          file: (asset as any).file,
+          filename: asset.name || 'lecture.mp4',
+          contentType: asset.mimeType || 'video/mp4',
+          prefix: 'lecture',
+          onProgress: (pct) => setUploadProgressMap((p) => ({ ...p, [mapKey]: pct })),
+        }),
+      ]);
       setSections((prev) =>
         prev.map((sec, i) =>
           i !== sIdx
@@ -198,7 +261,13 @@ export default function CreateCourseScreen() {
             : {
                 ...sec,
                 lectures: sec.lectures.map((lec, j) =>
-                  j !== lIdx ? lec : { ...lec, videoKey: uploaded.key }
+                  j !== lIdx
+                    ? lec
+                    : {
+                        ...lec,
+                        videoKey: uploaded.key,
+                        ...(detectedDur !== null ? { durationSec: detectedDur } : {}),
+                      }
                 ),
               }
         )
@@ -281,7 +350,7 @@ export default function CreateCourseScreen() {
             videoKey: '',
             resourceKey: '',
             resourceName: '',
-            durationSec: 300,
+            durationSec: 0,
             isFreePreview: false,
           },
         ],
@@ -304,7 +373,7 @@ export default function CreateCourseScreen() {
                   videoKey: '',
                   resourceKey: '',
                   resourceName: '',
-                  durationSec: 300,
+                  durationSec: 0,
                   isFreePreview: false,
                 },
               ],
@@ -325,12 +394,20 @@ export default function CreateCourseScreen() {
 
     setSaving(true);
     try {
+      const finalCategory = useCustomCategory
+        ? customCategory.trim() || 'General'
+        : category;
+      const finalSubCategory = useCustomSubCategory
+        ? customSubCategory.trim()
+        : subCategory.trim();
+
       const payload = {
         teacherId: currentUser.id,
         title: title.trim(),
         subtitle: subtitle.trim(),
         description: description.trim(),
-        category,
+        category: finalCategory,
+        subCategory: finalSubCategory,
         level,
         language: language.trim() || 'English',
         priceInr: Math.max(0, Number(priceInr || 0)),
@@ -473,19 +550,90 @@ export default function CreateCourseScreen() {
               </View>
 
               <Text style={styles.label}>Category</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 12 }}>
-                {COURSE_CATEGORIES.filter((c) => c !== 'All').map((cat) => (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+                {MAIN_CATEGORIES.map((cat) => {
+                  const active = !useCustomCategory && category === cat;
+                  return (
+                    <TouchableOpacity
+                      key={cat}
+                      style={[styles.chip, active && styles.chipActive]}
+                      onPress={() => {
+                        setUseCustomCategory(false);
+                        setCategory(cat);
+                        setSubCategory('');
+                        setUseCustomSubCategory(false);
+                      }}
+                    >
+                      <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                        {cat}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+                <TouchableOpacity
+                  style={[styles.chip, useCustomCategory && styles.chipActive]}
+                  onPress={() => {
+                    setUseCustomCategory(true);
+                    setSubCategory('');
+                  }}
+                >
+                  <Text style={[styles.chipText, useCustomCategory && styles.chipTextActive]}>
+                    + Add Category
+                  </Text>
+                </TouchableOpacity>
+              </ScrollView>
+
+              {useCustomCategory && (
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter custom category (e.g. Robotics, Vedic Maths)"
+                  value={customCategory}
+                  onChangeText={setCustomCategory}
+                />
+              )}
+
+              <Text style={styles.label}>Subcategory (Optional)</Text>
+              {!useCustomCategory && getSubcategoriesForCategory(category).length > 0 && (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
+                  {getSubcategoriesForCategory(category).map((sub) => {
+                    const active = !useCustomSubCategory && subCategory === sub;
+                    return (
+                      <TouchableOpacity
+                        key={sub}
+                        style={[styles.chip, active && styles.chipActive]}
+                        onPress={() => {
+                          setUseCustomSubCategory(false);
+                          setSubCategory(active ? '' : sub);
+                        }}
+                      >
+                        <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                          {sub}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                   <TouchableOpacity
-                    key={cat}
-                    style={[styles.chip, category === cat && styles.chipActive]}
-                    onPress={() => setCategory(cat)}
+                    style={[styles.chip, useCustomSubCategory && styles.chipActive]}
+                    onPress={() => setUseCustomSubCategory(true)}
                   >
-                    <Text style={[styles.chipText, category === cat && styles.chipTextActive]}>
-                      {cat}
+                    <Text style={[styles.chipText, useCustomSubCategory && styles.chipTextActive]}>
+                      + Add Subcategory
                     </Text>
                   </TouchableOpacity>
-                ))}
-              </ScrollView>
+                </ScrollView>
+              )}
+
+              {(useCustomCategory || useCustomSubCategory || getSubcategoriesForCategory(category).length === 0) && (
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter subcategory manually (e.g. Next.js, UI Animation)"
+                  value={useCustomSubCategory ? customSubCategory : subCategory}
+                  onChangeText={(txt) => {
+                    if (useCustomSubCategory) setCustomSubCategory(txt);
+                    else setSubCategory(txt);
+                  }}
+                />
+              )}
 
               <Text style={styles.label}>Level</Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>

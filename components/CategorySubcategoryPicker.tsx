@@ -34,6 +34,7 @@ import {
   Hammer,
   UserCheck,
   Layers,
+  Plus,
   LucideIcon,
 } from 'lucide-react-native';
 import Colors from '@/constants/colors';
@@ -90,6 +91,10 @@ export default function CategorySubcategoryPicker({
   const [modalVisible, setModalVisible] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [showCustomCategoryForm, setShowCustomCategoryForm] = useState(false);
+  const [customCategoryName, setCustomCategoryName] = useState('');
+  const [customSubcategoryName, setCustomSubcategoryName] = useState('');
+  const [manualSubcategory, setManualSubcategory] = useState('');
 
   // Handle open modal
   const handleOpen = () => {
@@ -99,6 +104,10 @@ export default function CategorySubcategoryPicker({
       setActiveCategory(null);
     }
     setSearchQuery('');
+    setShowCustomCategoryForm(false);
+    setCustomCategoryName('');
+    setCustomSubcategoryName('');
+    setManualSubcategory('');
     setModalVisible(true);
   };
 
@@ -343,6 +352,32 @@ export default function CategorySubcategoryPicker({
                       );
                     })}
                   </View>
+
+                  {/* Manual / Custom Subcategory */}
+                  <View style={styles.customBox}>
+                    <Text style={styles.customBoxTitle}>Or enter subcategory manually</Text>
+                    <View style={styles.customInputRow}>
+                      <TextInput
+                        style={styles.customInput}
+                        placeholder={`Custom subcategory in ${activeCategory}...`}
+                        placeholderTextColor={Colors.light.textTertiary}
+                        value={manualSubcategory}
+                        onChangeText={setManualSubcategory}
+                      />
+                      <TouchableOpacity
+                        style={[
+                          styles.customApplyBtn,
+                          !manualSubcategory.trim() && { opacity: 0.45 },
+                        ]}
+                        disabled={!manualSubcategory.trim()}
+                        onPress={() =>
+                          handleSelectSubcategory(activeCategory, manualSubcategory.trim())
+                        }
+                      >
+                        <Text style={styles.customApplyText}>Use</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
                 </View>
               ) : (
                 /* STEP 1: ALL 20 MAIN CATEGORIES */
@@ -403,6 +438,63 @@ export default function CategorySubcategoryPicker({
                         </TouchableOpacity>
                       );
                     })}
+
+                    {/* Add Custom Category Card */}
+                    <TouchableOpacity
+                      style={[
+                        styles.categoryCard,
+                        { borderStyle: 'dashed', borderColor: Colors.light.primary },
+                      ]}
+                      onPress={() => setShowCustomCategoryForm((v) => !v)}
+                      activeOpacity={0.7}
+                    >
+                      <View style={styles.categoryIconWrap}>
+                        <Plus size={20} color={Colors.light.primary} />
+                      </View>
+                      <View style={styles.categoryInfo}>
+                        <Text style={[styles.categoryName, { color: Colors.light.primary }]}>
+                          + Add Category Manually
+                        </Text>
+                        <Text style={styles.categoryCount}>
+                          Enter your own category &amp; subcategory
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+
+                    {showCustomCategoryForm && (
+                      <View style={styles.customBox}>
+                        <Text style={styles.customBoxTitle}>Custom Category &amp; Subcategory</Text>
+                        <TextInput
+                          style={[styles.customInput, { marginBottom: 8 }]}
+                          placeholder="Category name (e.g. Robotics)"
+                          placeholderTextColor={Colors.light.textTertiary}
+                          value={customCategoryName}
+                          onChangeText={setCustomCategoryName}
+                        />
+                        <TextInput
+                          style={[styles.customInput, { marginBottom: 10 }]}
+                          placeholder="Subcategory name (optional, e.g. Arduino)"
+                          placeholderTextColor={Colors.light.textTertiary}
+                          value={customSubcategoryName}
+                          onChangeText={setCustomSubcategoryName}
+                        />
+                        <TouchableOpacity
+                          style={[
+                            styles.customApplyBtn,
+                            { width: '100%', paddingVertical: 11 },
+                            !customCategoryName.trim() && { opacity: 0.45 },
+                          ]}
+                          disabled={!customCategoryName.trim()}
+                          onPress={() => {
+                            const cat = customCategoryName.trim();
+                            const sub = customSubcategoryName.trim() || cat;
+                            handleSelectSubcategory(cat, sub);
+                          }}
+                        >
+                          <Text style={styles.customApplyText}>Add &amp; Select</Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
                   </View>
                 </View>
               )}
@@ -734,5 +826,48 @@ const styles = StyleSheet.create({
   emptySearchSub: {
     fontSize: 13,
     color: Colors.light.textTertiary,
+  },
+  customBox: {
+    marginTop: 14,
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: Colors.light.backgroundTertiary,
+    borderWidth: 1,
+    borderColor: Colors.light.borderLight,
+  },
+  customBoxTitle: {
+    fontSize: 13,
+    fontWeight: '700' as const,
+    color: Colors.light.text,
+    marginBottom: 8,
+  },
+  customInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  customInput: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: Colors.light.borderLight,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 14,
+    color: Colors.light.text,
+  },
+  customApplyBtn: {
+    backgroundColor: Colors.light.primary,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  customApplyText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700' as const,
   },
 });

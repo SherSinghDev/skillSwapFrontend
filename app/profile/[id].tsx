@@ -233,7 +233,7 @@ export default function UserProfileScreen() {
       );
       if (res.ok) {
         const data = await res.json();
-        setReviews(Array.isArray(data) ? data : []);
+        setReviews(data || {});
       }
     } catch (err: any) {
       console.warn("[Profile] Failed to fetch reviews:", err);
@@ -413,8 +413,13 @@ export default function UserProfileScreen() {
     );
   }
 
-  const averageRating = reviews?.stats?.averageRating ?? user.rating ?? 0;
-  const totalReviews = reviews?.stats?.totalReviews ?? 0;
+  const reviewList = Array.isArray(reviews) ? reviews : (reviews?.reviews || []);
+  const totalReviews = reviews?.stats?.totalReviews ?? reviewList.length ?? user.reviewsCount ?? 0;
+  const averageRating =
+    reviews?.stats?.averageRating ??
+    (reviewList.length > 0
+      ? Math.round((reviewList.reduce((sum: number, r: any) => sum + Number(r.rating || 0), 0) / reviewList.length) * 10) / 10
+      : (user.rating ?? 0));
 
   const swapcount = Math.max(
     user.totalSwaps || 0,

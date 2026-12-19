@@ -346,11 +346,15 @@ export default function CoursesTabScreen() {
                         </Text>
 
                         <View style={styles.metaRow}>
-                          <Text style={styles.metaText}>{course.totalLectures || 0} lectures</Text>
+                          <Text style={styles.metaText}>
+                            {course.totalLectures || 0} {(course.totalLectures || 0) === 1 ? 'lecture' : 'lectures'}
+                          </Text>
                           <Text style={styles.metaDot}>•</Text>
                           <Text style={styles.metaText}>{formatDuration(course.totalDurationSec)}</Text>
                           <Text style={styles.metaDot}>•</Text>
-                          <Text style={styles.metaText}>{course.enrolledCount || 0} students</Text>
+                          <Text style={styles.metaText}>
+                            {course.enrolledCount || 0} {(course.enrolledCount || 0) === 1 ? 'student' : 'students'}
+                          </Text>
                         </View>
 
                         <Text style={styles.priceText}>
@@ -553,7 +557,7 @@ export default function CoursesTabScreen() {
                             </Text>
                             <Text style={styles.metaDot}>•</Text>
                             <Text style={styles.metaText}>
-                              {course.totalLectures || 0} lectures
+                              {course.totalLectures || 0} {(course.totalLectures || 0) === 1 ? 'lecture' : 'lectures'}
                             </Text>
                           </View>
 
