@@ -129,6 +129,11 @@ function optimizeWebImageUrl(uri: string, targetWidth: number): string {
 
 function CardAvatar({ uri, name, style }: { uri?: string; name?: string; style: any }) {
   const [imageError, setImageError] = useState(false);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [uri]);
+
   const isValidUrl = Boolean(
     uri &&
     typeof uri === 'string' &&
@@ -1545,11 +1550,10 @@ export default function WebHomePage() {
                           accessibilityRole="button"
                           accessibilityLabel={`View profile of ${post.author.name}`}
                         >
-                          <Image
-                            source={{ uri: optimizeWebImageUrl(post.author.avatar, 96) }}
+                          <CardAvatar
+                            uri={post.author.avatar}
+                            name={post.author.name}
                             style={styles.authorAvatarSmall}
-                            resizeMode="cover"
-                            {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async', fetchPriority: 'low' } : {})}
                           />
                           <Text style={styles.authorNameSmall} numberOfLines={1}>
                             {post.author.name}
