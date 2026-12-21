@@ -4,10 +4,10 @@ import { Stack, useRouter } from 'expo-router';
 import { BadgeCheck, ShieldX, Clock, CheckCircle, XCircle, Award, FileCheck2, Filter, X, Eye } from 'lucide-react-native';
 import { useAdmin, CertificationStatus } from '@/providers/admin';
 import { useAlert } from '@/providers/alert';
-import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import { resolveImageUrl, DEFAULT_MOCK_AVATAR } from '@/lib/resolveImageUrl';
 import UserAvatar from '@/components/UserAvatar';
 
-const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
+const DEFAULT_AVATAR = DEFAULT_MOCK_AVATAR;
 const DEFAULT_CERT_IMAGE = 'https://images.unsplash.com/photo-1589330694653-ded6df03f754?w=800';
 
 type CFilter = 'all' | CertificationStatus;

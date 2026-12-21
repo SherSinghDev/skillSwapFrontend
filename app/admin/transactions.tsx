@@ -39,7 +39,7 @@ import {
 } from 'lucide-react-native';
 import { useAdmin, type AdminTransaction } from '../../providers/admin';
 import Colors from '@/constants/colors';
-import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import { resolveImageUrl, DEFAULT_MOCK_AVATAR } from '@/lib/resolveImageUrl';
 import UserAvatar from '@/components/UserAvatar';
 
 const SOURCE_LABELS: Record<string, { label: string; bg: string; color: string }> = {
@@ -355,7 +355,7 @@ export default function AdminTransactionsScreen() {
             const isEarned = tx.type === 'earned';
             const isMoney = tx.isMoneyPayment;
             const sourceMeta = SOURCE_LABELS[tx.source] || { label: tx.source, bg: '#F1F5F9', color: '#475569' };
-            const avatarUri = resolveImageUrl(tx.userAvatar, 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150');
+            const avatarUri = resolveImageUrl(tx.userAvatar, DEFAULT_MOCK_AVATAR);
 
             return (
               <View key={tx.id} style={styles.txCard}>

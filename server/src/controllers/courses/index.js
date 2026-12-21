@@ -590,6 +590,98 @@ router.post('/:id/enroll-free', async (req, res) => {
   }
 });
 
+// POST /courses/:id/enroll-credits (Unlock paid course using Leteski Credits, used on iOS)
+router.post('/:id/enroll-credits', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { userId } = req.body;
+    if (!userId) {
+      return res.status(400).json({ message: 'userId is required' });
+    }
+
+    const [course, student] = await Promise.all([Course.findById(id), User.findById(userId)]);
+    if (!course || course.status !== 'published') {
+      return res.status(404).json({ message: 'Course not available' });
+    }
+    if (!student) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    if (String(course.teacherId) === String(userId)) {
+      return res.status(400).json({ message: 'You cannot purchase your own course' });
+    }
+
+    const existing = await CourseEnrollment.findOne({ courseId: course._id, studentId: userId });
+    if (existing) {
+      return res.json({ success: true, enrollment: existing, alreadyEnrolled: true });
+    }
+
+    const creditsRequired = Math.max(0, Math.ceil(Number(course.priceInr || 0)));
+    if ((student.credits || 0) < creditsRequired) {
+      return res.status(400).json({
+        message: `Insufficient credits. You need ${creditsRequired} credits to unlock this course.`,
+        creditsRequired,
+        availableCredits: student.credits || 0,
+      });
+    }
+
+    const PointTransaction = require('../../models/PointTransaction');
+    if (creditsRequired > 0) {
+      student.credits = (student.credits || 0) - creditsRequired;
+      await student.save();
+
+      await PointTransaction.create({
+        userId: student._id,
+        amount: creditsRequired,
+        type: 'redeemed',
+        source: 'class_taught',
+        description: `Unlocked course "${course.title}" (${creditsRequired} credits)`,
+      });
+    }
+
+    const teacherShareInr = Math.round(creditsRequired * 0.8 * 100) / 100;
+    const platformFeeInr = Math.round((creditsRequired - teacherShareInr) * 100) / 100;
+
+    const enrollment = await CourseEnrollment.create({
+      courseId: course._id,
+      studentId: student._id,
+      teacherId: course.teacherId,
+      paymentMethod: 'credits',
+      amountInr: creditsRequired,
+      creditsPaid: creditsRequired,
+      teacherShareInr,
+      platformFeeInr,
+    });
+
+    course.enrolledCount = (course.enrolledCount || 0) + 1;
+    await course.save();
+
+    const teacherPoints = Math.round(teacherShareInr);
+    if (teacherPoints > 0 && course.teacherId) {
+      await PointTransaction.create({
+        userId: course.teacherId,
+        amount: teacherPoints,
+        type: 'earned',
+        source: 'class_taught',
+        description: `Course Sale (80% share): ${course.title} — ${teacherPoints} credits`,
+      });
+    }
+
+    try {
+      const { emitToUser, broadcastEvent } = require('../../socket');
+      emitToUser(String(student._id), 'credits_updated', { userId: student._id, credits: student.credits });
+      emitToUser(String(student._id), 'course_enrolled', { courseId: String(course._id), studentId: String(student._id) });
+      emitToUser(String(course.teacherId), 'course_enrolled', { courseId: String(course._id), studentId: String(student._id) });
+      emitToUser(String(course.teacherId), 'earnings_updated', { teacherId: String(course.teacherId) });
+      broadcastEvent('course_updated', { courseId: String(course._id) });
+    } catch {}
+
+    res.json({ success: true, enrollment, newBalance: student.credits });
+  } catch (err) {
+    console.error('[Credits Course Enroll Error]', err);
+    res.status(500).json({ message: 'Failed to unlock course with credits' });
+  }
+});
+
 // POST /courses/:id/demo-purchase (Only active when COURSE_PAYMENT_MODE=demo)
 router.post('/:id/demo-purchase', async (req, res) => {
   try {

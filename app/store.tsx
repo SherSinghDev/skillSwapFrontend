@@ -13,6 +13,16 @@ import { useCurrentUser } from '@/providers/current-user';
 import { useSocket } from '@/providers/socket';
 import * as WebBrowser from 'expo-web-browser';
 import { CREDIT_PACKAGES } from '@/lib/payments';
+import {
+  APPLE_CREDIT_PRODUCT_IDS,
+  APPLE_SUBSCRIPTION_PRODUCT_IDS,
+  initAppleIap,
+  endAppleIap,
+  fetchAppleStoreProducts,
+  requestApplePurchase,
+  verifyAndFinishApplePurchase,
+  restoreApplePurchases,
+} from '@/lib/appleIap';
 
 const creditPackages = CREDIT_PACKAGES;
 
@@ -94,13 +104,83 @@ export default function StoreScreen() {
   const { socket } = useSocket();
   const { showAlert } = useAlert();
   const [isProcessing, setIsProcessing] = useState(false);
+  const [appleProductsMap, setAppleProductsMap] = useState<Record<string, { localizedPrice: string; title: string }>>({});
+  const isIOS = Platform.OS === 'ios';
 
   const pollingTimerRef = useRef<any>(null);
   const popupRef = useRef<any>(null);
+  const currentUserIdRef = useRef<string | undefined>(currentUser?.id);
+  currentUserIdRef.current = currentUser?.id;
+
+  // Initialize Apple In-App Purchase listeners on iOS
+  useEffect(() => {
+    if (!isIOS) return;
+    let purchaseUpdateSub: any = null;
+    let purchaseErrorSub: any = null;
+    let mounted = true;
+
+    (async () => {
+      const ok = await initAppleIap();
+      if (!ok || !mounted) return;
+
+      const loaded = await fetchAppleStoreProducts();
+      if (mounted) setAppleProductsMap(loaded);
+
+      try {
+        const RNIap = require('react-native-iap');
+        purchaseUpdateSub = RNIap.purchaseUpdatedListener(async (purchase: any) => {
+          const uid = currentUserIdRef.current;
+          if (!uid || !purchase?.productId) return;
+          try {
+            await verifyAndFinishApplePurchase({ purchase, userId: uid });
+            await loadUser(true);
+            setIsProcessing(false);
+            showAlert('Purchase Successful! 🎉', 'Your account has been updated!');
+          } catch (err: any) {
+            setIsProcessing(false);
+            showAlert('Verification Error', err?.message || 'Could not verify Apple purchase.');
+          }
+        });
+
+        purchaseErrorSub = RNIap.purchaseErrorListener((error: any) => {
+          setIsProcessing(false);
+          if (error?.code !== 'E_USER_CANCELLED') {
+            showAlert('Purchase Cancelled', error?.message || 'Apple In-App Purchase did not complete.');
+          }
+        });
+      } catch {}
+    })();
+
+    return () => {
+      mounted = false;
+      purchaseUpdateSub?.remove?.();
+      purchaseErrorSub?.remove?.();
+      endAppleIap();
+    };
+  }, [isIOS, loadUser, showAlert]);
 
   // Clean up polling on unmount
   useEffect(() => {
-    return () => {
+    const handleRestorePurchases = async () => {
+    if (!isIOS || !currentUser?.id) return;
+    setIsProcessing(true);
+    try {
+      const { restoredCount } = await restoreApplePurchases(currentUser.id);
+      await loadUser(true);
+      showAlert(
+        'Restore Complete',
+        restoredCount > 0
+          ? 'Your active Apple subscription has been restored!'
+          : 'No new active subscriptions found to restore.'
+      );
+    } catch (err: any) {
+      showAlert('Restore Failed', err?.message || 'Could not restore purchases.');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  return () => {
       if (pollingTimerRef.current) {
         clearInterval(pollingTimerRef.current);
       }
@@ -117,7 +197,26 @@ export default function StoreScreen() {
     socket.on('payment_success', handleRealtimeUpdate);
     socket.on('credits_updated', handleRealtimeUpdate);
     socket.on('user_updated', handleRealtimeUpdate);
-    return () => {
+    const handleRestorePurchases = async () => {
+    if (!isIOS || !currentUser?.id) return;
+    setIsProcessing(true);
+    try {
+      const { restoredCount } = await restoreApplePurchases(currentUser.id);
+      await loadUser(true);
+      showAlert(
+        'Restore Complete',
+        restoredCount > 0
+          ? 'Your active Apple subscription has been restored!'
+          : 'No new active subscriptions found to restore.'
+      );
+    } catch (err: any) {
+      showAlert('Restore Failed', err?.message || 'Could not restore purchases.');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  return () => {
       socket.off('payment_success', handleRealtimeUpdate);
       socket.off('credits_updated', handleRealtimeUpdate);
       socket.off('user_updated', handleRealtimeUpdate);
@@ -219,6 +318,15 @@ export default function StoreScreen() {
 
     try {
       setIsProcessing(true);
+
+      // iOS: Use Apple In-App Purchase (StoreKit)
+      if (isIOS) {
+        const sku = APPLE_CREDIT_PRODUCT_IDS[packageId];
+        if (!sku) throw new Error('Apple product not configured for this pack');
+        await requestApplePurchase({ sku, isSubscription: false });
+        return;
+      }
+
       let authToken: string | null = null;
       try {
         authToken = await AsyncStorage.getItem('@skillswap/auth_token');
@@ -317,6 +425,15 @@ export default function StoreScreen() {
 
     try {
       setIsProcessing(true);
+
+      // iOS: Use Apple In-App Purchase (StoreKit Subscription)
+      if (isIOS) {
+        const sku = APPLE_SUBSCRIPTION_PRODUCT_IDS[tier as 'monthly' | 'quarterly' | 'yearly'];
+        if (!sku) throw new Error('Apple subscription not configured for this plan');
+        await requestApplePurchase({ sku, isSubscription: true });
+        return;
+      }
+
       let authToken: string | null = null;
       try {
         authToken = await AsyncStorage.getItem('@skillswap/auth_token');
@@ -387,6 +504,25 @@ export default function StoreScreen() {
   };
 
 
+
+  const handleRestorePurchases = async () => {
+    if (!isIOS || !currentUser?.id) return;
+    setIsProcessing(true);
+    try {
+      const { restoredCount } = await restoreApplePurchases(currentUser.id);
+      await loadUser(true);
+      showAlert(
+        'Restore Complete',
+        restoredCount > 0
+          ? 'Your active Apple subscription has been restored!'
+          : 'No new active subscriptions found to restore.'
+      );
+    } catch (err: any) {
+      showAlert('Restore Failed', err?.message || 'Could not restore purchases.');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
   return (
     <View style={styles.container}>
@@ -470,7 +606,26 @@ export default function StoreScreen() {
                   }
                 };
 
-                return (
+                const handleRestorePurchases = async () => {
+    if (!isIOS || !currentUser?.id) return;
+    setIsProcessing(true);
+    try {
+      const { restoredCount } = await restoreApplePurchases(currentUser.id);
+      await loadUser(true);
+      showAlert(
+        'Restore Complete',
+        restoredCount > 0
+          ? 'Your active Apple subscription has been restored!'
+          : 'No new active subscriptions found to restore.'
+      );
+    } catch (err: any) {
+      showAlert('Restore Failed', err?.message || 'Could not restore purchases.');
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  return (
                   <TouchableOpacity
                     key={pkg.id}
                     activeOpacity={0.88}
@@ -512,7 +667,11 @@ export default function StoreScreen() {
                     
                     <View style={[styles.priceRow, isSmallScreen && styles.priceRowMobile]}>
                       <Text style={[styles.payLabel, isSmallScreen && styles.payLabelMobile]}>Pay</Text>
-                      <Text style={[styles.packagePrice, isSmallScreen && styles.packagePriceMobile]}>{formatPrice(pkg.priceRupees)}</Text>
+                      <Text style={[styles.packagePrice, isSmallScreen && styles.packagePriceMobile]}>
+                        {isIOS && appleProductsMap[APPLE_CREDIT_PRODUCT_IDS[pkg.id]]?.localizedPrice
+                          ? appleProductsMap[APPLE_CREDIT_PRODUCT_IDS[pkg.id]].localizedPrice
+                          : formatPrice(pkg.priceRupees)}
+                      </Text>
                     </View>
 
                     <View
@@ -536,7 +695,9 @@ export default function StoreScreen() {
             <View style={[styles.securityTrustBadge, isSmallScreen && styles.securityTrustBadgeMobile]}>
               <ShieldCheck size={isSmallScreen ? 16 : 18} color="#10B981" />
               <Text style={[styles.securityTrustText, isSmallScreen && styles.securityTrustTextMobile]}>
-                100% Secure Checkout • Instant Delivery • Powered by Cashfree Payments
+                {isIOS
+                  ? '100% Secure Checkout • Instant Delivery • Powered by Apple App Store'
+                  : '100% Secure Checkout • Instant Delivery • Powered by Cashfree Payments'}
               </Text>
             </View>
           </View>
@@ -670,12 +831,51 @@ export default function StoreScreen() {
                     disabled={isProcessing}
                   >
                     <Text style={[styles.tierButtonText, isSmallScreen && styles.tierButtonTextMobile]}>
-                      {isProcessing ? 'Processing...' : `Subscribe for ${formatPrice(plan.price)}`}
+                      {isProcessing
+                        ? 'Processing...'
+                        : `Subscribe for ${
+                            isIOS && appleProductsMap[APPLE_SUBSCRIPTION_PRODUCT_IDS[plan.id]]?.localizedPrice
+                              ? appleProductsMap[APPLE_SUBSCRIPTION_PRODUCT_IDS[plan.id]].localizedPrice
+                              : formatPrice(plan.price)
+                          }`}
                     </Text>
                   </TouchableOpacity>
                 </View>
               ))}
             </View>
+
+            {isIOS && (
+              <View style={{ marginTop: 18, alignItems: 'center', gap: 10 }}>
+                <TouchableOpacity
+                  onPress={handleRestorePurchases}
+                  disabled={isProcessing}
+                  style={{
+                    paddingHorizontal: 18,
+                    paddingVertical: 10,
+                    borderRadius: 10,
+                    borderWidth: 1,
+                    borderColor: Colors.light.borderLight,
+                    backgroundColor: '#FFFFFF',
+                  }}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: Colors.light.primary }}>
+                    Restore Purchases
+                  </Text>
+                </TouchableOpacity>
+
+                <Text style={{ fontSize: 11, color: '#64748B', textAlign: 'center', lineHeight: 16 }}>
+                  Payment will be charged to your Apple ID account. Subscriptions auto-renew unless cancelled at least 24 hours before the end of the current period.
+                </Text>
+                <View style={{ flexDirection: 'row', gap: 16 }}>
+                  <TouchableOpacity onPress={() => router.push('/terms' as any)}>
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: Colors.light.primary }}>Terms of Use</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => router.push('/privacy' as any)}>
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: Colors.light.primary }}>Privacy Policy</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
           </View>
         )}
       </ScrollView>

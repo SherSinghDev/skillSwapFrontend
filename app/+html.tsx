@@ -7,20 +7,34 @@ export default function Root({ children }: PropsWithChildren) {
   return (
     <html lang="en">
       <head>
-        {/* Google tag (gtag.js) - deferred until window load to avoid blocking LCP */}
+        {/* Google tag (gtag.js) - deferred until first user interaction or 4.5s post-load */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
-              window.addEventListener('load', function() {
-                var s = document.createElement('script');
-                s.async = true;
-                s.src = 'https://www.googletagmanager.com/gtag/js?id=G-LJQG26T4ZP';
-                document.head.appendChild(s);
-                gtag('js', new Date());
-                gtag('config', 'G-LJQG26T4ZP');
-              });
+              (function(){
+                var loaded = false;
+                function loadGtag() {
+                  if (loaded) return;
+                  loaded = true;
+                  window.removeEventListener('pointerdown', loadGtag);
+                  window.removeEventListener('keydown', loadGtag);
+                  window.removeEventListener('scroll', loadGtag);
+                  var s = document.createElement('script');
+                  s.async = true;
+                  s.src = 'https://www.googletagmanager.com/gtag/js?id=G-LJQG26T4ZP';
+                  document.head.appendChild(s);
+                  gtag('js', new Date());
+                  gtag('config', 'G-LJQG26T4ZP');
+                }
+                window.addEventListener('pointerdown', loadGtag, { passive: true, once: true });
+                window.addEventListener('keydown', loadGtag, { passive: true, once: true });
+                window.addEventListener('scroll', loadGtag, { passive: true, once: true });
+                window.addEventListener('load', function() {
+                  setTimeout(loadGtag, 4500);
+                });
+              })();
             `,
           }}
         />
@@ -54,8 +68,6 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="dns-prefetch" href="https://api.leteski.com" />
         <link rel="preconnect" href="https://images.unsplash.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
-        <link rel="preconnect" href="https://i.pravatar.cc" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://i.pravatar.cc" />
 
         {/* Instant Logo Preload for zero render delay on homepage and login */}
         <link rel="preload" as="image" href="/logo-web.webp" type="image/webp" fetchPriority="high" />

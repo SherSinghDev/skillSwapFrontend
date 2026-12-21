@@ -224,6 +224,34 @@ export default function PromotionsScreen() {
       }
 
       const promoId = String(data.promotion._id);
+
+      // iOS: Activate promotion using Leteski Credits (purchased via Apple In-App Purchase)
+      if (Platform.OS === 'ios') {
+        const actRes = await fetch(`${url}/promotions/${promoId}/activate-credits`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: currentUser.id }),
+        });
+        const actData = await actRes.json().catch(() => ({}));
+        if (actRes.ok && actData.success) {
+          await fetchPlansAndPromos();
+          setActiveTab('my');
+          Alert.alert('Promotion Live! 🚀', `Your ${selectedPlan.name} campaign is now live.`);
+        } else if (actData.creditsRequired && (actData.availableCredits ?? 0) < actData.creditsRequired) {
+          Alert.alert(
+            'Insufficient Credits',
+            `You need ${actData.creditsRequired} credits to activate this promotion (Balance: ${actData.availableCredits ?? 0} credits).`,
+            [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Buy Credits', onPress: () => router.push('/store' as any) },
+            ]
+          );
+        } else {
+          Alert.alert('Error', actData.message || 'Could not activate promotion with credits.');
+        }
+        return;
+      }
+
       const origin = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : '';
       const orderRes = await fetch(`${url}/payments/create-order`, {
         method: 'POST',

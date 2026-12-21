@@ -28,7 +28,7 @@ import { formatUsername } from '@/lib/username';
 import { useNotifications } from '../../providers/notifications';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeTopInset } from '@/lib/safeArea';
-import { resolveImageUrl } from '../../lib/resolveImageUrl';
+import { resolveImageUrl, DEFAULT_MOCK_AVATAR } from '../../lib/resolveImageUrl';
 import { sortByNewestFirst } from '@/lib/timestamps';
 import { CourseItem, formatDuration, resolveCourseAssetUrl } from '@/lib/courses';
 import {
@@ -40,7 +40,7 @@ import {
 import { useSafety } from '@/providers/safety';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
+const DEFAULT_AVATAR = DEFAULT_MOCK_AVATAR;
 const DEFAULT_SKILL_IMAGE = 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800';
 
 export default function HomeScreen() {

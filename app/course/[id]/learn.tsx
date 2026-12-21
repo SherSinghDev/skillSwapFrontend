@@ -13,6 +13,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useRouter, useLocalSearchParams, Stack } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import {
   ArrowLeft,
@@ -37,6 +38,8 @@ export default function CoursePlayerScreen() {
   }>();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 1024;
+  const insets = useSafeAreaInsets();
+  const videoHeight = isDesktop ? 400 : 230;
 
   const { currentUser } = useCurrentUser();
   const webVideoRef = useRef<any>(null);
@@ -195,7 +198,7 @@ export default function CoursePlayerScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.root}>
         {/* Top Bar */}
-        <View style={styles.topBar}>
+        <View style={[styles.topBar, Platform.OS !== 'web' && { paddingTop: Math.max(insets.top, 8) + 8 }]}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <ArrowLeft size={18} color="#FFFFFF" />
             <Text style={styles.backText}>Back</Text>
@@ -210,8 +213,13 @@ export default function CoursePlayerScreen() {
 
         <View style={[styles.mainLayout, isDesktop && styles.mainLayoutDesktop]}>
           {/* Left / Main Video + Controls */}
-          <ScrollView style={{ flex: 1.5 }} contentContainerStyle={{ paddingBottom: 32 }}>
-            <View style={styles.videoBox}>
+          <ScrollView
+            style={{ flex: 1.5 }}
+            contentContainerStyle={{
+              paddingBottom: Platform.OS === 'web' ? 32 : Math.max(insets.bottom, 16) + 20,
+            }}
+          >
+            <View style={[styles.videoBox, { height: videoHeight }]}>
               {loadingVideo ? (
                 <ActivityIndicator size="large" color="#FFFFFF" />
               ) : playbackUrl ? (
@@ -244,17 +252,23 @@ export default function CoursePlayerScreen() {
                 ) : (
                   <WebView
                     key={playbackUrl}
+                    originWhitelist={['*']}
                     source={{
-                      html: `<html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;"><video id="v" src="${playbackUrl}" controls controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false;" autoplay playsinline style="width:100%;max-height:100%;"></video><script>var v=document.getElementById('v');v.playbackRate=${playbackSpeed};v.onended=function(){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('ENDED');};</script></body></html>`,
+                      baseUrl: 'https://leteski.com',
+                      html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"></head><body style="margin:0;padding:0;background:#000;display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;overflow:hidden;"><video id="v" src="${playbackUrl}" controls playsinline webkit-playsinline preload="metadata" controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false;" autoplay style="width:100%;height:100%;max-height:100%;background:#000;object-fit:contain;"></video><script>var v=document.getElementById('v');v.playbackRate=${playbackSpeed};v.onended=function(){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('ENDED');};</script></body></html>`,
                     }}
                     onMessage={(e) => {
                       if (e.nativeEvent.data === 'ENDED') {
                         markLectureComplete(activeLectureId, true);
                       }
                     }}
+                    javaScriptEnabled
+                    domStorageEnabled
+                    allowsInlineMediaPlayback
                     allowsFullscreenVideo
                     mediaPlaybackRequiresUserAction={false}
-                    style={{ flex: 1, width: '100%', backgroundColor: '#000' }}
+                    mixedContentMode="always"
+                    style={{ width: '100%', height: videoHeight, backgroundColor: '#000' }}
                   />
                 )
               ) : (
@@ -392,7 +406,10 @@ export default function CoursePlayerScreen() {
           {/* Right / Bottom Curriculum Checklist */}
           <ScrollView
             style={[styles.sidebar, isDesktop && styles.sidebarDesktop]}
-            contentContainerStyle={{ padding: 14 }}
+            contentContainerStyle={{
+              padding: 14,
+              paddingBottom: Platform.OS === 'web' ? 24 : Math.max(insets.bottom, 16) + 20,
+            }}
           >
             <Text style={styles.sidebarTitle}>Course Content</Text>
             {(course.sections || []).map((sec, sIdx) => (

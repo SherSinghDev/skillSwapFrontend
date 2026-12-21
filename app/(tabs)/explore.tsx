@@ -44,14 +44,14 @@ import { useSafety } from '@/providers/safety';
 import { useSocket } from '@/providers/socket';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSafeTopInset } from '@/lib/safeArea';
-import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import { resolveImageUrl, DEFAULT_MOCK_AVATAR } from '@/lib/resolveImageUrl';
 import url from '@/constants/backurl';
 import UserAvatar from '@/components/UserAvatar';
 import { formatUsername } from '@/lib/username';
 import { sortByNewestFirst, getItemTimestamp } from '@/lib/timestamps';
 import { smartSearchAI, type SmartSearchResponse } from '@/lib/ai';
 
-const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
+const DEFAULT_AVATAR = DEFAULT_MOCK_AVATAR;
 const DEFAULT_SKILL_IMAGE = 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800';
 
 type SortBy = 'Relevance' | 'Rating' | 'Swaps' | 'Newest';

@@ -68,7 +68,7 @@ import { useSkillSwaps } from '@/providers/skill-swaps';
 import { useClasses } from '@/providers/classes';
 import { useEarnings } from '@/providers/earnings';
 import { useSafety } from '@/providers/safety';
-import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import { resolveImageUrl, DEFAULT_MOCK_AVATAR } from '@/lib/resolveImageUrl';
 import UserAvatar from '@/components/UserAvatar';
 import { useSafeTopInset } from '@/lib/safeArea';
 import { requestCameraPermissionsSafely, requestMediaLibraryPermissionsSafely } from '@/lib/imagePickerPermissions';
@@ -308,7 +308,7 @@ export default function ProfileScreen() {
           submitCertification({
             userId: uid,
             userName: currentUser.name || 'Teacher',
-            userAvatar: currentUser.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+            userAvatar: currentUser.avatarUrl || DEFAULT_MOCK_AVATAR,
             skillId: String(skillId),
             skillTitle: skillTitle || 'Skill',
             documentUri: savedUri,

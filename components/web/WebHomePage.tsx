@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback, Suspense, lazy } from 'react';
 import {
   View,
   Text,
@@ -59,10 +59,14 @@ import {
 import Colors from '@/constants/colors';
 import { useAuth } from '@/providers/auth';
 import { getSkillsWithUsers } from '@/mocks/data';
-import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import { resolveImageUrl, DEFAULT_MOCK_AVATAR } from '@/lib/resolveImageUrl';
 import { BLOG_POSTS, BlogPost, getPersistedBlogs } from '@/constants/blogs';
 import { HOMEPAGE_FAQS, HOMEPAGE_FAQ_SCHEMA } from '@/constants/faqs';
-import { BlogAuthorModal, BlogAuthorInfo } from '@/components/web/BlogAuthorModal';
+import type { BlogAuthorInfo } from '@/components/web/BlogAuthorModal';
+
+const LazyBlogAuthorModal = lazy(() =>
+  import('@/components/web/BlogAuthorModal').then((m) => ({ default: m.BlogAuthorModal }))
+);
 
 const APP_LOGO = Platform.OS === 'web'
   ? { uri: '/logo-web.webp' }
@@ -106,6 +110,23 @@ function getAvatarColor(name?: string): string {
   return AVATAR_BG_COLORS[index];
 }
 
+function optimizeWebImageUrl(uri: string, targetWidth: number): string {
+  if (!uri || typeof uri !== 'string') return uri;
+  if (uri.includes('images.unsplash.com')) {
+    try {
+      const u = new URL(uri);
+      u.searchParams.set('w', String(targetWidth));
+      u.searchParams.set('q', targetWidth <= 150 ? '70' : '75');
+      u.searchParams.set('auto', 'format');
+      u.searchParams.set('fm', 'webp');
+      return u.toString();
+    } catch {
+      return uri;
+    }
+  }
+  return uri;
+}
+
 function CardAvatar({ uri, name, style }: { uri?: string; name?: string; style: any }) {
   const [imageError, setImageError] = useState(false);
   const isValidUrl = Boolean(
@@ -118,40 +139,25 @@ function CardAvatar({ uri, name, style }: { uri?: string; name?: string; style: 
   const initials = getInitials(name);
   const bgColor = getAvatarColor(name);
 
-  // If real image is not provided or fails to load, render the user's name initials
+  // If real image is not provided or fails to load, render local compressed default avatar
   if (!isValidUrl || imageError) {
     return (
-      <View
-        style={[
-          {
-            backgroundColor: bgColor,
-            alignItems: 'center',
-            justifyContent: 'center',
-          },
-          style,
-        ]}
-      >
-        <Text
-          style={{
-            color: '#FFFFFF',
-            fontWeight: '700',
-            fontSize: 16,
-            userSelect: 'none' as any,
-          }}
-        >
-          {initials}
-        </Text>
-      </View>
+      <Image
+        source={{ uri: DEFAULT_MOCK_AVATAR }}
+        style={[{ backgroundColor: '#E2E8F0' }, style]}
+        resizeMode="cover"
+        {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async', fetchPriority: 'low' } : {})}
+      />
     );
   }
 
   return (
     <Image
-      source={{ uri }}
+      source={{ uri: optimizeWebImageUrl(uri || '', 120) }}
       style={[{ backgroundColor: '#E2E8F0' }, style]}
       resizeMode="cover"
       onError={() => setImageError(true)}
-      {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
+      {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async', fetchPriority: 'low' } : {})}
     />
   );
 }
@@ -215,7 +221,7 @@ const LATEST_POSTS: SkillPost[] = [
     id: 'post-1',
     authorName: 'Alex Morgan',
     authorRole: 'Senior Frontend Engineer',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?fit=crop&w=150&h=150&q=80&auto=format',
+    avatar: DEFAULT_MOCK_AVATAR,
     offering: 'Modern React 19 & Next.js Fullstack Architecture',
     offeringCategory: 'Tech',
     wants: 'Conversational Spanish & Accent Practice',
@@ -230,7 +236,7 @@ const LATEST_POSTS: SkillPost[] = [
     id: 'post-2',
     authorName: 'Sara Chen',
     authorRole: 'Product Designer at FinTech',
-    avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?fit=crop&w=150&h=150&q=80&auto=format',
+    avatar: DEFAULT_MOCK_AVATAR,
     offering: 'Figma Design Systems & Mobile UI/UX Prototyping',
     offeringCategory: 'Design',
     wants: 'Python Automation & Web Scraping',
@@ -245,7 +251,7 @@ const LATEST_POSTS: SkillPost[] = [
     id: 'post-3',
     authorName: 'David Ross',
     authorRole: 'Voice Coach & ESL Specialist',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?fit=crop&w=150&h=150&q=80&auto=format',
+    avatar: DEFAULT_MOCK_AVATAR,
     offering: 'Spoken English Fluency, Accent & Public Speaking',
     offeringCategory: 'Languages',
     wants: 'SEO & Organic Growth Hacking',
@@ -260,7 +266,7 @@ const LATEST_POSTS: SkillPost[] = [
     id: 'post-4',
     authorName: 'Priya Sharma',
     authorRole: 'Creative Director',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?fit=crop&w=150&h=150&q=80&auto=format',
+    avatar: DEFAULT_MOCK_AVATAR,
     offering: 'Cinematic Video Editing & DaVinci Resolve Color Grading',
     offeringCategory: 'Design',
     wants: 'TypeScript & React Native Basics',
@@ -275,7 +281,7 @@ const LATEST_POSTS: SkillPost[] = [
     id: 'post-5',
     authorName: 'Rahul Verma',
     authorRole: 'Fullstack JavaScript Developer',
-    avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?fit=crop&w=150&h=150&q=80&auto=format',
+    avatar: DEFAULT_MOCK_AVATAR,
     offering: 'Node.js, Express & MongoDB REST API Development',
     offeringCategory: 'Tech',
     wants: 'French Pronunciation & Everyday Dialogue',
@@ -290,7 +296,7 @@ const LATEST_POSTS: SkillPost[] = [
     id: 'post-6',
     authorName: 'Emma Watson',
     authorRole: 'Brand & Identity Specialist',
-    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?fit=crop&w=150&h=150&q=80&auto=format',
+    avatar: DEFAULT_MOCK_AVATAR,
     offering: 'Logo Design, Typography & Brand Guidelines',
     offeringCategory: 'Design',
     wants: 'Python Data Analysis with Pandas',
@@ -305,7 +311,7 @@ const LATEST_POSTS: SkillPost[] = [
     id: 'post-7',
     authorName: 'Carlos Ramirez',
     authorRole: 'Native Spanish Instructor',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?fit=crop&w=150&h=150&q=80&auto=format',
+    avatar: DEFAULT_MOCK_AVATAR,
     offering: 'Conversational Spanish for Business & Travel',
     offeringCategory: 'Languages',
     wants: 'Flutter & Cross-Platform Mobile Apps',
@@ -320,7 +326,7 @@ const LATEST_POSTS: SkillPost[] = [
     id: 'post-8',
     authorName: 'Sneha Patel',
     authorRole: 'UX Researcher & Interaction Designer',
-    avatar: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?fit=crop&w=150&h=150&q=80&auto=format',
+    avatar: DEFAULT_MOCK_AVATAR,
     offering: 'User Interviews, Usability Testing & Wireframes',
     offeringCategory: 'Design',
     wants: 'Public Speaking & Presentation Skills',
@@ -459,28 +465,56 @@ export default function WebHomePage() {
     }
   }, []);
 
-  // Sync blogs from local/admin storage (deferred to idle time)
+  // Sync blogs from local/admin storage (cached in sessionStorage + deferred to idle/scroll)
   useEffect(() => {
     let isMounted = true;
+    const CACHE_KEY = 'leteski_home_blogs_v1';
+    const CACHE_TTL = 5 * 60 * 1000;
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.sessionStorage) {
+      try {
+        const cached = JSON.parse(window.sessionStorage.getItem(CACHE_KEY) || 'null');
+        if (cached?.ts && Date.now() - cached.ts < CACHE_TTL && Array.isArray(cached.data) && cached.data.length > 0) {
+          setHomeBlogs(cached.data);
+          return;
+        }
+      } catch {}
+    }
+
     const fetchBlogs = async () => {
       try {
         const stored = await getPersistedBlogs();
         if (isMounted && stored && stored.length > 0) {
-          setHomeBlogs(stored);
+          const topBlogs = stored.slice(0, 6);
+          setHomeBlogs(topBlogs);
+          if (Platform.OS === 'web' && typeof window !== 'undefined' && window.sessionStorage) {
+            try {
+              window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: topBlogs }));
+            } catch {}
+          }
         }
       } catch (e) { }
     };
 
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      if ('requestIdleCallback' in window) {
-        (window as any).requestIdleCallback(fetchBlogs, { timeout: 200 });
-      } else {
-        setTimeout(fetchBlogs, 50);
-      }
+      let triggered = false;
+      const runOnce = () => {
+        if (triggered) return;
+        triggered = true;
+        window.removeEventListener('scroll', runOnce);
+        fetchBlogs();
+      };
+      window.addEventListener('scroll', runOnce, { passive: true });
+      const idleId = 'requestIdleCallback' in window
+        ? (window as any).requestIdleCallback(runOnce, { timeout: 2500 })
+        : setTimeout(runOnce, 1800);
       window.addEventListener('leteski:blogs-updated', fetchBlogs);
       return () => {
         isMounted = false;
+        window.removeEventListener('scroll', runOnce);
         window.removeEventListener('leteski:blogs-updated', fetchBlogs);
+        if ('cancelIdleCallback' in window) (window as any).cancelIdleCallback(idleId);
+        else clearTimeout(idleId);
       };
     } else {
       fetchBlogs();
@@ -542,16 +576,28 @@ export default function WebHomePage() {
     }
   }, []);
 
-  // Fetch real skills from backend API (deferred to idle time so main-thread TBT stays minimal)
+  // Fetch real skills from backend API (session-cached + triggered on scroll/idle)
   useEffect(() => {
     let isMounted = true;
-    let timerId: any = null;
+    const CACHE_KEY = 'leteski_home_skills_v2';
+    const CACHE_TTL = 5 * 60 * 1000;
+
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.sessionStorage) {
+      try {
+        const cached = JSON.parse(window.sessionStorage.getItem(CACHE_KEY) || 'null');
+        if (cached?.ts && Date.now() - cached.ts < CACHE_TTL && Array.isArray(cached.data) && cached.data.length > 0) {
+          setRealPosts(cached.data);
+          setIsLoadingPosts(false);
+          return;
+        }
+      } catch {}
+    }
 
     const fetchSkills = async () => {
       try {
         const skills = await getSkillsWithUsers();
         if (skills && Array.isArray(skills) && skills.length > 0 && isMounted) {
-          const mapped: SkillPost[] = skills.map((s, idx) => {
+          const mapped: SkillPost[] = skills.slice(0, 12).map((s, idx) => {
             const author = s.user || ({} as any);
             const authorName = author.name || 'Community Member';
             const authorRole =
@@ -560,7 +606,7 @@ export default function WebHomePage() {
               s.category ||
               'Skill Tutor';
             const rawAvatar = author.avatarUrl || (author as any).avatar || '';
-            const avatar = resolveImageUrl(rawAvatar, '') || '';
+            const avatar = resolveImageUrl(rawAvatar, DEFAULT_MOCK_AVATAR) || DEFAULT_MOCK_AVATAR;
             const offering = s.title || 'Skill Coaching';
             const offeringCategory = s.category || 'Tech';
             const wants =
@@ -569,8 +615,17 @@ export default function WebHomePage() {
                 : 'Open to skill exchanges';
             const wantsCategory = s.subCategory || s.subcategory || 'Exchange';
             const level = s.level || 'All Levels';
-            const rating = Number((author as any).rating ?? (s as any).rating ?? 0);
-            const reviewsCount = Number((author as any).reviewsCount ?? (author as any).totalReviews ?? (s as any).reviewsCount ?? author.totalSwaps ?? 0);
+            const reviewsCount = Number(
+              (author as any).reviewCount ??
+              (author as any).reviewsCount ??
+              (author as any).totalReviews ??
+              (s as any).reviewCount ??
+              (s as any).reviewsCount ??
+              0
+            );
+            const rating = reviewsCount > 0
+              ? Number((author as any).rating ?? (s as any).rating ?? 0)
+              : 0;
             const tag = s.promoted
               ? 'Featured'
               : author.isVerified
@@ -596,6 +651,11 @@ export default function WebHomePage() {
             };
           });
           setRealPosts(mapped);
+          if (Platform.OS === 'web' && typeof window !== 'undefined' && window.sessionStorage) {
+            try {
+              window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: mapped }));
+            } catch {}
+          }
         }
       } catch (err) {
         console.warn('[WebHomePage] Failed fetching live skills from backend:', err);
@@ -604,16 +664,26 @@ export default function WebHomePage() {
       }
     };
 
-    if (Platform.OS === 'web' && typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-      timerId = (window as any).requestIdleCallback(fetchSkills, { timeout: 4500 });
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      let triggered = false;
+      const runOnce = () => {
+        if (triggered) return;
+        triggered = true;
+        window.removeEventListener('scroll', runOnce);
+        fetchSkills();
+      };
+      window.addEventListener('scroll', runOnce, { passive: true });
+      const idleId = 'requestIdleCallback' in window
+        ? (window as any).requestIdleCallback(runOnce, { timeout: 3500 })
+        : setTimeout(runOnce, 2500);
       return () => {
         isMounted = false;
-        if (timerId && typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
-          (window as any).cancelIdleCallback(timerId);
-        }
+        window.removeEventListener('scroll', runOnce);
+        if ('cancelIdleCallback' in window) (window as any).cancelIdleCallback(idleId);
+        else clearTimeout(idleId);
       };
     } else {
-      timerId = setTimeout(fetchSkills, 4500);
+      const timerId = setTimeout(fetchSkills, 2500);
       return () => {
         isMounted = false;
         clearTimeout(timerId);
@@ -1226,7 +1296,8 @@ export default function WebHomePage() {
                       <View style={styles.postRatingRow}>
                         <Star size={14} color="#F59E0B" fill="#F59E0B" />
                         <Text style={styles.postRatingText}>
-                          {post.rating} <Text style={styles.postReviewsText}>({post.reviewsCount})</Text>
+                          {post.reviewsCount > 0 ? Number(post.rating || 0).toFixed(1) : 'New'}{' '}
+                          <Text style={styles.postReviewsText}>({post.reviewsCount})</Text>
                         </Text>
                       </View>
                       <View style={styles.postSwapBtn}>
@@ -1298,10 +1369,10 @@ export default function WebHomePage() {
                       {mainCat.subCategories.map((sub) => (
                         <View key={sub.id} style={styles.subCategoryCard}>
                           <Image
-                            source={typeof sub.image === 'string' ? { uri: sub.image } : sub.image}
+                            source={typeof sub.image === 'string' ? { uri: optimizeWebImageUrl(sub.image, isMobile ? 420 : 600) } : sub.image}
                             style={styles.subCategoryImage}
                             accessibilityLabel={sub.alt}
-                            {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async', alt: sub.alt } : {})}
+                            {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async', fetchPriority: 'low', alt: sub.alt } : {})}
                           />
                           <View style={styles.subCategoryContent}>
                             <View style={styles.subCategoryTop}>
@@ -1429,10 +1500,10 @@ export default function WebHomePage() {
                       <TouchableOpacity activeOpacity={0.88} accessibilityRole="link">
                         <View style={styles.homeBlogCoverWrap}>
                           <Image
-                            source={{ uri: post.coverImage }}
+                            source={{ uri: optimizeWebImageUrl(post.coverImage, isMobile ? 440 : 640) }}
                             style={styles.homeBlogCover}
                             resizeMode="cover"
-                            {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
+                            {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async', fetchPriority: 'low' } : {})}
                           />
                           <View style={styles.homeBlogBadgeWrap}>
                             <View style={[styles.categoryBadge, { backgroundColor: '#FFFFFF' }]}>
@@ -1475,10 +1546,10 @@ export default function WebHomePage() {
                           accessibilityLabel={`View profile of ${post.author.name}`}
                         >
                           <Image
-                            source={{ uri: post.author.avatar }}
+                            source={{ uri: optimizeWebImageUrl(post.author.avatar, 96) }}
                             style={styles.authorAvatarSmall}
                             resizeMode="cover"
-                            {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async' } : {})}
+                            {...(Platform.OS === 'web' ? { loading: 'lazy', decoding: 'async', fetchPriority: 'low' } : {})}
                           />
                           <Text style={styles.authorNameSmall} numberOfLines={1}>
                             {post.author.name}
@@ -1719,11 +1790,15 @@ export default function WebHomePage() {
         )}
       </ScrollView>
 
-      <BlogAuthorModal
-        visible={!!selectedBlogAuthor}
-        author={selectedBlogAuthor}
-        onClose={() => setSelectedBlogAuthor(null)}
-      />
+      {selectedBlogAuthor && (
+        <Suspense fallback={null}>
+          <LazyBlogAuthorModal
+            visible={!!selectedBlogAuthor}
+            author={selectedBlogAuthor}
+            onClose={() => setSelectedBlogAuthor(null)}
+          />
+        </Suspense>
+      )}
     </View>
   );
 }

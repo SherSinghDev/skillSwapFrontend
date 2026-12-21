@@ -26,14 +26,14 @@ import {
   Settings2,
 } from 'lucide-react-native';
 import LiveVideoTrack from './LiveVideoTrack';
-import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import { resolveImageUrl, DEFAULT_MOCK_AVATAR } from '@/lib/resolveImageUrl';
 import UserAvatar from '@/components/UserAvatar';
 import {
   requestCameraAndMicrophonePermissions,
   checkCameraAndMicrophonePermissions,
 } from '@/lib/media-permissions';
 
-const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
+const DEFAULT_AVATAR = DEFAULT_MOCK_AVATAR;
 
 // Lazy-load CameraView to avoid import errors on web
 let CameraViewComponent: any = null;

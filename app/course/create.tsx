@@ -13,6 +13,7 @@ import {
   Platform,
 } from 'react-native';
 import { useRouter, useLocalSearchParams, Stack } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import {
@@ -43,6 +44,7 @@ export default function CreateCourseScreen() {
   const router = useRouter();
   const { courseId } = useLocalSearchParams<{ courseId?: string }>();
   const { currentUser } = useCurrentUser();
+  const insets = useSafeAreaInsets();
 
   const [loading, setLoading] = useState(Boolean(courseId));
   const [saving, setSaving] = useState(false);
@@ -464,7 +466,7 @@ export default function CreateCourseScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.root}>
         {/* Top Bar */}
-        <View style={styles.topBar}>
+        <View style={[styles.topBar, Platform.OS !== 'web' && { paddingTop: Math.max(insets.top, 8) + 8 }]}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <ArrowLeft size={18} color="#0F172A" />
             <Text style={styles.backText}>Back</Text>
@@ -496,7 +498,13 @@ export default function CreateCourseScreen() {
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContent,
+            Platform.OS !== 'web' && { paddingBottom: Math.max(insets.bottom, 16) + 32 },
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
           <View style={styles.container}>
             {/* Basic Info Card */}
             <View style={styles.card}>

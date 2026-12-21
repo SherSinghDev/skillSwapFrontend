@@ -51,6 +51,9 @@ expo/
 scratch/
 node_modules/
 *.zip
+/*.pdf
+/*.txt
+/apple_iap_*.png
 *.txt
 !public/robots.txt
 !public/llms.txt

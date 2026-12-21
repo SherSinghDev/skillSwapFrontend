@@ -5,11 +5,11 @@ import { Sparkles, ArrowRight, BookOpen, GraduationCap, Bot } from 'lucide-react
 import Colors from '../constants/colors';
 import { generateMatchInsight } from '../lib/ai';
 import type { MatchRecommendation } from '../types';
-import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import { resolveImageUrl, DEFAULT_MOCK_AVATAR } from '@/lib/resolveImageUrl';
 import UserAvatar from '@/components/UserAvatar';
 import { formatUsername } from '@/lib/username';
 
-const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
+const DEFAULT_AVATAR = DEFAULT_MOCK_AVATAR;
 
 interface MatchCardProps {
   recommendation: MatchRecommendation;

@@ -17,7 +17,7 @@ import { useAlert } from '../../providers/alert';
 import type { ClassWithTeacher, SkillSwapStatus, SkillWithUser } from '../../types';
 import { formatPrice } from '@/constants/locale';
 import { formatCredits, formatClassSchedule, formatBillingCycle, getClassEnrollmentCost, getSessionCreditCost } from '@/lib/payments';
-import { resolveImageUrl } from '@/lib/resolveImageUrl';
+import { resolveImageUrl, DEFAULT_MOCK_AVATAR } from '@/lib/resolveImageUrl';
 import UserAvatar from '@/components/UserAvatar';
 import { getCategoryImageUrl } from '@/constants/categories';
 import url from '@/constants/backurl';
@@ -394,7 +394,7 @@ export default function SkillDetailScreen() {
         submitCertification?.({
           userId: uid,
           userName: currentUser.name || 'Teacher',
-          userAvatar: currentUser.avatarUrl || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+          userAvatar: currentUser.avatarUrl || DEFAULT_MOCK_AVATAR,
           skillId: targetSkillId,
           skillTitle: skill.title || 'Skill',
           documentUri: savedUri,

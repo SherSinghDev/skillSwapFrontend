@@ -288,6 +288,66 @@ router.post('/:id/demo-activate', async (req, res) => {
   }
 });
 
+// POST /promotions/:id/activate-credits — Activate promotion using Leteski Credits (used on iOS)
+router.post('/:id/activate-credits', async (req, res) => {
+  try {
+    const { userId } = req.body || {};
+    const promo = await Promotion.findById(req.params.id);
+    if (!promo) {
+      return res.status(404).json({ success: false, message: 'Promotion not found' });
+    }
+    if (promo.status === 'live') {
+      return res.json({ success: true, promotion: promo });
+    }
+
+    const teacherId = userId || String(promo.teacherId);
+    const teacher = await User.findById(teacherId);
+    if (!teacher) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    const creditsRequired = Math.max(1, Math.ceil(Number(promo.amountInr || 0)));
+    if ((teacher.credits || 0) < creditsRequired) {
+      return res.status(400).json({
+        success: false,
+        message: `Insufficient credits. You need ${creditsRequired} credits to activate this promotion.`,
+        creditsRequired,
+        availableCredits: teacher.credits || 0,
+      });
+    }
+
+    teacher.credits = (teacher.credits || 0) - creditsRequired;
+    await teacher.save();
+
+    const PointTransaction = require('../../models/PointTransaction');
+    await PointTransaction.create({
+      userId: teacher._id,
+      amount: creditsRequired,
+      type: 'redeemed',
+      source: 'class_taught',
+      description: `Activated ${promo.planName} Promotion (${creditsRequired} credits)`,
+    });
+
+    const now = new Date();
+    promo.status = 'live';
+    promo.startsAt = now;
+    promo.endsAt = new Date(now.getTime() + Number(promo.durationDays || 7) * 24 * 60 * 60 * 1000);
+    promo.paymentReference = `CREDITS_${Date.now()}`;
+    await promo.save();
+
+    notifyPromotionUpdated(promo, 'credits_activated');
+    try {
+      const { emitToUser } = require('../../socket');
+      emitToUser(String(teacher._id), 'credits_updated', { userId: teacher._id, credits: teacher.credits });
+    } catch {}
+
+    return res.json({ success: true, promotion: promo, newBalance: teacher.credits });
+  } catch (err) {
+    console.error('[Credits Activate Promotion Error]', err);
+    return res.status(500).json({ success: false, message: err.message || 'Failed to activate promotion with credits' });
+  }
+});
+
 // GET /promotions/me?teacherId=...
 router.get('/me', async (req, res) => {
   try {

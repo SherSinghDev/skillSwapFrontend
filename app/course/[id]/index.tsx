@@ -14,6 +14,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useRouter, useLocalSearchParams, Stack, useFocusEffect } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
   PlayCircle,
@@ -46,6 +47,7 @@ export default function CourseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 960;
+  const insets = useSafeAreaInsets();
 
   const { currentUser } = useCurrentUser();
 
@@ -196,6 +198,39 @@ export default function CourseDetailScreen() {
       return;
     }
 
+    // iOS: Unlock paid courses using Leteski Credits (purchased via Apple In-App Purchase)
+    if (Platform.OS === 'ios') {
+      setPurchasing(true);
+      try {
+        const res = await fetch(`${url}/courses/${course._id}/enroll-credits`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: currentUser.id }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+          await fetchCourse();
+          Alert.alert('Course Unlocked! 🎉', 'You now have full lifetime access to all lectures.');
+        } else if (data.creditsRequired && (data.availableCredits ?? 0) < data.creditsRequired) {
+          Alert.alert(
+            'Insufficient Credits',
+            `You need ${data.creditsRequired} credits to unlock this course (Balance: ${data.availableCredits ?? 0} credits).`,
+            [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Buy Credits', onPress: () => router.push('/store' as any) },
+            ]
+          );
+        } else {
+          Alert.alert('Error', data.message || 'Could not unlock course');
+        }
+      } catch (e: any) {
+        Alert.alert('Error', e?.message || 'Network error');
+      } finally {
+        setPurchasing(false);
+      }
+      return;
+    }
+
     // If COURSE_PAYMENT_MODE=demo, show Demo Purchase vs Real Payment modal
     if (coursePaymentMode === 'demo') {
       setShowPurchaseModeModal(true);
@@ -270,7 +305,7 @@ export default function CourseDetailScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <View style={styles.root}>
         {/* Top Nav */}
-        <View style={styles.topNav}>
+        <View style={[styles.topNav, Platform.OS !== 'web' && { paddingTop: Math.max(insets.top, 8) + 8 }]}>
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <ArrowLeft size={18} color="#0F172A" />
             <Text style={styles.backText}>Courses</Text>
@@ -280,7 +315,13 @@ export default function CourseDetailScreen() {
           </Text>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContent,
+            Platform.OS !== 'web' && { paddingBottom: Math.max(insets.bottom, 16) + 32 },
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
           {/* Hero Banner */}
           <View style={styles.heroWrap}>
             <View style={[styles.heroInner, isDesktop && styles.heroInnerDesktop]}>
@@ -389,11 +430,17 @@ export default function CourseDetailScreen() {
                   ) : (
                     <>
                       <Text style={styles.buyPrice}>
-                        {Number(course.priceInr || 0) > 0 ? `₹${course.priceInr}` : 'Free'}
+                        {Number(course.priceInr || 0) > 0
+                          ? Platform.OS === 'ios'
+                            ? `${course.priceInr} Credits`
+                            : `₹${course.priceInr}`
+                          : 'Free'}
                       </Text>
                       <Text style={styles.buyPriceNote}>
                         {Number(course.priceInr || 0) > 0
-                          ? 'One-time INR payment via Cashfree • Lifetime Access'
+                          ? Platform.OS === 'ios'
+                            ? 'Unlock with Leteski Credits • Lifetime Access'
+                            : 'One-time INR payment via Cashfree • Lifetime Access'
                           : 'Free course • Instant Lifetime Access'}
                       </Text>
 
@@ -409,7 +456,9 @@ export default function CourseDetailScreen() {
                             <ShieldCheck size={18} color="#FFFFFF" />
                             <Text style={styles.primaryBtnText}>
                               {Number(course.priceInr || 0) > 0
-                                ? `Buy Now • ₹${course.priceInr}`
+                                ? Platform.OS === 'ios'
+                                  ? `Unlock • ${course.priceInr} Credits`
+                                  : `Buy Now • ₹${course.priceInr}`
                                 : 'Enroll Free Now'}
                             </Text>
                           </>
@@ -643,7 +692,7 @@ export default function CourseDetailScreen() {
                   <X size={20} color="#475569" />
                 </TouchableOpacity>
               </View>
-              <View style={styles.modalVideoWrap}>
+              <View style={[styles.modalVideoWrap, Platform.OS !== 'web' && { height: 240 }]}>
                 {previewModal?.videoUrl ? (
                   Platform.OS === 'web' ? (
                     // @ts-ignore
@@ -658,12 +707,18 @@ export default function CourseDetailScreen() {
                     />
                   ) : (
                     <WebView
+                      originWhitelist={['*']}
                       source={{
-                        html: `<html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh;"><video src="${previewModal.videoUrl}" controls controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false;" autoplay playsinline style="width:100%;max-height:100%;"></video></body></html>`,
+                        baseUrl: 'https://leteski.com',
+                        html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"></head><body style="margin:0;padding:0;background:#000;display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;overflow:hidden;"><video src="${previewModal.videoUrl}" controls playsinline webkit-playsinline preload="metadata" controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false;" autoplay style="width:100%;height:100%;max-height:100%;background:#000;object-fit:contain;"></video></body></html>`,
                       }}
+                      javaScriptEnabled
+                      domStorageEnabled
+                      allowsInlineMediaPlayback
                       allowsFullscreenVideo
                       mediaPlaybackRequiresUserAction={false}
-                      style={{ flex: 1, backgroundColor: '#000' }}
+                      mixedContentMode="always"
+                      style={{ width: '100%', height: 240, backgroundColor: '#000' }}
                     />
                   )
                 ) : null}

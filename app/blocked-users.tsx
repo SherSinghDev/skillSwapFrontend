@@ -18,8 +18,9 @@ import { useAuth } from '@/providers/auth';
 import { useAlert } from '@/providers/alert';
 import { BlockedUser } from '@/types';
 import UserAvatar from '@/components/UserAvatar';
+import { DEFAULT_MOCK_AVATAR } from '@/lib/resolveImageUrl';
 
-const DEFAULT_AVATAR = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150';
+const DEFAULT_AVATAR = DEFAULT_MOCK_AVATAR;
 
 export default function BlockedUsersScreen() {
   const router = useRouter();

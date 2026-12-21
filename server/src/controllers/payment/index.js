@@ -1223,4 +1223,247 @@ router.get('/failed', (req, res) => {
     `);
 });
 
+// =========================================================================
+// APPLE IN-APP PURCHASE (iOS StoreKit) VERIFICATION & RESTORE
+// =========================================================================
+const APPLE_CREDIT_PRODUCT_MAP = {
+    'com.leteski.community.credits.starter': 'starter',
+    'com.leteski.community.credits.basic': 'basic',
+    'com.leteski.community.credits.popular': 'popular',
+    'com.leteski.community.credits.pro': 'pro',
+    'com.leteski.community.credits.premium': 'premium',
+    'com.leteski.community.credits.ultimate': 'ultimate',
+};
+
+const APPLE_SUB_PRODUCT_MAP = {
+    'com.leteski.community.premium.monthly': 'monthly',
+    'com.leteski.community.premium.quarterly': 'quarterly',
+    'com.leteski.community.premium.yearly': 'yearly',
+};
+
+async function verifyAppleReceiptWithApple(receiptData) {
+    if (!receiptData) {
+        return { valid: false, reason: 'Missing Apple transactionReceipt' };
+    }
+    const payload = {
+        'receipt-data': receiptData,
+        'exclude-old-transactions': true,
+    };
+    if (process.env.APPLE_SHARED_SECRET) {
+        payload.password = process.env.APPLE_SHARED_SECRET;
+    }
+
+    try {
+        let res = await axios.post('https://buy.itunes.apple.com/verifyReceipt', payload, {
+            timeout: 15000,
+        });
+        let data = res.data;
+
+        // 21007 = sandbox receipt sent to production URL (normal during Apple App Review)
+        if (data && data.status === 21007) {
+            res = await axios.post('https://sandbox.itunes.apple.com/verifyReceipt', payload, {
+                timeout: 15000,
+            });
+            data = res.data;
+        }
+
+        if (!data || data.status !== 0) {
+            return {
+                valid: false,
+                status: data?.status,
+                reason: `Apple receipt verification failed (status ${data?.status ?? 'unknown'})`,
+            };
+        }
+
+        const bundleId = data.receipt?.bundle_id;
+        if (bundleId && bundleId !== 'com.leteski.community') {
+            return { valid: false, reason: `Bundle ID mismatch: ${bundleId}` };
+        }
+
+        return { valid: true, receipt: data };
+    } catch (err) {
+        console.error('[Apple IAP verifyReceipt Error]', err.message);
+        return { valid: false, reason: err.message };
+    }
+}
+
+async function grantAppleIapEntitlement({ userId, productId, transactionId, receiptData, verifiedPayload = {} }) {
+    const cleanTxId = String(transactionId || '').trim();
+    if (!cleanTxId) {
+        throw new Error('transactionId is required');
+    }
+
+    const orderId = `apple_${cleanTxId}`;
+    const existing = await PaymentOrder.findOne({ orderId });
+    if (existing && existing.status === 'PAID' && existing.creditedAt) {
+        const user = await User.findById(existing.userId);
+        return { success: true, alreadyCredited: true, user };
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+        throw new Error('User not found');
+    }
+
+    const creditPkgId = APPLE_CREDIT_PRODUCT_MAP[productId];
+    const subTierId = APPLE_SUB_PRODUCT_MAP[productId];
+
+    if (!creditPkgId && !subTierId) {
+        throw new Error(`Unknown Apple productId: ${productId}`);
+    }
+
+    let amount = 0;
+    let purchaseType = 'credits';
+
+    if (creditPkgId) {
+        const pkg = creditPackages[creditPkgId];
+        const creditsToAdd = pkg.credits + (pkg.bonusCredits || 0);
+        amount = pkg.price;
+        purchaseType = 'credits';
+
+        user.credits = (user.credits || 0) + creditsToAdd;
+        await user.save();
+
+        await PointTransaction.create({
+            userId: user._id,
+            amount: creditsToAdd,
+            type: 'earned',
+            source: 'top_up',
+            description: `Top-up: Purchased ${pkg.credits} credits${pkg.bonusCredits > 0 ? ` + ${pkg.bonusCredits} bonus` : ''} via Apple In-App Purchase`,
+        });
+    } else if (subTierId) {
+        const tierInfo = premiumTiers[subTierId];
+        const now = Date.now();
+        const durationMs = (tierInfo.durationDays || 30) * 24 * 60 * 60 * 1000;
+        const bonusCreditsToAdd = tierInfo.bonusCredits || tierInfo.monthlyCredits || 50;
+        amount = tierInfo.price;
+        purchaseType = 'premium';
+
+        const normalizedTier = subTierId === 'yearly' ? 'elite' : subTierId === 'quarterly' ? 'premium' : 'basic';
+        user.premiumTier = normalizedTier;
+        const currentExpiry =
+            user.premiumExpiresAt && new Date(user.premiumExpiresAt).getTime() > now
+                ? new Date(user.premiumExpiresAt).getTime()
+                : now;
+        user.premiumExpiresAt = new Date(currentExpiry + durationMs);
+        user.credits = (user.credits || 0) + bonusCreditsToAdd;
+        await user.save();
+
+        await PointTransaction.create({
+            userId: user._id,
+            amount: bonusCreditsToAdd,
+            type: 'earned',
+            source: 'monthly_subscription',
+            description: `Subscribed to ${tierInfo.name} Plan via Apple In-App Purchase (${bonusCreditsToAdd} bonus credits)`,
+        });
+    }
+
+    await PaymentOrder.findOneAndUpdate(
+        { orderId },
+        {
+            $set: {
+                orderId,
+                userId: user._id,
+                purchaseType,
+                packageId: creditPkgId || null,
+                tier: subTierId || null,
+                duration: subTierId === 'yearly' ? 'yearly' : subTierId ? 'monthly' : null,
+                amount,
+                currency: 'INR',
+                status: 'PAID',
+                gateway: 'apple_iap',
+                creditedAt: new Date(),
+                paymentDetails: { productId, transactionId: cleanTxId, verified: true, ...verifiedPayload },
+            },
+        },
+        { upsert: true, new: true }
+    );
+
+    try {
+        const { emitToUser, broadcastEvent } = require('../../socket');
+        emitToUser(user._id.toString(), 'credits_updated', { userId: user._id, credits: user.credits, newBalance: user.credits });
+        emitToUser(user._id.toString(), 'payment_success', { userId: user._id, credits: user.credits, purchaseType });
+        emitToUser(user._id.toString(), 'user_updated', user);
+        broadcastEvent('user_updated', { userId: user._id, premiumTier: user.premiumTier, credits: user.credits });
+    } catch {}
+
+    return { success: true, user };
+}
+
+router.post('/apple-iap/verify', async (req, res) => {
+    try {
+        const { userId, productId, transactionId, transactionReceipt } = req.body || {};
+        if (!userId || !productId || !transactionId) {
+            return res.status(400).json({ message: 'userId, productId, and transactionId are required' });
+        }
+
+        if (transactionReceipt) {
+            const verification = await verifyAppleReceiptWithApple(transactionReceipt);
+            if (!verification.valid) {
+                return res.status(400).json({ message: verification.reason || 'Invalid Apple receipt' });
+            }
+        }
+
+        const result = await grantAppleIapEntitlement({
+            userId,
+            productId,
+            transactionId,
+            receiptData: transactionReceipt,
+        });
+
+        res.json({
+            success: true,
+            alreadyCredited: Boolean(result.alreadyCredited),
+            credits: result.user?.credits,
+            premiumTier: result.user?.premiumTier,
+            premiumExpiresAt: result.user?.premiumExpiresAt,
+        });
+    } catch (err) {
+        console.error('[Apple IAP Verify Error]', err);
+        res.status(500).json({ message: err.message || 'Failed to verify Apple In-App Purchase' });
+    }
+});
+
+router.post('/apple-iap/restore', async (req, res) => {
+    try {
+        const { userId, purchases = [] } = req.body || {};
+        if (!userId || !Array.isArray(purchases)) {
+            return res.status(400).json({ message: 'userId and purchases array are required' });
+        }
+
+        let restoredCount = 0;
+        let latestUser = null;
+
+        for (const item of purchases) {
+            if (!item?.productId || !item?.transactionId) continue;
+            if (!APPLE_SUB_PRODUCT_MAP[item.productId]) continue;
+            if (item.transactionReceipt) {
+                const v = await verifyAppleReceiptWithApple(item.transactionReceipt);
+                if (!v.valid) continue;
+            }
+            const resGrant = await grantAppleIapEntitlement({
+                userId,
+                productId: item.productId,
+                transactionId: item.transactionId,
+                receiptData: item.transactionReceipt,
+            });
+            if (resGrant.success && !resGrant.alreadyCredited) {
+                restoredCount += 1;
+            }
+            if (resGrant.user) latestUser = resGrant.user;
+        }
+
+        res.json({
+            success: true,
+            restoredCount,
+            credits: latestUser?.credits,
+            premiumTier: latestUser?.premiumTier,
+            premiumExpiresAt: latestUser?.premiumExpiresAt,
+        });
+    } catch (err) {
+        console.error('[Apple IAP Restore Error]', err);
+        res.status(500).json({ message: err.message || 'Failed to restore purchases' });
+    }
+});
+
 module.exports = router;

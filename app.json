@@ -30,7 +30,7 @@
       }
     },
     "android": {
-      "versionCode": 42,
+      "versionCode": 44,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
