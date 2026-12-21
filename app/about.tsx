@@ -93,27 +93,56 @@ const ABOUT_SCHEMA = {
   ]
 };
 
-const WebH1 = ({ style, children, ...props }: any) => (
-  <Text
-    style={style}
-    accessibilityRole="header"
-    {...(Platform.OS === 'web' ? { role: 'heading', 'aria-level': 1 } : {})}
-    {...props}
-  >
-    {children}
-  </Text>
-);
+const WebH1 = ({ style, children, ...props }: any) => {
+  if (Platform.OS === 'web') {
+    const flat = StyleSheet.flatten(style) || {};
+    return (
+      // @ts-ignore
+      <h1 style={{ margin: 0, fontFamily: 'inherit', ...flat }} {...props}>
+        {children}
+      </h1>
+    );
+  }
+  return (
+    <Text style={style} accessibilityRole="header" {...props}>
+      {children}
+    </Text>
+  );
+};
 
-const WebH2 = ({ style, children, ...props }: any) => (
-  <Text
-    style={style}
-    accessibilityRole="header"
-    {...(Platform.OS === 'web' ? { role: 'heading', 'aria-level': 2 } : {})}
-    {...props}
-  >
-    {children}
-  </Text>
-);
+const WebH2 = ({ style, children, ...props }: any) => {
+  if (Platform.OS === 'web') {
+    const flat = StyleSheet.flatten(style) || {};
+    return (
+      // @ts-ignore
+      <h2 style={{ margin: 0, fontFamily: 'inherit', ...flat }} {...props}>
+        {children}
+      </h2>
+    );
+  }
+  return (
+    <Text style={style} accessibilityRole="header" {...props}>
+      {children}
+    </Text>
+  );
+};
+
+const WebH3 = ({ style, children, ...props }: any) => {
+  if (Platform.OS === 'web') {
+    const flat = StyleSheet.flatten(style) || {};
+    return (
+      // @ts-ignore
+      <h3 style={{ margin: 0, fontFamily: 'inherit', ...flat }} {...props}>
+        {children}
+      </h3>
+    );
+  }
+  return (
+    <Text style={style} accessibilityRole="header" {...props}>
+      {children}
+    </Text>
+  );
+};
 
 export default function AboutScreen() {
   const { width: windowWidth } = useWindowDimensions();
@@ -167,6 +196,26 @@ export default function AboutScreen() {
           <PageBreadcrumb currentPageTitle="About Us" />
 
           <View style={styles.missionCard}>
+            <WebH2 style={[styles.missionTitle, { marginTop: 0 }]}>About Us</WebH2>
+            <Text style={styles.missionText}>
+              Leteski is an online platform, available on the website &amp; Mobile Application. It is available on the Play Store for Android users and for iOS devices as well. The platform is not only for teachers. But also for students, for learning new skills &amp; teaching skills. As we all know there are various platforms for learning skills, but almost every platform has paid courses. But on Leteski, if you are a learner and have any other skill. It is like a diamond, because the person who will teach you also wants to learn some new skill. Sometimes, the skill you have is needed by someone, or someone wants to learn it. So, in this scenario, you both do not have to pay fees. Because you are also teaching some skill to the specific person from whom you are learning. Additionally, if you only want to learn, you can. And if you only want to teach, you can. No problem in any case.
+            </Text>
+
+            <WebH2 style={[styles.missionTitle, { marginTop: 22 }]}>Our Story – Why Leteski Was Created</WebH2>
+            <Text style={styles.missionText}>
+              There are 2 to 3 reasons behind creating Leteski. The first one is that there are a lot of people all across the world who want to earn more besides their salary, like a side income. By teaching on the platform, you can earn real money; it works as a side income. Teaching does not mean a particular subject; it means the skills you have. You can teach others as well and charge any amount you want as a fee.
+            </Text>
+
+            <WebH2 style={[styles.missionTitle, { marginTop: 22 }]}>What Makes Leteski Different?</WebH2>
+            <Text style={styles.missionText}>
+              You can learn new skills on the platform. Not only can you learn skills in exchange for money, but by teaching while learning on the same platform, you can teach as well. For example: if person &quot;A&quot; knows Chinese very well and has a professional degree in the particular language, he can teach that language on the platform. But &quot;A&quot; has to learn cooking; he can also learn cooking on the same platform.
+            </Text>
+            <Text style={[styles.missionText, { marginTop: 12 }]}>
+              The second one is very unique; I am talking about the swap feature. In it, you have a skill and want to learn a new skill, and someone else on Leteski wants to learn the skills you have. And you want to learn a new skill he has. In this scenario, you both can learn and teach each other, and no money is needed. Because you are also teaching the particular person from whom you are learning.
+            </Text>
+          </View>
+
+          <View style={styles.missionCard}>
             <Zap size={28} color={Colors.light.primary} />
             <WebH2 style={styles.missionTitle}>Our Mission</WebH2>
             <Text style={styles.missionText}>
@@ -210,13 +259,13 @@ export default function AboutScreen() {
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Our Values</Text>
+            <WebH2 style={styles.sectionTitle}>Our Values</WebH2>
             <View style={styles.valuesList}>
               {VALUES.map((item, index) => (
                 <View key={index} style={styles.valueCard}>
                   <View style={styles.valueIcon}>{item.icon}</View>
                   <View style={styles.valueContent}>
-                    <Text style={styles.valueTitle}>{item.title}</Text>
+                    <WebH3 style={styles.valueTitle}>{item.title}</WebH3>
                     <Text style={styles.valueDescription}>{item.description}</Text>
                   </View>
                 </View>
@@ -225,14 +274,14 @@ export default function AboutScreen() {
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>How It Works</Text>
+            <WebH2 style={styles.sectionTitle}>How It Works</WebH2>
             <View style={styles.stepsList}>
               <View style={styles.stepCard}>
                 <View style={styles.stepNumber}>
                   <Text style={styles.stepNumberText}>1</Text>
                 </View>
                 <View style={styles.stepContent}>
-                  <Text style={styles.stepTitle}>Create Your Profile</Text>
+                  <WebH3 style={styles.stepTitle}>Create Your Profile</WebH3>
                   <Text style={styles.stepDescription}>
                     List the skills you can teach and the ones you want to learn. Build trust
                     by verifying your identity and adding details about your expertise.
@@ -244,7 +293,7 @@ export default function AboutScreen() {
                   <Text style={styles.stepNumberText}>2</Text>
                 </View>
                 <View style={styles.stepContent}>
-                  <Text style={styles.stepTitle}>Find Your Match</Text>
+                  <WebH3 style={styles.stepTitle}>Find Your Match</WebH3>
                   <Text style={styles.stepDescription}>
                     Browse skills in the Explore tab or get personalized match
                     recommendations. Find people who want to learn what you know and can teach
@@ -257,7 +306,7 @@ export default function AboutScreen() {
                   <Text style={styles.stepNumberText}>3</Text>
                 </View>
                 <View style={styles.stepContent}>
-                  <Text style={styles.stepTitle}>Exchange & Learn</Text>
+                  <WebH3 style={styles.stepTitle}>Exchange &amp; Learn</WebH3>
                   <Text style={styles.stepDescription}>
                     Send an exchange request, schedule a session, and start learning from each
                     other. Use our built-in video calls or meet in person — it's up to you.
