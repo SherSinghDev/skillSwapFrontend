@@ -41,6 +41,7 @@ import { mockUsers } from '../../mocks/data';
 
 import ReviewsSection from '../../components/ReviewsSection';
 import { useCurrentUser } from '@/providers/current-user';
+import { useAuth } from '@/providers/auth';
 import { formatUsername } from '@/lib/username';
 import { useAlert } from '@/providers/alert';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
@@ -64,8 +65,29 @@ export default function UserProfileScreen() {
   // console.log(id);
 
   let { allUsers, currentUser, activeRole } = useCurrentUser();
+  const { isAuthenticated } = useAuth();
   const isLearnerMode = activeRole === 'learner';
   const { showAlert } = useAlert();
+  const router = useRouter();
+
+  const isGuestUser =
+    !isAuthenticated ||
+    !currentUser ||
+    currentUser.id === '1' ||
+    Boolean((currentUser as any).isDemo);
+
+  const requireLoginForAction = useCallback((): boolean => {
+    if (!isGuestUser) return true;
+    showAlert(
+      'Login Required',
+      'Please login to do this action.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Log In', onPress: () => router.push('/login' as any) },
+      ]
+    );
+    return false;
+  }, [isGuestUser, showAlert, router]);
   const { socket } = useSocket();
   const { getClassesByTeacher, enrollInClass, isEnrolled } = useClasses();
   const [selectedSkill, setSelectedSkill] = useState<SkillWithUser | null>(null);
@@ -82,7 +104,6 @@ export default function UserProfileScreen() {
   const [reportError, setReportError] = useState<string | null>(null);
   const [isBlockedRelation, setIsBlockedRelation] = useState(false);
 
-  const router = useRouter();
   const { swaps, allSwaps } = useSkillSwaps();
   const [profileUser, setProfileUser] = useState<any>(null);
 
@@ -183,10 +204,8 @@ export default function UserProfileScreen() {
   [uId, getClassesByTeacher]);
 
   const handleQuickEnroll = useCallback((cls: ClassWithTeacher) => {
-    if (!currentUser || currentUser.id === '1') {
-      showAlert('Sign In Required', 'Please sign in to your account to enroll in group classes.');
-      return;
-    }
+    if (!requireLoginForAction()) return;
+    if (!currentUser) return;
     if (userIsBlocked || isBlockedRelation) {
       showAlert('Action Blocked', 'You cannot enroll in classes hosted by this user due to block settings.');
       return;
@@ -221,7 +240,7 @@ export default function UserProfileScreen() {
         },
       ],
     );
-  }, [currentUser, userIsBlocked, isBlockedRelation, enrollInClass, router, showAlert]);
+  }, [requireLoginForAction, currentUser, userIsBlocked, isBlockedRelation, enrollInClass, router, showAlert]);
 
   const fetchReviews = useCallback(async () => {
     const uId = user?.id || user?._id;
@@ -259,10 +278,7 @@ export default function UserProfileScreen() {
   }, [fetchReviews, socket]);
 
   const handleSendMessage = useCallback(async () => {
-    if (currentUser?.id === '1') {
-      showAlert('Login Required', 'To start a message or request a swap, please log in with a real account.');
-      return;
-    }
+    if (!requireLoginForAction()) return;
     if (!user || !currentUser) return;
 
     if (userIsBlocked || isBlockedRelation) {
@@ -302,26 +318,16 @@ export default function UserProfileScreen() {
         [{ text: 'OK' }]
       );
     }
-  }, [user, currentUser, userIsBlocked, isBlockedRelation, swaps, router, showAlert]);
+  }, [requireLoginForAction, user, currentUser, userIsBlocked, isBlockedRelation, swaps, router, showAlert]);
 
   const handleReport = useCallback(() => {
     if (!user) return;
-    if (!currentUser || currentUser.id === '1' || (currentUser as any).isDemo) {
-      showAlert(
-        'Login Required 🔒',
-        'Please log in or create an account to report a user.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Log In', onPress: () => router.push('/login' as any) },
-        ]
-      );
-      return;
-    }
+    if (!requireLoginForAction()) return;
     setReportModalVisible(true);
     setSelectedReason(null);
     setReportDescription('');
     setReportError(null);
-  }, [user, currentUser, router, showAlert]);
+  }, [user, requireLoginForAction]);
 
   const handleSubmitReport = useCallback(() => {
     if (!user || !currentUser) return;
@@ -348,17 +354,8 @@ export default function UserProfileScreen() {
 
   const handleBlock = useCallback(() => {
     if (!user) return;
-    if (!currentUser || currentUser.id === '1' || (currentUser as any).isDemo) {
-      showAlert(
-        'Login Required 🔒',
-        'Please log in or create an account to block a user.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Log In', onPress: () => router.push('/login' as any) },
-        ]
-      );
-      return;
-    }
+    if (!requireLoginForAction()) return;
+    if (!currentUser) return;
     const targetId = user.id || user._id;
     showAlert(
       'Block User',
@@ -375,25 +372,15 @@ export default function UserProfileScreen() {
         },
       ],
     );
-  }, [user, currentUser, blockUser, router, showAlert]);
+  }, [requireLoginForAction, user, currentUser, blockUser, showAlert]);
 
   const handleUnblock = useCallback(async () => {
     if (!user) return;
-    if (!currentUser || currentUser.id === '1' || (currentUser as any).isDemo) {
-      showAlert(
-        'Login Required 🔒',
-        'Please log in or create an account to manage blocked users.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Log In', onPress: () => router.push('/login' as any) },
-        ]
-      );
-      return;
-    }
+    if (!requireLoginForAction()) return;
     const targetId = user.id || user._id;
     await unblockUser(targetId, currentUser?.id);
     showAlert('User Unblocked', `${user.name} has been unblocked.`);
-  }, [user, currentUser, unblockUser, router, showAlert]);
+  }, [requireLoginForAction, user, currentUser, unblockUser, showAlert]);
 
   if (isLoading) {
     return (
@@ -682,7 +669,10 @@ export default function UserProfileScreen() {
                     width: skillCardWidth,
                   },
                 ]}
-                onPress={() => router.push(`/skill/${skill._id || skill.id}` as any)}
+                onPress={() => {
+                  if (!requireLoginForAction()) return;
+                  router.push(`/skill/${skill._id || skill.id}` as any);
+                }}
                 activeOpacity={0.85}
               >
                 {skill.imageUrl ? (
@@ -737,7 +727,10 @@ export default function UserProfileScreen() {
                 return (
                   <View key={cls.id} style={[styles.classCard, isSmallScreen && styles.classCardMobile]}>
                     <TouchableOpacity
-                      onPress={() => router.push(`/class/${cls.id}` as any)}
+                      onPress={() => {
+                        if (!requireLoginForAction()) return;
+                        router.push(`/class/${cls.id}` as any);
+                      }}
                       activeOpacity={0.85}
                     >
                       <Image source={{ uri: resolveImageUrl(cls.coverImageUrl) }} style={[styles.classCover, isSmallScreen && styles.classCoverMobile]} />
@@ -818,7 +811,10 @@ export default function UserProfileScreen() {
                         )}
                         <TouchableOpacity
                           style={styles.classDetailLink}
-                          onPress={() => router.push(`/class/${cls.id}` as any)}
+                          onPress={() => {
+                        if (!requireLoginForAction()) return;
+                        router.push(`/class/${cls.id}` as any);
+                      }}
                           activeOpacity={0.7}
                         >
                           <Text style={styles.classDetailLinkText}>Details</Text>
