@@ -710,7 +710,7 @@ export default function CourseDetailScreen() {
                       originWhitelist={['*']}
                       source={{
                         baseUrl: 'https://leteski.com',
-                        html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"></head><body style="margin:0;padding:0;background:#000;display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;overflow:hidden;"><video src="${previewModal.videoUrl}" controls playsinline webkit-playsinline preload="metadata" controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false;" autoplay style="width:100%;height:100%;max-height:100%;background:#000;object-fit:contain;"></video></body></html>`,
+                        html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"></head><body style="margin:0;padding:0;background:#000;display:flex;align-items:center;justify-content:center;width:100vw;height:100vh;overflow:hidden;"><video id="v" controls playsinline webkit-playsinline preload="metadata" controlsList="nodownload noremoteplayback" disablePictureInPicture oncontextmenu="return false;" autoplay style="width:100%;height:100%;max-height:100%;background:#000;object-fit:contain;"></video><script>document.getElementById('v').src=${JSON.stringify(previewModal.videoUrl)};</script></body></html>`,
                       }}
                       javaScriptEnabled
                       domStorageEnabled
@@ -718,6 +718,8 @@ export default function CourseDetailScreen() {
                       allowsFullscreenVideo
                       mediaPlaybackRequiresUserAction={false}
                       mixedContentMode="always"
+                      androidLayerType="hardware"
+                      containerStyle={{ width: '100%', height: 240, flex: 0 }}
                       style={{ width: '100%', height: 240, backgroundColor: '#000' }}
                     />
                   )

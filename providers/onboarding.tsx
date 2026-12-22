@@ -56,27 +56,35 @@ interface OnboardingContextValue {
 }
 
 export const [OnboardingProvider, useOnboarding] = createContextHook<OnboardingContextValue>(() => {
-  const { isAuthenticated, user, updateUser } = useAuth();
-  const isUserCompleted = Boolean(
-    (user as any)?.hasCompletedOnboarding ||
-    (Array.isArray((user as any)?.skillsToTeach) && (user as any).skillsToTeach.length > 0) ||
-    (Array.isArray((user as any)?.skillsOffered) && (user as any).skillsOffered.length > 0)
+  const { isAuthenticated, isLoading: authLoading, user, updateUser } = useAuth();
+  const isUserCompletedSync = Boolean(
+    user?.id && (
+      (user as any)?.hasCompletedOnboarding ||
+      (Array.isArray((user as any)?.skillsToTeach) && (user as any).skillsToTeach.length > 0) ||
+      (Array.isArray((user as any)?.skillsToLearn) && (user as any).skillsToLearn.length > 0) ||
+      (Array.isArray((user as any)?.skillsOffered) && (user as any).skillsOffered.length > 0) ||
+      (Array.isArray((user as any)?.skillsWanted) && (user as any).skillsWanted.length > 0) ||
+      (typeof window !== 'undefined' && window.localStorage?.getItem(`${ONBOARDING_KEY}_${user.id}`) === 'true')
+    )
   );
-  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState<boolean>(() => isUserCompleted);
-  const [isChecking, setIsChecking] = useState<boolean>(() => Boolean(isAuthenticated && user?.id && !isUserCompleted));
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState<boolean>(() => isUserCompletedSync);
+  const [isChecking, setIsChecking] = useState<boolean>(() => Boolean(authLoading || (isAuthenticated && user?.id && !isUserCompletedSync)));
+  const [checkedUserId, setCheckedUserId] = useState<string | null>(null);
   const [currentStep, setCurrentStep] = useState<number>(0);
   const [onboardingData, setOnboardingData] = useState<Partial<OnboardingData>>({});
   
   const totalSteps = 7;
 
   useEffect(() => {
+    if (authLoading) return;
     if (isAuthenticated && user?.id) {
       checkOnboardingStatus();
     } else {
       setHasCompletedOnboarding(false);
+      setCheckedUserId(null);
       setIsChecking(false);
     }
-  }, [isAuthenticated, user?.id]);
+  }, [authLoading, isAuthenticated, user?.id]);
 
   const checkOnboardingStatus = useCallback(async () => {
     console.log('[Onboarding] Checking onboarding status');
@@ -84,6 +92,7 @@ export const [OnboardingProvider, useOnboarding] = createContextHook<OnboardingC
     try {
       if (!isAuthenticated || !user) {
         setHasCompletedOnboarding(false);
+        setCheckedUserId(null);
         setIsChecking(false);
         return;
       }
@@ -107,6 +116,7 @@ export const [OnboardingProvider, useOnboarding] = createContextHook<OnboardingC
       
       console.log('[Onboarding] Status:', { hasCompleted, userId: user.id });
       setHasCompletedOnboarding(hasCompleted);
+      setCheckedUserId(String(user.id));
     } catch (error) {
       console.error('[Onboarding] Failed to check status:', error);
     } finally {
@@ -258,9 +268,15 @@ export const [OnboardingProvider, useOnboarding] = createContextHook<OnboardingC
     }
   }, [user]);
 
+  const effectiveCompleted = hasCompletedOnboarding || isUserCompletedSync;
+  const effectiveChecking =
+    authLoading ||
+    isChecking ||
+    (Boolean(isAuthenticated && user?.id) && !effectiveCompleted && checkedUserId !== String(user?.id));
+
   const value = useMemo<OnboardingContextValue>(() => ({
-    hasCompletedOnboarding,
-    isChecking,
+    hasCompletedOnboarding: effectiveCompleted,
+    isChecking: effectiveChecking,
     currentStep,
     totalSteps,
     onboardingData,
@@ -270,8 +286,8 @@ export const [OnboardingProvider, useOnboarding] = createContextHook<OnboardingC
     skipOnboarding,
     resetOnboarding,
   }), [
-    hasCompletedOnboarding,
-    isChecking,
+    effectiveCompleted,
+    effectiveChecking,
     currentStep,
     totalSteps,
     onboardingData,
