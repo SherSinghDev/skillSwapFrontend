@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View, ScrollView, Image, TouchableOpacity, Linking, Platform, Share, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, ScrollView, Image, TouchableOpacity, Linking, Platform, Share, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Calendar, Clock, Users, Coins, Star, Sparkles, CheckCircle2, XCircle, ArrowLeft, Video, Repeat, CreditCard, Crown, Megaphone, FileText, UploadCloud, Share2 } from 'lucide-react-native';
@@ -86,13 +86,22 @@ export default function ClassDetailScreen() {
   const [assignmentDesc, setAssignmentDesc] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (refreshClasses) {
-      void refreshClasses();
-    }
-  }, [refreshClasses]);
-
   const cls = useMemo(() => getClassById(id), [getClassById, id]);
+  const [isLoadingClass, setIsLoadingClass] = useState<boolean>(() => !cls);
+
+  useEffect(() => {
+    let active = true;
+    if (refreshClasses) {
+      Promise.resolve(refreshClasses()).finally(() => {
+        if (active) setIsLoadingClass(false);
+      });
+    } else {
+      setIsLoadingClass(false);
+    }
+    return () => {
+      active = false;
+    };
+  }, [refreshClasses]);
 
   // 📊 Track course view event in Firebase Analytics
   useEffect(() => {
@@ -613,6 +622,14 @@ export default function ClassDetailScreen() {
     const baseSwaps = teacherUser?.totalSwaps ?? cls?.teacher?.totalSwaps ?? 0;
     return Math.max(baseSwaps, swapCount);
   }, [allSwaps, teacherId, teacherUser, cls]);
+
+  if (!cls && isLoadingClass) {
+    return (
+      <View style={[s.notFound, { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.light.background }]}>
+        <ActivityIndicator size="large" color={Colors.light.primary} />
+      </View>
+    );
+  }
 
   if (!cls) {
     return (
