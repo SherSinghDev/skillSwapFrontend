@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { io, Socket } from 'socket.io-client';
+import type { Socket } from 'socket.io-client';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 import url from '@/constants/backurl';
@@ -51,44 +51,56 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    const socket = io(url, {
-      transports: ['websocket', 'polling'],
-      reconnection: true,
-      reconnectionAttempts: 5,
-      reconnectionDelay: 2000,
-    });
+    let cancelled = false;
+    let activeSocket: Socket | null = null;
 
-    socketRef.current = socket;
+    import('socket.io-client')
+      .then(({ io }) => {
+        if (cancelled) return;
+        const socket = io(url, {
+          transports: ['websocket', 'polling'],
+          reconnection: true,
+          reconnectionAttempts: 5,
+          reconnectionDelay: 2000,
+        });
 
-    socket.on('connect', () => {
-      console.log('[Socket.IO Frontend] Connected:', socket.id);
-      setIsConnected(true);
+        activeSocket = socket;
+        socketRef.current = socket;
 
-      AsyncStorage.getItem('@skillswap/auth_user').then((userStr) => {
-        if (userStr) {
-          try {
-            const u = JSON.parse(userStr);
-            const uid = u?.id || u?._id;
-            if (uid) {
-              socket.emit('join_room', String(uid));
-              console.log('[Socket.IO Frontend] Joined room on connect:', uid);
+        socket.on('connect', () => {
+          console.log('[Socket.IO Frontend] Connected:', socket.id);
+          setIsConnected(true);
+
+          AsyncStorage.getItem('@skillswap/auth_user').then((userStr) => {
+            if (userStr) {
+              try {
+                const u = JSON.parse(userStr);
+                const uid = u?.id || u?._id;
+                if (uid) {
+                  socket.emit('join_room', String(uid));
+                  console.log('[Socket.IO Frontend] Joined room on connect:', uid);
+                }
+              } catch (e) {}
             }
-          } catch (e) {}
-        }
-      }).catch(() => {});
-    });
+          }).catch(() => {});
+        });
 
-    socket.on('disconnect', () => {
-      console.log('[Socket.IO Frontend] Disconnected');
-      setIsConnected(false);
-    });
+        socket.on('disconnect', () => {
+          console.log('[Socket.IO Frontend] Disconnected');
+          setIsConnected(false);
+        });
 
-    socket.on('connect_error', (err) => {
-      console.warn('[Socket.IO Frontend] Connection error:', err.message);
-    });
+        socket.on('connect_error', (err) => {
+          console.warn('[Socket.IO Frontend] Connection error:', err.message);
+        });
+      })
+      .catch(() => {});
 
     return () => {
-      socket.disconnect();
+      cancelled = true;
+      if (activeSocket) {
+        activeSocket.disconnect();
+      }
     };
   }, [authVersion]);
 

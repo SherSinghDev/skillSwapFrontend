@@ -19,6 +19,7 @@ export default function Root({ children }: PropsWithChildren) {
                   if (loaded) return;
                   loaded = true;
                   window.removeEventListener('pointerdown', loadGtag);
+                  window.removeEventListener('touchstart', loadGtag);
                   window.removeEventListener('keydown', loadGtag);
                   window.removeEventListener('scroll', loadGtag);
                   var s = document.createElement('script');
@@ -29,10 +30,11 @@ export default function Root({ children }: PropsWithChildren) {
                   gtag('config', 'G-LJQG26T4ZP');
                 }
                 window.addEventListener('pointerdown', loadGtag, { passive: true, once: true });
+                window.addEventListener('touchstart', loadGtag, { passive: true, once: true });
                 window.addEventListener('keydown', loadGtag, { passive: true, once: true });
                 window.addEventListener('scroll', loadGtag, { passive: true, once: true });
                 window.addEventListener('load', function() {
-                  setTimeout(loadGtag, 4500);
+                  setTimeout(loadGtag, 10000);
                 });
               })();
             `,

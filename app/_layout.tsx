@@ -16,10 +16,13 @@ import { NotificationsProvider } from "../providers/notifications";
 import { ResourcesProvider } from "../providers/resources";
 import { OnboardingProvider, useOnboarding } from "../providers/onboarding";
 import { InAppNotificationBanner } from "../components/InAppNotificationBanner";
-import AppSplashScreen from "@/components/AppSplashScreen";
 import { AdminProvider } from "@/providers/admin";
 import url from '@/constants/backurl';
 import { logScreenView, setUserId, setUserProperty } from "@/lib/analytics";
+
+const LazyAppSplashScreen = Platform.OS !== 'web'
+  ? React.lazy(() => import('@/components/AppSplashScreen'))
+  : null;
 
 // Native splash is hidden immediately so the custom HTML splash screen renders right away without showing the centered icon screen.
 
@@ -566,7 +569,11 @@ export default function RootLayout() {
                                   <RootContainer style={styles.container}>
                                     <RootLayoutNav />
                                     <InAppNotificationBanner />
-                                    {Platform.OS !== 'web' && <AppSplashScreen />}
+                                    {LazyAppSplashScreen && (
+                                      <React.Suspense fallback={null}>
+                                        <LazyAppSplashScreen />
+                                      </React.Suspense>
+                                    )}
                                   </RootContainer>
                                 </ErrorBoundary>
                               </ResourcesProvider>
