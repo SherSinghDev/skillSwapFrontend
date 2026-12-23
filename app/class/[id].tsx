@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View, ScrollView, Image, TouchableOpacity, Linking, Platform, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, ScrollView, Image, TouchableOpacity, Linking, Platform, Share, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Calendar, Clock, Users, Coins, Star, Sparkles, CheckCircle2, XCircle, ArrowLeft, Video, Repeat, CreditCard, Crown, Megaphone, FileText, UploadCloud } from 'lucide-react-native';
+import { Calendar, Clock, Users, Coins, Star, Sparkles, CheckCircle2, XCircle, ArrowLeft, Video, Repeat, CreditCard, Crown, Megaphone, FileText, UploadCloud, Share2 } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/constants/colors';
 import { useClasses } from '@/providers/classes';
 import { useCurrentUser } from '@/providers/current-user';
+import { useAuth } from '@/providers/auth';
 import { useAlert } from '@/providers/alert';
 import { formatCredits, getClassEnrollmentCost, getClassDiscountPercent, formatClassSchedule, formatBillingCycle } from '@/lib/payments';
 import { resolveImageUrl } from '@/lib/resolveImageUrl';
@@ -46,8 +47,36 @@ export default function ClassDetailScreen() {
   const isDesktop = windowWidth >= 1024;
   const { getClassById, enrollInClass, cancelEnrollment, completeClass, cancelClass, isEnrolled, refreshClasses } = useClasses();
   const { currentUser, allUsers } = useCurrentUser();
+  const { isAuthenticated } = useAuth();
   const { isBlocked, checkBlockStatus } = useSafety();
   const { showAlert } = useAlert();
+
+  const handleGoBack = useCallback(() => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace((isAuthenticated ? '/(tabs)/home' : '/') as any);
+    }
+  }, [router, isAuthenticated]);
+
+  const isGuestUser =
+    !isAuthenticated ||
+    !currentUser?.id ||
+    currentUser.id === '1' ||
+    Boolean((currentUser as any).isDemo);
+
+  const requireLoginForAction = useCallback((): boolean => {
+    if (!isGuestUser) return true;
+    showAlert(
+      'Login Required',
+      'Please login first to do this action.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Log In', onPress: () => router.push('/login' as any) },
+      ]
+    );
+    return false;
+  }, [isGuestUser, showAlert, router]);
   const { allSwaps } = useSkillSwaps();
   const { socket } = useSocket();
   const [isBlockedRelation, setIsBlockedRelation] = useState(false);
@@ -132,17 +161,8 @@ export default function ClassDetailScreen() {
 
   const handleEnroll = useCallback(() => {
     if (!cls) return;
-    if (!currentUser || currentUser.id === '1' || (currentUser as any).isDemo) {
-      showAlert(
-        'Login Required 🔒',
-        'Please log in or create an account to enroll in group classes.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Log In', onPress: () => router.push('/login' as any) },
-        ]
-      );
-      return;
-    }
+    if (!requireLoginForAction()) return;
+    if (!currentUser) return;
     if ((cls.teacherId && isBlocked(cls.teacherId)) || isBlockedRelation) {
       showAlert('Action Blocked', 'You cannot enroll in classes hosted by this user due to block settings.');
       return;
@@ -181,7 +201,7 @@ export default function ClassDetailScreen() {
         },
       ],
     );
-  }, [cls, currentUser, isBlocked, isBlockedRelation, enrollInClass, showAlert]);
+  }, [cls, requireLoginForAction, currentUser, isBlocked, isBlockedRelation, enrollInClass, showAlert]);
 
   const handleCancelEnrollment = useCallback(() => {
     if (!cls) return;
@@ -281,6 +301,7 @@ export default function ClassDetailScreen() {
   }, [cls, router, showAlert]);
 
   const handleAddAnnouncement = useCallback(async () => {
+    if (!requireLoginForAction()) return;
     if (!cls || !currentUser || !announcementText.trim()) return;
     setSubmitting(true);
     try {
@@ -597,7 +618,7 @@ export default function ClassDetailScreen() {
     return (
       <View style={s.notFound}>
         <Text style={s.notFoundText}>Class not found</Text>
-        <TouchableOpacity onPress={() => router.back()} style={s.backBtn}>
+        <TouchableOpacity onPress={handleGoBack} style={s.backBtn}>
           <Text style={s.backBtnText}>Go back</Text>
         </TouchableOpacity>
       </View>
@@ -639,10 +660,36 @@ export default function ClassDetailScreen() {
         />
         <TouchableOpacity
           style={[s.backBtn, { top: insets.top + (isSmallScreen ? 4 : 8) }]}
-          onPress={() => router.back()}
+          onPress={handleGoBack}
           activeOpacity={0.8}
         >
           <ArrowLeft size={isSmallScreen ? 18 : 22} color="#FFFFFF" />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[s.shareBtn, { top: insets.top + (isSmallScreen ? 4 : 8) }]}
+          onPress={async () => {
+            const shareUrl =
+              Platform.OS === 'web' && typeof window !== 'undefined'
+                ? window.location.href
+                : `https://leteski.com/class/${cls.id}`;
+            try {
+              if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+                await navigator.clipboard.writeText(shareUrl);
+                showAlert('Link Copied', 'Class link copied to clipboard!');
+              } else {
+                await Share.share({
+                  message: `Check out "${cls.title}" on Leteski: ${shareUrl}`,
+                  url: shareUrl,
+                });
+              }
+            } catch {
+              showAlert('Share Link', shareUrl);
+            }
+          }}
+          activeOpacity={0.8}
+          accessibilityLabel="Share class"
+        >
+          <Share2 size={isSmallScreen ? 16 : 18} color="#FFFFFF" />
         </TouchableOpacity>
         <View style={[s.statusBadge, isSmallScreen && s.statusBadgeMobile, isCompleted && s.statusCompleted, isCancelled && s.statusCancelled]}>
           <Text style={[s.statusText, isSmallScreen && s.statusTextMobile]}>{isCompleted ? 'Completed' : isCancelled ? 'Cancelled' : 'Open'}</Text>
@@ -969,7 +1016,7 @@ export default function ClassDetailScreen() {
               {enrolled && classOpen ? (
                 <>
                   {Boolean(cls.isLive) ? (
-                    <TouchableOpacity style={[s.startClassBtn, isSmallScreen && s.startClassBtnMobile, { backgroundColor: '#10B981' }]} onPress={() => router.push(`/call/${cls.id}?mode=video` as any)} activeOpacity={0.8}>
+                    <TouchableOpacity style={[s.startClassBtn, isSmallScreen && s.startClassBtnMobile, { backgroundColor: '#10B981' }]} onPress={() => { if (!requireLoginForAction()) return; router.push(`/call/${cls.id}?mode=video` as any); }} activeOpacity={0.8}>
                       <Video size={isSmallScreen ? 16 : 20} color="#FFFFFF" />
                       <Text style={[s.startClassBtnText, isSmallScreen && s.startClassBtnTextMobile]}>Join Class Call (Live Now)</Text>
                     </TouchableOpacity>
@@ -1034,7 +1081,8 @@ const s = StyleSheet.create({
   cover: { width: '100%', height: '100%' },
   coverGradient: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   backBtn: { position: 'absolute', left: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.3)', justifyContent: 'center', alignItems: 'center' },
-  statusBadge: { position: 'absolute', top: 60, right: 16, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: 'rgba(99,102,241,0.9)' },
+  shareBtn: { position: 'absolute', right: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.35)', justifyContent: 'center', alignItems: 'center' },
+  statusBadge: { position: 'absolute', top: 68, right: 16, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: 'rgba(99,102,241,0.9)' },
   statusCompleted: { backgroundColor: 'rgba(139,92,246,0.9)' },
   statusCancelled: { backgroundColor: 'rgba(239,68,68,0.9)' },
   statusText: { fontSize: 12, fontWeight: '700' as const, color: '#FFFFFF' },

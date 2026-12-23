@@ -10,6 +10,7 @@ import {
   Alert,
   Modal,
   Platform,
+  Share,
   TextInput,
   useWindowDimensions,
 } from 'react-native';
@@ -28,11 +29,14 @@ import {
   Award,
   Infinity as InfinityIcon,
   ShieldCheck,
+  Share2,
   X,
 } from 'lucide-react-native';
 import { WebView } from 'react-native-webview';
 import url from '@/constants/backurl';
 import { useCurrentUser } from '@/providers/current-user';
+import { useAuth } from '@/providers/auth';
+import { useAlert } from '@/providers/alert';
 import UserAvatar from '@/components/UserAvatar';
 import {
   CourseItem,
@@ -50,6 +54,27 @@ export default function CourseDetailScreen() {
   const insets = useSafeAreaInsets();
 
   const { currentUser } = useCurrentUser();
+  const { isAuthenticated } = useAuth();
+  const { showAlert } = useAlert();
+
+  const isGuestUser =
+    !isAuthenticated ||
+    !currentUser?.id ||
+    currentUser.id === '1' ||
+    Boolean((currentUser as any).isDemo);
+
+  const requireLoginForAction = useCallback((): boolean => {
+    if (!isGuestUser) return true;
+    showAlert(
+      'Login Required',
+      'Please login first to do this action.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Log In', onPress: () => router.push('/login' as any) },
+      ]
+    );
+    return false;
+  }, [isGuestUser, showAlert, router]);
 
   const [course, setCourse] = useState<CourseItem | null>(null);
   const [isEnrolled, setIsEnrolled] = useState(false);
@@ -67,6 +92,34 @@ export default function CourseDetailScreen() {
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
+
+  const handleGoBack = useCallback(() => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace((isAuthenticated ? '/(tabs)/courses' : '/') as any);
+    }
+  }, [router, isAuthenticated]);
+
+  const handleShareCourse = useCallback(async () => {
+    const shareUrl =
+      Platform.OS === 'web' && typeof window !== 'undefined'
+        ? window.location.href
+        : `https://leteski.com/course/${course?._id || id}`;
+    try {
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+        await navigator.clipboard.writeText(shareUrl);
+        showAlert('Link Copied', 'Course link copied to clipboard!');
+      } else {
+        await Share.share({
+          message: `Check out "${course?.title || 'this course'}" on Leteski: ${shareUrl}`,
+          url: shareUrl,
+        });
+      }
+    } catch {
+      showAlert('Share Link', shareUrl);
+    }
+  }, [course?._id, course?.title, id, showAlert]);
 
   const fetchCourse = useCallback(async () => {
     if (!id) return;
@@ -161,18 +214,8 @@ export default function CourseDetailScreen() {
   };
 
   const handleBuyWithCashfree = async () => {
-    if (!currentUser?.id || currentUser.id === '1') {
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        router.push('/login');
-      } else {
-        Alert.alert('Login Required', 'Please log in with your Leteski account to purchase this course.', [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Log In', onPress: () => router.push('/login') },
-        ]);
-      }
-      return;
-    }
-    if (!course) return;
+    if (!requireLoginForAction()) return;
+    if (!currentUser?.id || !course) return;
 
     // Free course enrollment
     if (Number(course.priceInr || 0) <= 0) {
@@ -241,6 +284,7 @@ export default function CourseDetailScreen() {
   };
 
   const handleOpenPreview = async (lectureId: string, title: string) => {
+    if (!requireLoginForAction()) return;
     if (!course) return;
     try {
       const uid = currentUser?.id && currentUser.id !== '1' ? currentUser.id : '';
@@ -257,6 +301,7 @@ export default function CourseDetailScreen() {
   };
 
   const handleSubmitReview = async () => {
+    if (!requireLoginForAction()) return;
     if (!currentUser?.id || !course) return;
     setSubmittingReview(true);
     try {
@@ -290,7 +335,7 @@ export default function CourseDetailScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.emptyTitle}>Course not found</Text>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backPill}>
+        <TouchableOpacity onPress={handleGoBack} style={styles.backPill}>
           <Text style={styles.backPillText}>Go Back</Text>
         </TouchableOpacity>
       </View>
@@ -306,13 +351,22 @@ export default function CourseDetailScreen() {
       <View style={styles.root}>
         {/* Top Nav */}
         <View style={[styles.topNav, Platform.OS !== 'web' && { paddingTop: Math.max(insets.top, 8) + 8 }]}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+          <TouchableOpacity onPress={handleGoBack} style={styles.backBtn}>
             <ArrowLeft size={18} color="#0F172A" />
             <Text style={styles.backText}>Courses</Text>
           </TouchableOpacity>
           <Text style={styles.topNavTitle} numberOfLines={1}>
             {course.title}
           </Text>
+          <TouchableOpacity
+            onPress={handleShareCourse}
+            style={styles.shareBtn}
+            activeOpacity={0.8}
+            accessibilityLabel="Share course"
+          >
+            <Share2 size={16} color="#4F46E5" />
+            <Text style={styles.shareBtnText}>Share</Text>
+          </TouchableOpacity>
         </View>
 
         <ScrollView
@@ -543,6 +597,7 @@ export default function CourseDetailScreen() {
                             key={lecId}
                             style={styles.lectureRow}
                             onPress={() => {
+                              if (!requireLoginForAction()) return;
                               if (isEnrolled || isOwner) {
                                 router.push(`/course/${course._id}/learn?lectureId=${lecId}` as any);
                               } else if (lec.isFreePreview) {
@@ -752,6 +807,16 @@ const styles = StyleSheet.create({
   backBtn: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   backText: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
   topNavTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: '#475569' },
+  shareBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#EEF2FF',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+  },
+  shareBtnText: { fontSize: 13, fontWeight: '700', color: '#4F46E5' },
   scrollContent: { paddingBottom: 48 },
   heroWrap: { backgroundColor: '#0F172A', paddingVertical: 28, paddingHorizontal: 18 },
   heroInner: { maxWidth: 1120, width: '100%', alignSelf: 'center', gap: 22 },

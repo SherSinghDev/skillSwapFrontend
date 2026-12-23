@@ -111,6 +111,9 @@ function RootLayoutNav() {
       'profile',
     ];
 
+    const isCourseDetailPath = /^course\/[^/]+$/.test(pathClean) && pathClean !== 'course/create';
+    const isClassDetailPath = /^class\/[^/]+$/.test(pathClean);
+
     const isPublicContentPage =
       isRootWeb ||
       publicRouteNames.includes(segment0) ||
@@ -118,6 +121,8 @@ function RootLayoutNav() {
       pathClean.startsWith('blog/') ||
       pathClean.startsWith('community/') ||
       pathClean.startsWith('profile/') ||
+      isCourseDetailPath ||
+      isClassDetailPath ||
       pathClean === 'resources';
 
     const isLogin = segment0 === 'login' || pathClean === 'login';
@@ -199,7 +204,9 @@ function RootLayoutNav() {
       const segment0 = (segments[0] || pathClean.split('/')[0] || '').toLowerCase();
       const isRootWeb = segment0 === '' || segment0 === 'index' || rawPath === '' || rawPath === '/';
       const publicRoutes = ['teach', 'learn', 'swap', 'login', 'terms', 'privacy', 'about', 'contact', 'help', 'admin', 'banned', 'reset-password', 'blogs', 'blog', 'community', 'resources', 'resources-library', 'profile'];
-      const isPublic = isRootWeb || publicRoutes.includes(segment0) || pathClean.startsWith('blogs/') || pathClean.startsWith('blog/') || pathClean.startsWith('community/') || pathClean.startsWith('profile/') || pathClean === 'resources';
+      const isCourseDetailPath = /^course\/[^/]+$/.test(pathClean) && pathClean !== 'course/create';
+      const isClassDetailPath = /^class\/[^/]+$/.test(pathClean);
+      const isPublic = isRootWeb || publicRoutes.includes(segment0) || pathClean.startsWith('blogs/') || pathClean.startsWith('blog/') || pathClean.startsWith('community/') || pathClean.startsWith('profile/') || isCourseDetailPath || isClassDetailPath || pathClean === 'resources';
       if (!isPublic) {
         return (
           <View style={styles.loadingContainer}>
