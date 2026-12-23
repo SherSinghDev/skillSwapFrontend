@@ -347,10 +347,35 @@ export default function SkillDetailScreen() {
     setSwapModalVisible(true);
   }, [activeSwap, skill, isBlocked, isBlockedRelation, router, currentUser?.id, showAlert]);
 
+  const resolveBackendSkillId = useCallback(async (s: SkillWithUser): Promise<string> => {
+    const rawId = String((s as any)._id || s.id || '');
+    if (/^[0-9a-fA-F]{24}$/.test(rawId)) return rawId;
+
+    const ownerId = String(s.userId || currentUser?.id || (currentUser as any)?._id || '');
+    if (ownerId && /^[0-9a-fA-F]{24}$/.test(ownerId)) {
+      try {
+        const res = await fetch(`${url}/users/${ownerId}`);
+        if (res.ok) {
+          const userData = await res.json();
+          const offered = Array.isArray(userData?.skillsOffered) ? userData.skillsOffered : [];
+          const match = offered.find(
+            (item: any) =>
+              String(item?.title || '').trim().toLowerCase() === String(s.title || '').trim().toLowerCase() &&
+              /^[0-9a-fA-F]{24}$/.test(String(item?._id || item?.id || ''))
+          );
+          if (match) {
+            return String(match._id || match.id);
+          }
+        }
+      } catch (e) {
+        console.warn('[SkillDetail] Failed to resolve backend skill ID:', e);
+      }
+    }
+    return rawId;
+  }, [currentUser]);
+
   const handleUploadCertificate = useCallback(async () => {
     if (!skill || certUploading) return;
-    const targetSkillId = String(skill._id || skill.id || '');
-    if (!targetSkillId) return;
 
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -361,6 +386,11 @@ export default function SkillDetailScreen() {
       if (result.canceled || !result.assets?.[0]) return;
 
       setCertUploading(true);
+      const targetSkillId = await resolveBackendSkillId(skill);
+      if (!targetSkillId || !/^[0-9a-fA-F]{24}$/.test(targetSkillId)) {
+        throw new Error('This skill is still syncing with the server. Please refresh and try again.');
+      }
+
       const asset = result.assets[0];
       const filename = asset.fileName || `cert-${Date.now()}.jpg`;
       const type = asset.mimeType || 'image/jpeg';
@@ -387,7 +417,7 @@ export default function SkillDetailScreen() {
       const savedUri = uploadData.certificateUri;
       setLocalCertUri(savedUri);
       setLocalCertStatus('pending');
-      setSkill((prev) => (prev ? { ...prev, certificateUri: savedUri, certificateStatus: 'pending' } : prev));
+      setSkill((prev) => (prev ? { ...prev, id: targetSkillId, _id: targetSkillId, certificateUri: savedUri, certificateStatus: 'pending' } : prev));
       attachSkillCertificate?.(targetSkillId, savedUri);
       if (currentUser) {
         const uid = String(currentUser.id || (currentUser as any)._id || '');
@@ -406,12 +436,10 @@ export default function SkillDetailScreen() {
     } finally {
       setCertUploading(false);
     }
-  }, [skill, certUploading, attachSkillCertificate, currentUser, submitCertification, showAlert]);
+  }, [skill, certUploading, resolveBackendSkillId, attachSkillCertificate, currentUser, submitCertification, showAlert]);
 
   const handleRemoveCertificate = useCallback(() => {
     if (!skill) return;
-    const targetSkillId = String(skill._id || skill.id || '');
-    if (!targetSkillId) return;
     showAlert(
       'Delete Certificate?',
       `Remove the uploaded certificate from "${skill.title}"?`,
@@ -420,16 +448,19 @@ export default function SkillDetailScreen() {
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () => {
+          onPress: async () => {
+            const targetSkillId = await resolveBackendSkillId(skill);
             setLocalCertUri(undefined);
             setLocalCertStatus(undefined);
             setSkill((prev) => (prev ? { ...prev, certificateUri: undefined, certificateStatus: undefined } : prev));
-            removeSkillCertificate?.(targetSkillId);
+            if (targetSkillId) {
+              removeSkillCertificate?.(targetSkillId);
+            }
           },
         },
       ]
     );
-  }, [skill, removeSkillCertificate, showAlert]);
+  }, [skill, resolveBackendSkillId, removeSkillCertificate, showAlert]);
 
   const handleDeleteSkill = useCallback(() => {
     showAlert(

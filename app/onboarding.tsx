@@ -159,7 +159,7 @@ export default function OnboardingScreen() {
   const isDesktop = windowWidth >= 1024;
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
   const { updateOnboardingData, completeOnboarding } = useOnboarding();
-  const { applyOnboardingData, currentUser, setActiveRole } = useCurrentUser();
+  const { applyOnboardingData, currentUser, setActiveRole, loadUser, refreshRecommendations } = useCurrentUser();
 
   const [role, setRole] = useState<OnboardingRole | null>(null);
   const [stepIndex, setStepIndex] = useState<number>(0);
@@ -402,6 +402,11 @@ export default function OnboardingScreen() {
         experienceLevels: getFinalExperienceLevels(),
         teachSkillDetails: getFinalTeachSkillDetails(),
       });
+    } else if (currentStep === 'credentials') {
+      if (isCertified && certifications.length === 0 && certTitle.trim().length > 0) {
+        setCertifications(prev => [...prev, { id: genId('cert'), title: certTitle.trim() }]);
+        setCertTitle('');
+      }
     } else if (currentStep === 'career') {
       updateOnboardingData({
         teacherProfile: {
@@ -465,6 +470,11 @@ export default function OnboardingScreen() {
     try {
       // Pass data directly to avoid React state batching issues
       await completeOnboarding(fullData);
+      // Immediately re-sync currentUser & skillsOffered from backend DB so all skills have real MongoDB _ids
+      if (loadUser) {
+        await loadUser(true);
+      }
+      refreshRecommendations?.();
     } catch (error) {
       console.warn('[Onboarding] completeOnboarding threw, navigating anyway:', error);
     }
@@ -486,7 +496,7 @@ export default function OnboardingScreen() {
       case 'languages':
         return languages.length > 0;
       case 'credentials':
-        return !isCertified || certifications.length > 0;
+        return !isCertified || certifications.length > 0 || certTitle.trim().length > 0;
       case 'career':
         return true;
       case 'learn':
@@ -1569,38 +1579,6 @@ export default function OnboardingScreen() {
             </View>
           ))}
 
-          {/* Optional Teacher Intro Video */}
-          <View style={{ marginTop: 16, padding: 16, borderRadius: 14, backgroundColor: '#F5F3FF', borderWidth: 1, borderColor: '#DDD6FE', gap: 10 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={{ fontSize: 15, fontWeight: '700', color: '#4C1D95' }}>Teacher Intro Video (Optional)</Text>
-              {!introVideoUri && !introVideoSkipped && (
-                <TouchableOpacity onPress={() => setIntroVideoSkipped(true)}>
-                  <Text style={{ fontSize: 13, fontWeight: '600', color: '#6D28D9' }}>Skip for now</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-            <Text style={{ fontSize: 12, color: '#5B21B6', lineHeight: 18 }}>
-              Upload a 30–90 sec intro video to boost your profile trust score (+34%). It will be reviewed by our admin team.
-            </Text>
-            {introVideoSkipped ? (
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Text style={{ fontSize: 13, color: '#64748B' }}>Skipped for now — you can upload later in Verification.</Text>
-                <TouchableOpacity onPress={() => setIntroVideoSkipped(false)}>
-                  <Text style={{ fontSize: 13, fontWeight: '600', color: '#6D28D9' }}>Undo</Text>
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <TouchableOpacity
-                style={[styles.uploadButton, introVideoUri && styles.uploadButtonDone]}
-                onPress={pickIntroVideo}
-              >
-                {introVideoUri ? <FileCheck2 size={16} color="#065F46" /> : <Upload size={16} color="#7C3AED" />}
-                <Text style={[styles.uploadButtonText, introVideoUri && styles.uploadButtonTextDone]}>
-                  {introVideoUri ? 'Intro video selected ✓ (Pending Review)' : 'Upload Intro Video'}
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
           <View style={styles.addRow}>
             <TextInput
               style={styles.addRowInput}
@@ -1614,8 +1592,46 @@ export default function OnboardingScreen() {
               <Plus size={20} color="#fff" />
             </TouchableOpacity>
           </View>
+          {certifications.length === 0 && certTitle.trim().length === 0 && (
+            <Text style={{ fontSize: 12, color: '#B45309', marginTop: 8 }}>
+              Add at least 1 certificate above (type a name and tap &apos;+&apos;), or uncheck &quot;I am certified&quot; to continue.
+            </Text>
+          )}
         </View>
       )}
+
+      {/* Optional Teacher Intro Video */}
+      <View style={{ marginTop: 16, padding: 16, borderRadius: 14, backgroundColor: '#F5F3FF', borderWidth: 1, borderColor: '#DDD6FE', gap: 10 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontSize: 15, fontWeight: '700', color: '#4C1D95' }}>Teacher Intro Video (Optional)</Text>
+          {!introVideoUri && !introVideoSkipped && (
+            <TouchableOpacity onPress={() => setIntroVideoSkipped(true)}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: '#6D28D9' }}>Skip for now</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+        <Text style={{ fontSize: 12, color: '#5B21B6', lineHeight: 18 }}>
+          Upload a 30–90 sec intro video to boost your profile trust score (+34%). It will be reviewed by our admin team.
+        </Text>
+        {introVideoSkipped ? (
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontSize: 13, color: '#64748B' }}>Skipped for now — you can upload later in Verification.</Text>
+            <TouchableOpacity onPress={() => setIntroVideoSkipped(false)}>
+              <Text style={{ fontSize: 13, fontWeight: '600', color: '#6D28D9' }}>Undo</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <TouchableOpacity
+            style={[styles.uploadButton, introVideoUri && styles.uploadButtonDone]}
+            onPress={pickIntroVideo}
+          >
+            {introVideoUri ? <FileCheck2 size={16} color="#065F46" /> : <Upload size={16} color="#7C3AED" />}
+            <Text style={[styles.uploadButtonText, introVideoUri && styles.uploadButtonTextDone]}>
+              {introVideoUri ? 'Intro video selected ✓ (Pending Review)' : 'Upload Intro Video'}
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
     </View>
   );
 
