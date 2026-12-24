@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View, ScrollView, Image, TouchableOpacity, Linking, Platform, Share, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Calendar, Clock, Users, Coins, Star, Sparkles, CheckCircle2, XCircle, ArrowLeft, Video, Repeat, CreditCard, Crown, Megaphone, FileText, UploadCloud, Share2 } from 'lucide-react-native';
+import { Calendar, Clock, Users, Coins, Star, Sparkles, CheckCircle2, XCircle, ArrowLeft, Video, Repeat, CreditCard, Crown, Megaphone, FileText, UploadCloud, Share2, Trash2 } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Colors from '@/constants/colors';
@@ -45,7 +45,7 @@ export default function ClassDetailScreen() {
   const { width: windowWidth } = useWindowDimensions();
   const isSmallScreen = windowWidth < 600;
   const isDesktop = windowWidth >= 1024;
-  const { getClassById, enrollInClass, cancelEnrollment, completeClass, cancelClass, isEnrolled, refreshClasses } = useClasses();
+  const { getClassById, enrollInClass, cancelEnrollment, completeClass, cancelClass, deleteClass, isEnrolled, refreshClasses } = useClasses();
   const { currentUser, allUsers } = useCurrentUser();
   const { isAuthenticated } = useAuth();
   const { isBlocked, checkBlockStatus } = useSafety();
@@ -284,6 +284,34 @@ export default function ClassDetailScreen() {
       ],
     );
   }, [cls, cancelClass, showAlert]);
+
+  const handleDeleteClass = useCallback(() => {
+    if (!cls) return;
+    if ((cls.enrolledCount || 0) > 0 || enrolledStudents.length > 0) {
+      showAlert('Cannot Delete Class', 'You cannot delete this class because students are already enrolled.');
+      return;
+    }
+    showAlert(
+      'Delete this class?',
+      'Are you sure you want to permanently delete this class? This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete Class',
+          style: 'destructive',
+          onPress: async () => {
+            const result = await deleteClass(cls.id);
+            if (result.success) {
+              showAlert('Class Deleted', 'Your class has been deleted.');
+              handleGoBack();
+            } else {
+              showAlert('Cannot Delete Class', result.error || 'Something went wrong.');
+            }
+          },
+        },
+      ],
+    );
+  }, [cls, enrolledStudents.length, deleteClass, showAlert, handleGoBack]);
 
   const handleStartClass = useCallback(async () => {
     if (!cls) return;
@@ -1027,6 +1055,42 @@ export default function ClassDetailScreen() {
               )}
               {isCompleted && <Text style={[s.completedNote, isSmallScreen && s.completedNoteMobile]}>This class has been completed.</Text>}
               {isCancelled && <Text style={[s.cancelledNote, isSmallScreen && s.cancelledNoteMobile]}>This class was cancelled.</Text>}
+              {(() => {
+                const hasEnrolledStudents = (cls.enrolledCount || 0) > 0 || enrolledStudents.length > 0;
+                return (
+                  <View style={{ gap: 6 }}>
+                    <TouchableOpacity
+                      style={[
+                        s.deleteClassBtn,
+                        isSmallScreen && s.cancelClassBtnMobile,
+                        hasEnrolledStudents && s.deleteClassBtnDisabled,
+                      ]}
+                      onPress={handleDeleteClass}
+                      disabled={hasEnrolledStudents}
+                      activeOpacity={0.8}
+                    >
+                      <Trash2
+                        size={isSmallScreen ? 15 : 18}
+                        color={hasEnrolledStudents ? '#94A3B8' : Colors.light.error}
+                      />
+                      <Text
+                        style={[
+                          s.cancelClassBtnText,
+                          isSmallScreen && s.cancelClassBtnTextMobile,
+                          hasEnrolledStudents && s.deleteClassBtnTextDisabled,
+                        ]}
+                      >
+                        Delete Class
+                      </Text>
+                    </TouchableOpacity>
+                    {hasEnrolledStudents && (
+                      <Text style={s.deleteDisabledHint}>
+                        Delete is disabled because {cls.enrolledCount || enrolledStudents.length} student{(cls.enrolledCount || enrolledStudents.length) === 1 ? ' is' : 's are'} enrolled.
+                      </Text>
+                    )}
+                  </View>
+                );
+              })()}
             </View>
           ) : (
             <View>
@@ -1168,6 +1232,10 @@ const s = StyleSheet.create({
   completeBtnText: { fontSize: 16, fontWeight: '700' as const, color: '#FFFFFF' },
   cancelClassBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: 'rgba(239,68,68,0.1)', borderRadius: 16, paddingVertical: 14, borderWidth: 1, borderColor: 'rgba(239,68,68,0.3)' },
   cancelClassBtnText: { fontSize: 14, fontWeight: '700' as const, color: Colors.light.error },
+  deleteClassBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: 'rgba(239,68,68,0.08)', borderRadius: 16, paddingVertical: 14, borderWidth: 1, borderColor: 'rgba(239,68,68,0.35)' },
+  deleteClassBtnDisabled: { backgroundColor: '#F1F5F9', borderColor: '#CBD5E1', opacity: 0.65 },
+  deleteClassBtnTextDisabled: { color: '#94A3B8' },
+  deleteDisabledHint: { textAlign: 'center', fontSize: 12, color: '#64748B' },
   completedNote: { textAlign: 'center', fontSize: 14, color: Colors.light.textTertiary, fontStyle: 'italic' as const, paddingVertical: 12 },
   cancelledNote: { textAlign: 'center', fontSize: 14, color: Colors.light.error, fontStyle: 'italic' as const, paddingVertical: 12 },
   notFound: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 16 },

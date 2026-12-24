@@ -132,6 +132,7 @@ interface ClassesContextValue {
   cancelEnrollment: (classId: string) => { success: boolean; error?: string };
   completeClass: (classId: string) => void;
   cancelClass: (classId: string) => void;
+  deleteClass: (classId: string) => Promise<{ success: boolean; error?: string }>;
   refreshClasses: () => Promise<void>;
   getNextSessionDate: (cls: GroupClass) => Date | null;
 }
@@ -762,6 +763,61 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
     });
   }, [classes, activeEnrollments, currentUser, earnCredits, addNotification, loadUser, refreshUserEarnings, fetchClassesFromBackend]);
 
+  const deleteClass = useCallback(async (classId: string): Promise<{ success: boolean; error?: string }> => {
+    const targetId = String(classId);
+    const cls = classes.find(c => String(c.id) === targetId || String((c as any)._id) === targetId);
+    if (!cls) {
+      return { success: false, error: 'Class not found.' };
+    }
+
+    const active = activeEnrollments(classId);
+    if (active.length > 0 || ((cls as any).enrolledCount || 0) > 0) {
+      return { success: false, error: 'Cannot delete a class that has enrolled students.' };
+    }
+
+    try {
+      let authToken: string | null = null;
+      try {
+        authToken = await AsyncStorage.getItem('@skillswap/auth_token');
+      } catch {
+        authToken = null;
+      }
+
+      const apiClassId = (cls as any)._id || cls.id;
+      const teacherId = currentUser?.id ? `?teacherId=${encodeURIComponent(String(currentUser.id))}` : '';
+      const res = await fetch(`${url}/classes/${apiClassId}${teacherId}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+        body: JSON.stringify({ teacherId: currentUser?.id }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { success: false, error: data?.error || data?.message || 'Failed to delete class.' };
+      }
+
+      setClasses(prev =>
+        prev.filter(c => String(c.id) !== targetId && String((c as any)._id) !== targetId),
+      );
+      setEnrollments(prev => prev.filter(e => String(e.classId) !== targetId));
+      void fetchClassesFromBackend(true);
+
+      addNotification({
+        title: 'Class deleted',
+        body: `"${cls.title}" has been deleted.`,
+        category: 'class',
+      });
+
+      return { success: true };
+    } catch (err: any) {
+      console.error('[ClassesProvider] Delete class API error:', err);
+      return { success: false, error: err?.message || 'Network error while deleting class.' };
+    }
+  }, [classes, activeEnrollments, currentUser?.id, fetchClassesFromBackend, addNotification]);
+
   const refreshClasses = useCallback(() => fetchClassesFromBackend(true), [fetchClassesFromBackend]);
 
   const value: ClassesContextValue = useMemo(() => ({
@@ -780,12 +836,13 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
     cancelEnrollment,
     completeClass,
     cancelClass,
+    deleteClass,
     refreshClasses,
     getNextSessionDate: getNextClassSessionDate,
   }), [
     classes, enrollments, openClasses, getClassesWithTeachers, getClassById,
     getMyTeachingClasses, getClassesByTeacher, getMyEnrolledClasses, getEnrollmentsForClass, isEnrolled,
-    createClass, enrollInClass, cancelEnrollment, completeClass, cancelClass, refreshClasses,
+    createClass, enrollInClass, cancelEnrollment, completeClass, cancelClass, deleteClass, refreshClasses,
   ]);
 
   return value;

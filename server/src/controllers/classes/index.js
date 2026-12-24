@@ -607,6 +607,47 @@ router.post('/:id/cancel', async (req, res) => {
   }
 });
 
+/**
+ * DELETE /classes/:id
+ * Delete a class (only by its teacher, and only when 0 students are enrolled)
+ */
+router.delete('/:id', async (req, res) => {
+  try {
+    const classId = req.params.id;
+    const cls = await GroupClass.findById(classId);
+    if (!cls) return res.status(404).json({ error: 'Class not found' });
+
+    const reqTeacherId = req.body?.teacherId || req.query?.teacherId;
+    const actualTeacherId = cls.teacherId
+      ? (cls.teacherId._id ? cls.teacherId._id.toString() : cls.teacherId.toString())
+      : '';
+    if (reqTeacherId && actualTeacherId && String(reqTeacherId) !== String(actualTeacherId)) {
+      return res.status(403).json({ error: 'Only the class teacher can delete this class.' });
+    }
+
+    const activeEnrollmentsCount = await ClassEnrollment.countDocuments({
+      classId,
+      status: { $in: ['enrolled', 'attended'] },
+    });
+
+    if (activeEnrollmentsCount > 0 || (cls.enrolledCount || 0) > 0) {
+      return res.status(400).json({
+        error: 'Cannot delete class because students are already enrolled.',
+      });
+    }
+
+    await ClassEnrollment.deleteMany({ classId });
+    await GroupClass.findByIdAndDelete(classId);
+
+    broadcastEvent('class_updated', { classId, action: 'deleted' });
+
+    res.json({ success: true, message: 'Class deleted successfully.' });
+  } catch (err) {
+    console.error('[DELETE /classes/:id error]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 /** Default 100ms Group Class credentials */
 const DEFAULT_HOST_ROOM_CODE = process.env.HMS_GROUP_CLASS_HOST_ROOM_CODE || process.env.HMS_TEACHER_ROOM_CODE || process.env.HMS_GROUP_CLASS_ROOM_CODE || 'emq-ghiv-fud';
 const DEFAULT_STUDENT_ROOM_CODE = process.env.HMS_GROUP_CLASS_STUDENT_ROOM_CODE || process.env.HMS_STUDENT_ROOM_CODE || 'cdw-aqqq-ryn';
