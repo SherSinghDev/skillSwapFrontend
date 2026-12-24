@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Promotion = require('../../models/Promotion');
 const User = require('../../models/User');
+const Skill = require('../../models/Skill');
 const GroupClass = require('../../models/GroupClass');
 const ClassEnrollment = require('../../models/ClassEnrollment');
 const { broadcastEvent, emitToUser } = require('../../socket');
@@ -71,7 +72,9 @@ async function checkTargetEligibility(teacherId, targetType, targetId) {
     if (String(targetId) !== tid) {
       return { eligible: false, reason: 'You can only promote your own teacher profile' };
     }
-    if (!teacher.name || !Array.isArray(teacher.skillsOffered) || teacher.skillsOffered.length === 0) {
+    const hasEmbeddedSkills = Array.isArray(teacher.skillsOffered) && teacher.skillsOffered.length > 0;
+    const skillDocsCount = hasEmbeddedSkills ? 1 : await Skill.countDocuments({ userId: tid });
+    if (!teacher.name || (!hasEmbeddedSkills && skillDocsCount === 0)) {
       return { eligible: false, reason: 'Profile requires at least one offered skill to be promoted' };
     }
     return { eligible: true };

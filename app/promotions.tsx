@@ -28,6 +28,7 @@ import {
   Megaphone,
 } from 'lucide-react-native';
 import Colors from '@/constants/colors';
+import { useAlert } from '@/providers/alert';
 import url from '@/constants/backurl';
 import { useCurrentUser } from '@/providers/current-user';
 import { useClasses } from '@/providers/classes';
@@ -86,6 +87,7 @@ export default function PromotionsScreen() {
   const { currentUser } = useCurrentUser();
   const { getClassesWithTeachers } = useClasses();
   const { socket } = useSocket();
+  const { showAlert } = useAlert();
 
   const [activeTab, setActiveTab] = useState<'create' | 'my'>('create');
   const [plans, setPlans] = useState<PromotionPlan[]>(DEFAULT_PLANS);
@@ -171,11 +173,11 @@ export default function PromotionsScreen() {
 
   const handleCheckout = async () => {
     if (!currentUser?.id) {
-      Alert.alert('Login Required', 'Please log in to promote your profile or class.');
+      showAlert('Login Required', 'Please log in to promote your profile or class.');
       return;
     }
     if (targetType === 'class' && !selectedClass) {
-      Alert.alert('No Eligible Class', 'Please create and publish a class with open enrolment first.');
+      showAlert('No Eligible Class', 'Please create and publish a class with open enrolment first.');
       return;
     }
 
@@ -221,7 +223,7 @@ export default function PromotionsScreen() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.promotion?._id) {
-        Alert.alert('Cannot Start Promotion', data.message || 'Could not create promotion order.');
+        showAlert('Cannot Start Promotion', data.message || 'Could not create promotion order.');
         return;
       }
 
@@ -238,9 +240,9 @@ export default function PromotionsScreen() {
         if (actRes.ok && actData.success) {
           await fetchPlansAndPromos();
           setActiveTab('my');
-          Alert.alert('Promotion Live! 🚀', `Your ${selectedPlan.name} campaign is now live.`);
+          showAlert('Promotion Live! 🚀', `Your ${selectedPlan.name} campaign is now live.`);
         } else if (actData.creditsRequired && (actData.availableCredits ?? 0) < actData.creditsRequired) {
-          Alert.alert(
+          showAlert(
             'Insufficient Credits',
             `You need ${actData.creditsRequired} credits to activate this promotion (Balance: ${actData.availableCredits ?? 0} credits).`,
             [
@@ -249,7 +251,7 @@ export default function PromotionsScreen() {
             ]
           );
         } else {
-          Alert.alert('Error', actData.message || 'Could not activate promotion with credits.');
+          showAlert('Error', actData.message || 'Could not activate promotion with credits.');
         }
         return;
       }
@@ -267,7 +269,7 @@ export default function PromotionsScreen() {
       });
       const orderData = await orderRes.json().catch(() => ({}));
       if (!orderRes.ok || !orderData.orderId) {
-        Alert.alert('Payment Error', orderData.message || 'Could not initiate Cashfree checkout.');
+        showAlert('Payment Error', orderData.message || 'Could not initiate Cashfree checkout.');
         return;
       }
 
@@ -300,7 +302,7 @@ export default function PromotionsScreen() {
                 if (!popup.closed) popup.close();
                 await fetchPlansAndPromos();
                 setActiveTab('my');
-                Alert.alert('Promotion Live! 🚀', `Payment verified! Your ${selectedPlan.name} campaign is now live.`);
+                showAlert('Promotion Live! 🚀', `Payment verified! Your ${selectedPlan.name} campaign is now live.`);
               }
             }
             if (popup.closed) {
@@ -316,7 +318,7 @@ export default function PromotionsScreen() {
         setActiveTab('my');
       }
     } catch (e: any) {
-      Alert.alert('Error', e?.message || 'Network error while creating promotion.');
+      showAlert('Error', e?.message || 'Network error while creating promotion.');
     } finally {
       setSubmitting(false);
     }
@@ -326,7 +328,7 @@ export default function PromotionsScreen() {
     if (promotionPaymentMode !== 'demo') return;
     if (!currentUser?.id) return;
     if (targetType === 'class' && !selectedClass) {
-      Alert.alert('No Class Selected', 'Create an open class first to promote it.');
+      showAlert('No Class Selected', 'Create an open class first to promote it.');
       return;
     }
 
@@ -369,7 +371,7 @@ export default function PromotionsScreen() {
       if (!res.ok || !data.promotion?._id) {
         const msg = data.message || 'Could not create demo promotion.';
         if (Platform.OS === 'web') window.alert(msg);
-        else Alert.alert('Cannot Start Promotion', msg);
+        else showAlert('Cannot Start Promotion', msg);
         return;
       }
 
@@ -382,16 +384,16 @@ export default function PromotionsScreen() {
       if (!demoRes.ok) {
         const msg = demoData.message || 'Demo activation failed.';
         if (Platform.OS === 'web') window.alert(msg);
-        else Alert.alert('Error', msg);
+        else showAlert('Error', msg);
         return;
       }
 
       await fetchPlansAndPromos();
       setActiveTab('my');
       if (Platform.OS === 'web') window.alert(`Demo ${selectedPlan.name} plan activated!`);
-      else Alert.alert('Demo Activated', `${selectedPlan.name} plan is now live for testing!`);
+      else showAlert('Demo Activated', `${selectedPlan.name} plan is now live for testing!`);
     } catch (e: any) {
-      Alert.alert('Error', e?.message || 'Network error during demo purchase.');
+      showAlert('Error', e?.message || 'Network error during demo purchase.');
     } finally {
       setSubmitting(false);
     }
