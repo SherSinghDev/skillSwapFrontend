@@ -190,9 +190,19 @@ async function attributePromotionConversion({ targetType, targetId, referenceId 
   }
 }
 
+const getPromotionPaymentMode = () =>
+  String(process.env.PROMOTION_PAYMENT_MODE || 'production').trim().toLowerCase() === 'demo'
+    ? 'demo'
+    : 'production';
+
 // GET /promotions/plans
 router.get('/plans', (req, res) => {
-  res.json({ success: true, enabled: isPromotionsEnabled(), plans: PROMOTION_PLANS });
+  res.json({
+    success: true,
+    enabled: isPromotionsEnabled(),
+    promotionPaymentMode: getPromotionPaymentMode(),
+    plans: PROMOTION_PLANS,
+  });
 });
 
 // POST /promotions — Create pending promotion order (validated on server)
@@ -267,6 +277,12 @@ router.post('/', async (req, res) => {
 // POST /promotions/:id/demo-activate — Demo activation for testing without real payment
 router.post('/:id/demo-activate', async (req, res) => {
   try {
+    if (getPromotionPaymentMode() !== 'demo') {
+      return res.status(403).json({
+        success: false,
+        message: 'Demo purchase is disabled in production mode.',
+      });
+    }
     const promo = await Promotion.findById(req.params.id);
     if (!promo) {
       return res.status(404).json({ success: false, message: 'Promotion not found' });

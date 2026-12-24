@@ -97,6 +97,7 @@ export default function PromotionsScreen() {
   const [myPromotions, setMyPromotions] = useState<any[]>([]);
   const [loadingPromos, setLoadingPromos] = useState(false);
   const [promotionsEnabled, setPromotionsEnabled] = useState(true);
+  const [promotionPaymentMode, setPromotionPaymentMode] = useState<'demo' | 'production'>('production');
 
   const myClasses = useMemo(() => {
     const all = getClassesWithTeachers?.() || [];
@@ -132,6 +133,7 @@ export default function PromotionsScreen() {
       if (pRes.ok) {
         const pData = await pRes.json();
         if (typeof pData.enabled === 'boolean') setPromotionsEnabled(pData.enabled);
+        setPromotionPaymentMode(pData.promotionPaymentMode === 'demo' ? 'demo' : 'production');
         if (Array.isArray(pData.plans) && pData.plans.length > 0) setPlans(pData.plans);
       }
     } catch {}
@@ -321,6 +323,7 @@ export default function PromotionsScreen() {
   };
 
   const handleDemoPurchase = async () => {
+    if (promotionPaymentMode !== 'demo') return;
     if (!currentUser?.id) return;
     if (targetType === 'class' && !selectedClass) {
       Alert.alert('No Class Selected', 'Create an open class first to promote it.');
@@ -622,26 +625,28 @@ export default function PromotionsScreen() {
                 )}
               </TouchableOpacity>
 
-              <TouchableOpacity
-                style={[
-                  {
-                    borderWidth: 1.5,
-                    borderColor: '#4F46E5',
-                    backgroundColor: '#EEF2FF',
-                    paddingVertical: 13,
-                    borderRadius: 12,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  },
-                  submitting && { opacity: 0.6 },
-                ]}
-                onPress={handleDemoPurchase}
-                disabled={submitting}
-              >
-                <Text style={{ fontSize: 14, fontWeight: '700', color: '#4F46E5' }}>
-                  Demo Purchase (Test Without Payment)
-                </Text>
-              </TouchableOpacity>
+              {promotionPaymentMode === 'demo' && (
+                <TouchableOpacity
+                  style={[
+                    {
+                      borderWidth: 1.5,
+                      borderColor: '#4F46E5',
+                      backgroundColor: '#EEF2FF',
+                      paddingVertical: 13,
+                      borderRadius: 12,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    },
+                    submitting && { opacity: 0.6 },
+                  ]}
+                  onPress={handleDemoPurchase}
+                  disabled={submitting}
+                >
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#4F46E5' }}>
+                    Demo Purchase (Test Without Payment)
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
         ) : (
