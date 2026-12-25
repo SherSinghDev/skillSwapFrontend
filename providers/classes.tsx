@@ -770,8 +770,9 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
       return { success: false, error: 'Class not found.' };
     }
 
+    const isCancelled = cls.status === 'cancelled';
     const active = activeEnrollments(classId);
-    if (active.length > 0 || ((cls as any).enrolledCount || 0) > 0) {
+    if (!isCancelled && (active.length > 0 || ((cls as any).enrolledCount || 0) > 0)) {
       return { success: false, error: 'Cannot delete a class that has enrolled students.' };
     }
 

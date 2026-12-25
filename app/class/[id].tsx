@@ -287,7 +287,8 @@ export default function ClassDetailScreen() {
 
   const handleDeleteClass = useCallback(() => {
     if (!cls) return;
-    if ((cls.enrolledCount || 0) > 0 || enrolledStudents.length > 0) {
+    const isCancelledClass = cls.status === 'cancelled';
+    if (!isCancelledClass && ((cls.enrolledCount || 0) > 0 || enrolledStudents.length > 0)) {
       showAlert('Cannot Delete Class', 'You cannot delete this class because students are already enrolled.');
       return;
     }
@@ -1056,7 +1057,7 @@ export default function ClassDetailScreen() {
               {isCompleted && <Text style={[s.completedNote, isSmallScreen && s.completedNoteMobile]}>This class has been completed.</Text>}
               {isCancelled && <Text style={[s.cancelledNote, isSmallScreen && s.cancelledNoteMobile]}>This class was cancelled.</Text>}
               {(() => {
-                const hasEnrolledStudents = (cls.enrolledCount || 0) > 0 || enrolledStudents.length > 0;
+                const hasEnrolledStudents = !isCancelled && ((cls.enrolledCount || 0) > 0 || enrolledStudents.length > 0);
                 return (
                   <View style={{ gap: 6 }}>
                     <TouchableOpacity

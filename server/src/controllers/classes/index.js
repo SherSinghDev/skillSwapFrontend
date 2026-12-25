@@ -625,12 +625,13 @@ router.delete('/:id', async (req, res) => {
       return res.status(403).json({ error: 'Only the class teacher can delete this class.' });
     }
 
+    const isCancelled = cls.status === 'cancelled';
     const activeEnrollmentsCount = await ClassEnrollment.countDocuments({
       classId,
       status: { $in: ['enrolled', 'attended'] },
     });
 
-    if (activeEnrollmentsCount > 0 || (cls.enrolledCount || 0) > 0) {
+    if (!isCancelled && (activeEnrollmentsCount > 0 || (cls.enrolledCount || 0) > 0)) {
       return res.status(400).json({
         error: 'Cannot delete class because students are already enrolled.',
       });
