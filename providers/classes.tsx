@@ -174,23 +174,27 @@ export const [ClassesProvider, useClasses] = createContextHook<ClassesContextVal
       } catch {
         authToken = null;
       }
-      const [resClasses, resEnrollments] = await Promise.all([
-        fetch(`${url}/classes`, {
-          headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
-        }),
-        fetch(`${url}/classes/enrollments`),
-      ]);
+      const resClasses = await fetch(`${url}/classes`, {
+        headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+      });
       if (resClasses.ok) {
         const dataClasses = await resClasses.json();
         if (Array.isArray(dataClasses)) {
           setClasses(dataClasses);
         }
       }
-      if (resEnrollments.ok) {
-        const dataEnrollments = await resEnrollments.json();
-        if (Array.isArray(dataEnrollments)) {
-          setEnrollments(dataEnrollments);
+      if (authToken) {
+        const resEnrollments = await fetch(`${url}/classes/enrollments`, {
+          headers: { Authorization: `Bearer ${authToken}` },
+        });
+        if (resEnrollments.ok) {
+          const dataEnrollments = await resEnrollments.json();
+          if (Array.isArray(dataEnrollments)) {
+            setEnrollments(dataEnrollments);
+          }
         }
+      } else {
+        setEnrollments([]);
       }
     } catch (err) {
       console.warn('[ClassesProvider] Failed to fetch classes from backend:', err);

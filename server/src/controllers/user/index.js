@@ -8,6 +8,7 @@ const {
     getCategoryImageUrl,
 } = require('../../constants/categories');
 const { emitToUser, broadcastEvent } = require('../../socket');
+const { requireAuth, optionalAuth, requireAdminAuth, sanitizeUserForViewer } = require('../../middleware/auth');
 const router = express.Router();
 const multer = require('multer');
 const path = require('path');
@@ -38,11 +39,11 @@ const USERS_CACHE_TTL_MS = 10000;
 /**
  * GET /api/users
  */
-router.get('/', async (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
     try {
         const now = Date.now();
         if (usersCache.data && (now - usersCache.timestamp < USERS_CACHE_TTL_MS)) {
-            return res.json(usersCache.data);
+            return res.json(usersCache.data.map((u) => sanitizeUserForViewer(u, req.userId, req.isAdmin)));
         }
 
         const Review = require('../../models/Review');
@@ -120,7 +121,7 @@ router.get('/', async (req, res) => {
         });
 
         usersCache = { data: mappedUsers, timestamp: Date.now() };
-        res.json(mappedUsers);
+        res.json(mappedUsers.map((u) => sanitizeUserForViewer(u, req.userId, req.isAdmin)));
     } catch (err) {
         console.error('[GET /users error]', err);
         res.status(500).json({ error: err.message });
@@ -130,7 +131,7 @@ router.get('/', async (req, res) => {
 /**
  * GET /users/:id
  */
-router.get('/:id', async (req, res) => {
+router.get('/:id', optionalAuth, async (req, res) => {
     try {
         const { id } = req.params;
         if (!id) {
@@ -180,7 +181,7 @@ router.get('/:id', async (req, res) => {
             dynamicSwaps = Math.max(completedCount, user.totalSwaps ?? 0);
         } catch (e) {}
 
-        res.json({
+        res.json(sanitizeUserForViewer({
             id: user._id,
             _id: user._id,
             name: user.name,
@@ -204,7 +205,7 @@ router.get('/:id', async (req, res) => {
             banStatus: user.banStatus,
             reportCount: user.reportCount,
             teacherProfile: user.teacherProfile,
-        });
+        }, req.userId, req.isAdmin));
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
@@ -265,10 +266,11 @@ router.get('/:id', async (req, res) => {
  */
 router.put(
     '/me',
+    requireAuth,
     uploadAvatar.single('avatar'),
     async (req, res) => {
         try {
-            const userId = req.body.userId || req.user?.id || req.user?._id;
+            const userId = req.isAdmin ? (req.body.userId || req.userId) : req.userId;
             if (!userId) {
                 return res.status(400).json({ message: 'User ID is required' });
             }
@@ -588,10 +590,10 @@ router.delete('/push-token', async (req, res) => {
     }
 });
 
-router.post('/onboarding', async (req, res) => {
+router.post('/onboarding', requireAuth, async (req, res) => {
     try {
+        const userId = req.isAdmin ? (req.body.userId || req.userId) : req.userId;
         const {
-            userId,
             skillsToTeach,
             skillsToLearn,
             experienceLevels,
@@ -711,7 +713,7 @@ router.post('/onboarding', async (req, res) => {
  * PATCH /users/:userId/certifications/:certId/approve
  * Admin approves a user teacherProfile certification
  */
-router.patch('/:userId/certifications/:certId/approve', async (req, res) => {
+router.patch('/:userId/certifications/:certId/approve', requireAdminAuth, async (req, res) => {
     try {
         const { userId, certId } = req.params;
         const { note } = req.body;
@@ -756,7 +758,7 @@ router.patch('/:userId/certifications/:certId/approve', async (req, res) => {
  * PATCH /users/:userId/certifications/:certId/reject
  * Admin rejects a user teacherProfile certification
  */
-router.patch('/:userId/certifications/:certId/reject', async (req, res) => {
+router.patch('/:userId/certifications/:certId/reject', requireAdminAuth, async (req, res) => {
     try {
         const { userId, certId } = req.params;
         const { reason } = req.body;
@@ -828,9 +830,12 @@ async function isBlockedBetween(userAId, userBId) {
  * GET /users/:userId/blocked
  * Get list of users blocked by userId
  */
-router.get('/:userId/blocked', async (req, res) => {
+router.get('/:userId/blocked', requireAuth, async (req, res) => {
     try {
         const { userId } = req.params;
+        if (!req.isAdmin && String(req.userId) !== String(userId)) {
+            return res.status(403).json({ message: 'Forbidden: You can only view your own blocked users' });
+        }
         if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
             return res.status(400).json({ message: 'Valid userId is required' });
         }
@@ -863,9 +868,12 @@ router.get('/:userId/blocked', async (req, res) => {
  * POST /users/:userId/block
  * Block a target user
  */
-router.post('/:userId/block', async (req, res) => {
+router.post('/:userId/block', requireAuth, async (req, res) => {
     try {
         const { userId } = req.params;
+        if (!req.isAdmin && String(req.userId) !== String(userId)) {
+            return res.status(403).json({ message: 'Forbidden: You can only manage your own block list' });
+        }
         const { targetUserId, name, avatarUrl } = req.body;
 
         if (!userId || !targetUserId) {

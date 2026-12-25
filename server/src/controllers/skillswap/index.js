@@ -8,6 +8,7 @@ const { emitToUser, broadcastEvent } = require('../../socket');
 const { isBlockedBetween } = require('../user');
 const { buildRoomRecordingInfo } = require('../../utils/hmsRecordings');
 const { attributePromotionConversion } = require('../promotions');
+const { requireAuth } = require('../../middleware/auth');
 
 function notifySwapUsers(swap) {
     if (!swap) return;
@@ -129,10 +130,10 @@ async function processMonthlyAutoDebits(targetSwapId = null, force = false) {
 }
 
 // POST /api/swaps
-router.post('/', async (req, res) => {
+router.post('/', requireAuth, async (req, res) => {
     try {
+        const requesterId = req.isAdmin ? (req.body.requesterId || req.userId) : req.userId;
         const {
-            requesterId,
             requesterSkillId,
             recipientId,
             recipientSkillId,
@@ -268,9 +269,9 @@ router.post('/:id/trigger-monthly-debit', async (req, res) => {
 });
 
 // GET /api/swaps?userId=xxx
-router.get('/', async (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
     try {
-        const { userId } = req.query;
+        const userId = req.isAdmin ? (req.query.userId || req.userId) : req.userId;
 
         if (!userId) {
             return res.status(400).json({ message: 'userId is required' });
@@ -297,12 +298,16 @@ router.get('/', async (req, res) => {
 });
 
 
-// GET /api/swaps
-router.get('/all', async (req, res) => {
+// GET /api/swaps/all
+router.get('/all', requireAuth, async (req, res) => {
     try {
         processMonthlyAutoDebits().catch((err) => console.error('Background monthly debit check error:', err));
 
-        const swaps = await SkillSwap.find()
+        const filter = req.isAdmin
+            ? {}
+            : { $or: [{ requesterId: req.userId }, { recipientId: req.userId }] };
+
+        const swaps = await SkillSwap.find(filter)
             .sort({ updatedAt: -1 })
             .lean();
 

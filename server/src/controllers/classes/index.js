@@ -12,6 +12,7 @@ const PointTransaction = require('../../models/PointTransaction');
 const SkillSwap = require('../../models/SkillSwap');
 const Skill = require('../../models/Skill');
 const { broadcastEvent, emitToUser } = require('../../socket');
+const { requireAuth } = require('../../middleware/auth');
 const { isBlockedBetween } = require('../user');
 const { attributePromotionConversion } = require('../promotions');
 const {
@@ -206,15 +207,28 @@ router.get('/', async (req, res) => {
 
 /**
  * GET /classes/enrollments
- * Get all enrollments
+ * Get enrollments scoped to the authenticated user (or all for admin)
  */
-router.get('/enrollments', async (req, res) => {
+router.get('/enrollments', requireAuth, async (req, res) => {
   try {
-    const enrollments = await ClassEnrollment.find();
-    res.json(enrollments.map(formatEnrollment));
+    if (req.isAdmin) {
+      const enrollments = await ClassEnrollment.find();
+      return res.json(enrollments.map(formatEnrollment));
+    }
+
+    const teacherClasses = await GroupClass.find({ teacherId: req.userId }).select('_id').lean();
+    const teacherClassIds = teacherClasses.map((c) => c._id);
+
+    const filter =
+      teacherClassIds.length > 0
+        ? { $or: [{ studentId: req.userId }, { classId: { $in: teacherClassIds } }] }
+        : { studentId: req.userId };
+
+    const enrollments = await ClassEnrollment.find(filter);
+    return res.json(enrollments.map(formatEnrollment));
   } catch (err) {
     console.error('[GET /classes/enrollments error]', err);
-    res.status(500).json({ error: err.message });
+    return res.status(500).json({ error: err.message });
   }
 });
 

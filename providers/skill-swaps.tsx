@@ -361,14 +361,14 @@ export const [SkillSwapsProvider, useSkillSwaps] = createContextHook<SkillSwapsC
       }
     }
 
-    fetchAllSwaps(allSwaps.length > 0);
-
-    if (!currentUser?.id || currentUser.id.length < 4) {
+    if (!currentUser?.id || currentUser.id === '1' || currentUser.id.length < 4) {
       setSwaps([]);
       setLoading(false);
-    } else {
-      fetchSwaps(swaps.length > 0);
+      return;
     }
+
+    fetchAllSwaps(allSwaps.length > 0);
+    fetchSwaps(swaps.length > 0);
 
     if (socket) {
       const handleSwapUpdate = (data?: any) => {

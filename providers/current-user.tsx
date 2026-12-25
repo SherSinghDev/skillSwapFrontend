@@ -164,7 +164,7 @@ export const [CurrentUserProvider, useCurrentUser] = createContextHook<CurrentUs
       const userPromise = (currentId && currentId !== '1')
         ? fetch(`${url}/users/${currentId}`, { headers: authHeaders }).then(r => (r.ok ? r.json() : null)).catch(() => null)
         : Promise.resolve(null);
-      const allUsersPromise = getUsers();
+      const allUsersPromise = authToken ? getUsers() : Promise.resolve([]);
       const allSkillsPromise = getSkillsWithUsers(true);
 
       const [directUser, data, allSkills] = await Promise.all([userPromise, allUsersPromise, allSkillsPromise]);

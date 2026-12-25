@@ -10,6 +10,7 @@ try {
 require('dotenv').config();
 
 const path = require('path');
+const { requireAuth, requireAdminAuth } = require('../../middleware/auth');
 const fs = require('fs');
 const multer = require('multer');
 const { broadcastEvent } = require('../../socket');
@@ -35,9 +36,12 @@ const QUICK_EKYC_API_KEY = process.env.QUICK_EKYC_API_KEY || 'a3618ea4-b789-468c
 // ─────────────────────────────────────────────
 // 1. GET MY VERIFICATIONS
 // ─────────────────────────────────────────────
-router.get('/my/:id', async (req, res) => {
+router.get('/my/:id', requireAuth, async (req, res) => {
     try {
         const userId = req.params.id;
+        if (!req.isAdmin && String(req.userId) !== String(userId)) {
+            return res.status(403).json({ message: 'Forbidden: You can only view your own verifications' });
+        }
 
         if (!mongoose.Types.ObjectId.isValid(userId)) {
             return res.json({ verifications: [], user: null });
@@ -967,7 +971,7 @@ router.post('/intro-video', introVideoUpload.single('video'), async (req, res) =
 });
 
 // Admin: Get all Teacher Intro Videos
-router.get('/intro-videos', async (req, res) => {
+router.get('/intro-videos', requireAdminAuth, async (req, res) => {
     try {
         const requests = await VerificationRequest.find({ type: 'introVideo' })
             .populate('userId', 'name email avatarUrl')
@@ -993,7 +997,7 @@ router.get('/intro-videos', async (req, res) => {
 });
 
 // Admin: Approve / Reject Teacher Intro Video
-router.patch('/intro-videos/:id', async (req, res) => {
+router.patch('/intro-videos/:id', requireAdminAuth, async (req, res) => {
     try {
         const { status } = req.body;
         if (!['verified', 'rejected', 'pending'].includes(status)) {

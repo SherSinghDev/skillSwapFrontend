@@ -124,6 +124,10 @@ router.get('/verify', (req, res) => {
     return res.json({ valid: true, role: admin.role, email: admin.email });
 });
 
+// Enforce server-side admin authentication on all remaining admin routes
+const { requireAdminAuth: requireCentralAdminAuth } = require('../../middleware/auth');
+router.use(requireCentralAdminAuth);
+
 /*
   PATCH /api/admin/users/:userId/ban
 */

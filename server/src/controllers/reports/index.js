@@ -4,11 +4,13 @@ const router = express.Router();
 const UserReport = require('../../models/UserReport');
 const User = require('../../models/User');
 const { emitToUser, broadcastEvent } = require('../../socket');
+const { requireAuth, requireAdminAuth } = require('../../middleware/auth');
 
 // POST /reports - Submit a new report
-router.post('/', async (req, res) => {
+router.post('/', requireAuth, async (req, res) => {
   try {
-    const { reporterId, reportedUserId, reason, description } = req.body;
+    const reporterId = req.isAdmin ? (req.body.reporterId || req.userId) : req.userId;
+    const { reportedUserId, reason, description } = req.body;
 
     if (!reporterId || !reportedUserId || !reason || !description) {
       return res.status(400).json({ message: 'Missing required report fields' });
@@ -50,8 +52,8 @@ router.post('/', async (req, res) => {
   }
 });
 
-// GET /reports - Fetch reports (with optional status filter)
-router.get('/', async (req, res) => {
+// GET /reports - Fetch reports (with optional status filter) - Admin only
+router.get('/', requireAdminAuth, async (req, res) => {
   try {
     const { status } = req.query;
     const filter = {};
@@ -72,8 +74,8 @@ router.get('/', async (req, res) => {
   }
 });
 
-// PATCH /reports/:id/resolve - Resolve report with action
-router.patch('/:id/resolve', async (req, res) => {
+// PATCH /reports/:id/resolve - Resolve report with action - Admin only
+router.patch('/:id/resolve', requireAdminAuth, async (req, res) => {
   try {
     const { id } = req.params;
     const { action, note, adminId } = req.body;

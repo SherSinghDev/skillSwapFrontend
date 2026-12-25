@@ -1,3 +1,4 @@
+import "@/lib/authFetchPatch";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useRouter, useSegments, useRootNavigationState, usePathname } from "expo-router";
 import Head from "expo-router/head";

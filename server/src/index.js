@@ -23,6 +23,7 @@ const aiRoutes = require('./controllers/ai');
 const blogRoutes = require('./controllers/blogs');
 const communityRoutes = require('./controllers/community');
 const { s3UploadServeMiddleware } = require('./utils/s3Storage');
+const { requireAuth, optionalAuth } = require('./middleware/auth');
 const Review = require('./models/Review');
 // let Users = require('./models/User')
 
@@ -46,6 +47,9 @@ app.use(express.urlencoded({ limit: '50mb', extended: false }))
 app.use(cors({
     origin: true, credentials: true
 }))
+app.use('/uploads/verifications', requireAuth);
+app.use('/uploads/certificates', requireAuth);
+app.use('/uploads/attachments', requireAuth);
 app.use(express.static('./assets'))
 app.use(express.static(path.join(__dirname, '../assets')))
 app.use('/uploads', express.static(path.join(__dirname, '../assets/uploads')))
@@ -70,6 +74,65 @@ app.post('/debug-log', (req, res) => {
     }
     res.json({ ok: true });
 })
+
+// Default auth middleware: protect every API endpoint unless explicitly whitelisted as public
+app.use(async (req, res, next) => {
+    const p = req.path || '/';
+    const m = (req.method || 'GET').toUpperCase();
+
+    const isPublic =
+        p.startsWith('/auth') ||
+        p.startsWith('/api/auth') ||
+        p === '/admin/login' ||
+        p === '/admin/verify' ||
+        p === '/api/admin/login' ||
+        p === '/api/admin/verify' ||
+        p === '/classes/webhook/100ms' ||
+        p === '/api/classes/webhook/100ms' ||
+        p === '/payments/cashfree-webhook' ||
+        p === '/payments/webhook' ||
+        p === '/verifications/linkedin/auth' ||
+        p === '/verifications/linkedin/callback' ||
+        (m === 'GET' && (
+            p.startsWith('/payments/checkout') ||
+            p.startsWith('/payments/subscription-return') ||
+            p.startsWith('/payments/cashfree-return') ||
+            p.startsWith('/payments/success') ||
+            p.startsWith('/payments/failed') ||
+            p.startsWith('/api/blogs') ||
+            p === '/skills' ||
+            p === '/skills/with-users' ||
+            p === '/skills/categories' ||
+            p === '/skills/categories/structure' ||
+            p === '/api/skills' ||
+            p === '/api/skills/with-users' ||
+            p === '/api/skills/categories' ||
+            p === '/api/skills/categories/structure' ||
+            p === '/classes' ||
+            p === '/api/classes' ||
+            p === '/courses' ||
+            p === '/api/courses' ||
+            /^\/(api\/)?courses\/teacher\/[^/]+$/.test(p) ||
+            (/^\/(api\/)?courses\/[^/]+$/.test(p) && !p.includes('/my-learning')) ||
+            p === '/reviews' ||
+            p === '/promotions/plans' ||
+            p === '/promotions/active' ||
+            p === '/api/promotions/plans' ||
+            p === '/api/promotions/active' ||
+            p.startsWith('/community') ||
+            p.startsWith('/api/community') ||
+            p === '/resources' ||
+            p === '/ai/health' ||
+            p === '/api/ai/health' ||
+            (/^\/users\/[^/]+$/.test(p) && p !== '/users/account')
+        )) ||
+        (m === 'POST' && /^\/(api\/)?promotions\/[^/]+\/event$/.test(p));
+
+    if (isPublic) {
+        return optionalAuth(req, res, next);
+    }
+    return requireAuth(req, res, next);
+});
 
 app.use('/skills', skillRoutes);
 app.use('/api/skills', skillRoutes);

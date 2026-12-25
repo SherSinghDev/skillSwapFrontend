@@ -4,6 +4,7 @@ const PointTransaction = require('../../models/PointTransaction');
 const PayoutRequest = require('../../models/PayoutRequest');
 const User = require('../../models/User');
 const { emitToUser, broadcastEvent } = require('../../socket');
+const { requireAuth, requireAdminAuth } = require('../../middleware/auth');
 
 const POINTS_TO_CURRENCY_RATE = 0.02;
 
@@ -15,9 +16,12 @@ const PAYOUT_RATES = {
 };
 
 // GET /earnings/summary/:userId
-router.get('/summary/:userId', async (req, res) => {
+router.get('/summary/:userId', requireAuth, async (req, res) => {
   try {
-    const { userId } = req.params;
+    const userId = req.isAdmin ? req.params.userId : req.userId;
+    if (!req.isAdmin && String(req.userId) !== String(req.params.userId)) {
+      return res.status(403).json({ message: 'Forbidden: You can only view your own earnings summary' });
+    }
 
     const userTx = await PointTransaction.find({ userId });
     const userPo = await PayoutRequest.find({ userId });
@@ -79,9 +83,12 @@ router.get('/summary/:userId', async (req, res) => {
 });
 
 // GET /earnings/transactions/:userId
-router.get('/transactions/:userId', async (req, res) => {
+router.get('/transactions/:userId', requireAuth, async (req, res) => {
   try {
-    const { userId } = req.params;
+    if (!req.isAdmin && String(req.userId) !== String(req.params.userId)) {
+      return res.status(403).json({ message: 'Forbidden: You can only view your own transactions' });
+    }
+    const userId = req.params.userId;
     const transactions = await PointTransaction.find({ userId }).sort({ createdAt: -1 });
     res.json(transactions);
   } catch (err) {
@@ -91,9 +98,12 @@ router.get('/transactions/:userId', async (req, res) => {
 });
 
 // GET /earnings/payouts/:userId
-router.get('/payouts/:userId', async (req, res) => {
+router.get('/payouts/:userId', requireAuth, async (req, res) => {
   try {
-    const { userId } = req.params;
+    if (!req.isAdmin && String(req.userId) !== String(req.params.userId)) {
+      return res.status(403).json({ message: 'Forbidden: You can only view your own payouts' });
+    }
+    const userId = req.params.userId;
     const payouts = await PayoutRequest.find({ userId }).sort({ createdAt: -1 });
     res.json(payouts);
   } catch (err) {
@@ -129,9 +139,10 @@ router.post('/award', async (req, res) => {
 });
 
 // POST /earnings/payout-request
-router.post('/payout-request', async (req, res) => {
+router.post('/payout-request', requireAuth, async (req, res) => {
   try {
-    const { userId, userName, userAvatar, points, method, payoutDetails } = req.body;
+    const userId = req.isAdmin ? (req.body.userId || req.userId) : req.userId;
+    const { userName, userAvatar, points, method, payoutDetails } = req.body;
     if (!userId || !points || !method) {
       return res.status(400).json({ message: 'Missing required fields' });
     }
@@ -186,7 +197,7 @@ router.post('/payout-request', async (req, res) => {
 });
 
 // GET /earnings/admin/payouts
-router.get('/admin/payouts', async (req, res) => {
+router.get('/admin/payouts', requireAdminAuth, async (req, res) => {
   try {
     const payouts = await PayoutRequest.find({}).sort({ createdAt: -1 });
     res.json(payouts);
@@ -208,7 +219,7 @@ const formatMethodName = (method) => {
 };
 
 // PATCH /earnings/admin/payouts/:payoutId/approve
-router.patch('/admin/payouts/:payoutId/approve', async (req, res) => {
+router.patch('/admin/payouts/:payoutId/approve', requireAdminAuth, async (req, res) => {
   try {
     const { payoutId } = req.params;
     const { reviewedBy } = req.body;
@@ -257,7 +268,7 @@ router.patch('/admin/payouts/:payoutId/approve', async (req, res) => {
 });
 
 // PATCH /earnings/admin/payouts/:payoutId/reject
-router.patch('/admin/payouts/:payoutId/reject', async (req, res) => {
+router.patch('/admin/payouts/:payoutId/reject', requireAdminAuth, async (req, res) => {
   try {
     const { payoutId } = req.params;
     const { reviewedBy, rejectionReason } = req.body;
@@ -309,7 +320,7 @@ router.patch('/admin/payouts/:payoutId/reject', async (req, res) => {
 });
 
 // PATCH /earnings/admin/payouts/:payoutId/complete
-router.patch('/admin/payouts/:payoutId/complete', async (req, res) => {
+router.patch('/admin/payouts/:payoutId/complete', requireAdminAuth, async (req, res) => {
   try {
     const { payoutId } = req.params;
     const { reviewedBy, transactionRef } = req.body;

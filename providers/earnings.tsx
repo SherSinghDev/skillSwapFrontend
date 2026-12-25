@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import createContextHook from '@nkzw/create-context-hook';
 import url from '@/constants/backurl';
 import type {
@@ -98,12 +99,15 @@ export const [EarningsProvider, useEarnings] = createContextHook<EarningsContext
       const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
       if (!pathname.startsWith('/admin') && !pathname.startsWith('admin')) return;
     }
-    if (Platform.OS === 'web') {
-      const token = typeof window !== 'undefined' && window.localStorage ? window.localStorage.getItem('@skillswap/auth_token') : null;
-      if (!token) return;
-    }
+    const adminToken =
+      Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage
+        ? window.localStorage.getItem('@skillswap/admin_token')
+        : await AsyncStorage.getItem('@skillswap/admin_token').catch(() => null);
+    if (!adminToken) return;
     try {
-      const res = await fetch(`${url}/earnings/admin/payouts`);
+      const res = await fetch(`${url}/earnings/admin/payouts`, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
       if (res.ok) {
         const data = await res.json();
         setPayouts((prev) => {
