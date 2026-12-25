@@ -552,12 +552,7 @@ router.get('/with-users', async (req, res) => {
                     monthlyPrice: skill.monthlyPrice,
                     promoted: skill.promoted,
                     promoTagline: skill.promoTagline,
-                    certificateUri: skill.certificateUri,
                     certificateStatus: skill.certificateStatus,
-                    certificateReviewNote: skill.certificateReviewNote,
-                    certificateReviewedAt: skill.certificateReviewedAt,
-                    reviewNote: skill.certificateReviewNote,
-                    reviewedAt: skill.certificateReviewedAt,
                     user: {
                         id: skill.userId._id,
                         name: skill.userId.name,
@@ -571,9 +566,7 @@ router.get('/with-users', async (req, res) => {
                         reviewCount: realRev ? realRev.count : 0,
                         totalSwaps: dynamicSwaps,
                         joinedDate: skill.userId.joinedDate,
-                        credits: skill.userId.credits,
                         premiumTier: skill.userId.premiumTier,
-                        premiumExpiresAt: skill.userId.premiumExpiresAt
                     }
                 };
                 response.push(data);

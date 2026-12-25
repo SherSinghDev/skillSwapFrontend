@@ -99,49 +99,88 @@ async function requireAdminAuth(req, res, next) {
 }
 
 /**
- * Strips private fields (email, phone, credits, document URIs, etc.)
+ * Strict allowlist sanitizer for user objects.
+ * Strips passwordHash, email, phone, Aadhaar/identity flags, documentUri,
+ * pushToken, blockedUsers, ban/report/review internal data, and credits
  * unless the viewer is the account owner or an admin.
  */
+function sanitizeSkillForPublic(skillObj) {
+  if (!skillObj || typeof skillObj !== 'object') return skillObj;
+  const s = skillObj.toObject ? skillObj.toObject() : { ...skillObj };
+  return {
+    id: s.id || s._id,
+    _id: s._id || s.id,
+    title: s.title,
+    category: s.category,
+    subCategory: s.subCategory || '',
+    description: s.description,
+    level: s.level,
+    pricingModel: s.pricingModel,
+    pricePerSession: s.pricePerSession,
+    monthlyPrice: s.monthlyPrice,
+    promoted: Boolean(s.promoted),
+    promoTagline: s.promoTagline,
+    certificateStatus: s.certificateStatus,
+    userId: s.userId,
+    imageUrl: s.imageUrl,
+  };
+}
+
 function sanitizeUserForViewer(userObj, viewerId, isAdmin = false) {
   if (!userObj) return userObj;
-  const uid = String(userObj._id || userObj.id || '');
+  const plain = userObj.toObject ? userObj.toObject() : { ...userObj };
+  const uid = String(plain._id || plain.id || '');
   const isOwner = Boolean(viewerId && uid && String(viewerId) === uid);
 
-  const sanitized = { ...userObj };
-  delete sanitized.passwordHash;
-  delete sanitized.pushToken;
-  delete sanitized.pushTokens;
-  delete sanitized.fcmTokens;
+  delete plain.passwordHash;
+  delete plain.pushToken;
+  delete plain.pushTokens;
+  delete plain.fcmTokens;
 
   if (isOwner || isAdmin) {
-    return sanitized;
+    return plain;
   }
 
-  // Strip sensitive personal & financial fields from public/peer responses
-  delete sanitized.email;
-  delete sanitized.phone;
-  delete sanitized.credits;
-  delete sanitized.premiumExpiresAt;
-  delete sanitized.isEmailVerified;
-  delete sanitized.isPhoneVerified;
-  delete sanitized.banStatus;
-  delete sanitized.suspendedUntil;
-  delete sanitized.banReason;
-  delete sanitized.reportCount;
+  // Strict allowlist for public / non-owner viewers
+  const publicUser = {
+    id: plain.id || plain._id,
+    _id: plain._id || plain.id,
+    name: plain.name,
+    username: plain.username,
+    avatarUrl: plain.avatarUrl,
+    bio: plain.bio,
+    location: plain.location,
+    skillsOffered: Array.isArray(plain.skillsOffered)
+      ? plain.skillsOffered.map(sanitizeSkillForPublic)
+      : [],
+    skillsWanted: Array.isArray(plain.skillsWanted) ? plain.skillsWanted : [],
+    rating: plain.rating,
+    reviewCount: plain.reviewCount,
+    totalSwaps: plain.totalSwaps,
+    joinedDate: plain.joinedDate,
+    premiumTier: plain.premiumTier,
+  };
 
-  if (sanitized.teacherProfile && Array.isArray(sanitized.teacherProfile.certifications)) {
-    sanitized.teacherProfile = {
-      ...sanitized.teacherProfile,
-      certifications: sanitized.teacherProfile.certifications.map((c) => {
-        const certCopy = { ...c };
-        delete certCopy.documentUri;
-        delete certCopy.documentUrl;
-        return certCopy;
-      }),
+  if (plain.teacherProfile && typeof plain.teacherProfile === 'object') {
+    const tp = plain.teacherProfile;
+    publicUser.teacherProfile = {
+      languages: Array.isArray(tp.languages) ? tp.languages : [],
+      qualifications: Array.isArray(tp.qualifications) ? tp.qualifications : [],
+      isCertified: Boolean(tp.isCertified),
+      yearsTeaching: tp.yearsTeaching,
+      careerHistory: tp.careerHistory,
+      privateTuition: tp.privateTuition,
+      certifications: Array.isArray(tp.certifications)
+        ? tp.certifications.map((c) => ({
+            id: c.id || c._id,
+            title: c.title,
+            status: c.status,
+          }))
+        : [],
     };
   }
 
-  return sanitized;
+  return publicUser;
 }
 
 module.exports = {
