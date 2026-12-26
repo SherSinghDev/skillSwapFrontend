@@ -1,8 +1,105 @@
 /**
- * Quick eKYC Configuration and API Helpers for Aadhaar Verification
+ * Cashfree Verification Suite (DigiLocker) & Legacy eKYC Helpers
  */
 import { Platform } from 'react-native';
 import url from '@/constants/backurl';
+
+export interface CashfreeDigiLockerCreateResponse {
+  success: boolean;
+  verificationId?: string;
+  referenceId?: number | string;
+  url?: string;
+  message: string;
+}
+
+export interface CashfreeDigiLockerVerifyResponse {
+  success: boolean;
+  status?: string;
+  message: string;
+  data?: {
+    full_name?: string;
+    name?: string;
+    uid?: string;
+    dob?: string;
+    gender?: string;
+    split_address?: any;
+    [key: string]: any;
+  };
+}
+
+/**
+ * Step 1 (Cashfree DigiLocker): Create a DigiLocker consent URL via backend.
+ */
+export async function createCashfreeAadhaarUrl(
+  redirectUrl?: string
+): Promise<CashfreeDigiLockerCreateResponse> {
+  try {
+    const resp = await fetch(`${url}/verifications/aadhaar/digilocker/create`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        redirectUrl: redirectUrl || 'https://leteski.com/verification',
+      }),
+    });
+    const json = await resp.json().catch(() => ({}));
+    if (resp.ok && json.success && json.url) {
+      return {
+        success: true,
+        verificationId: json.verificationId,
+        referenceId: json.referenceId,
+        url: json.url,
+        message: json.message || 'DigiLocker link created.',
+      };
+    }
+    return {
+      success: false,
+      message: json.message || 'Failed to start Cashfree DigiLocker verification.',
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      message: err?.message || 'Network error while connecting to Cashfree DigiLocker.',
+    };
+  }
+}
+
+/**
+ * Step 2 (Cashfree DigiLocker): Check DigiLocker consent status and fetch verified Aadhaar details.
+ */
+export async function verifyCashfreeAadhaarStatus(
+  verificationId: string,
+  referenceId?: number | string | null
+): Promise<CashfreeDigiLockerVerifyResponse> {
+  try {
+    const resp = await fetch(`${url}/verifications/aadhaar/digilocker/verify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        verificationId,
+        referenceId: referenceId ?? undefined,
+      }),
+    });
+    const json = await resp.json().catch(() => ({}));
+    if (resp.ok && json.success) {
+      return {
+        success: true,
+        status: json.status || 'AUTHENTICATED',
+        message: json.message || 'Aadhaar verified successfully via Cashfree DigiLocker!',
+        data: json.data,
+      };
+    }
+    return {
+      success: false,
+      status: json.status,
+      message: json.message || 'DigiLocker verification not completed yet.',
+    };
+  } catch (err: any) {
+    return {
+      success: false,
+      message: err?.message || 'Network error while verifying DigiLocker status.',
+    };
+  }
+}
 
 export const QUICK_EKYC_BASE_URL =
   process.env.EXPO_PUBLIC_QUICK_EKYC_BASE_URL ||

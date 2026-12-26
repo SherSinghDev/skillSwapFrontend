@@ -30,8 +30,61 @@ const Otp = require('../../models/Otp');
 const { sendVerificationOtpEmail } = require('../../utils/resend');
 
 const TWO_FACTOR_API_KEY = process.env.TWO_FACTOR_API_KEY;
-const QUICK_EKYC_BASE_URL = process.env.QUICK_EKYC_BASE_URL || 'https://api.quickekyc.com/api/v1';
-const QUICK_EKYC_API_KEY = process.env.QUICK_EKYC_API_KEY || 'a3618ea4-b789-468c-b485-2a75a0f7ddca';
+
+function getCashfreeVrsConfig() {
+    const clientId = (process.env.CASHFREE_VERIFICATION_CLIENT_ID || process.env.CASHFREE_APP_ID || '').trim();
+    const clientSecret = (process.env.CASHFREE_VERIFICATION_CLIENT_SECRET || process.env.CASHFREE_SECRET_KEY || '').trim();
+    const envName = String(process.env.CASHFREE_VERIFICATION_ENV || process.env.CASHFREE_ENV || 'production').trim().toLowerCase();
+    const baseUrl = envName === 'sandbox'
+        ? 'https://sandbox.cashfree.com/verification'
+        : 'https://api.cashfree.com/verification';
+    return { clientId, clientSecret, baseUrl, apiVersion: '2024-12-01' };
+}
+
+async function callCashfreeVrs(endpoint, { method = 'GET', body } = {}) {
+    const { clientId, clientSecret, baseUrl, apiVersion } = getCashfreeVrsConfig();
+    if (!clientId || !clientSecret) {
+        throw new Error('Cashfree verification credentials are not configured on the server.');
+    }
+
+    const headers = {
+        'Content-Type': 'application/json',
+        'x-client-id': clientId,
+        'x-client-secret': clientSecret,
+        'x-api-version': apiVersion,
+    };
+
+    if (typeof fetch === 'function') {
+        const resp = await fetch(`${baseUrl}${endpoint}`, {
+            method,
+            headers,
+            ...(body ? { body: JSON.stringify(body) } : {}),
+        });
+        const data = await resp.json().catch(() => ({}));
+        return { ok: resp.ok, status: resp.status, data };
+    }
+
+    if (axios) {
+        try {
+            const resp = await axios({
+                url: `${baseUrl}${endpoint}`,
+                method,
+                headers,
+                ...(body ? { data: body } : {}),
+                timeout: 25000,
+            });
+            return { ok: resp.status >= 200 && resp.status < 300, status: resp.status, data: resp.data };
+        } catch (err) {
+            return {
+                ok: false,
+                status: err.response?.status || 500,
+                data: err.response?.data || { message: err.message },
+            };
+        }
+    }
+
+    throw new Error('No HTTP client (fetch/axios) available');
+}
 
 // ─────────────────────────────────────────────
 // 1. GET MY VERIFICATIONS
@@ -755,169 +808,159 @@ router.post('/linkedin/verify-code', async (req, res) => {
 });
 
 // ─────────────────────────────────────────────
-// 5. AADHAAR EKYC GENERATE OTP (QUICKEKYC)
+// 5. AADHAAR VERIFICATION VIA CASHFREE DIGILOCKER
 // ─────────────────────────────────────────────
-router.post('/aadhaar/generate-otp', async (req, res) => {
+router.post('/aadhaar/digilocker/create', requireAuth, async (req, res) => {
     try {
-        const { aadhaarNumber, id_number } = req.body;
-        const cleanNumber = String(aadhaarNumber || id_number || '').replace(/\D/g, '');
+        const userId = req.userId || req.body?.userId || 'user';
+        const verificationId = `aadhaar_${String(userId).slice(-8)}_${Date.now()}`;
+        const redirectUrl = typeof req.body?.redirectUrl === 'string' && req.body.redirectUrl.trim()
+            ? req.body.redirectUrl.trim()
+            : 'https://leteski.com/verification';
 
-        if (cleanNumber.length !== 12) {
-            return res.status(400).json({ message: 'Please provide a valid 12-digit Aadhaar number' });
-        }
+        const { ok, status, data } = await callCashfreeVrs('/digilocker', {
+            method: 'POST',
+            body: {
+                verification_id: verificationId,
+                document_requested: ['AADHAAR'],
+                redirect_url: redirectUrl,
+            },
+        });
 
-        let data;
-        let httpStatus = 200;
-
-        if (typeof fetch === 'function') {
-            const resp = await fetch(`${QUICK_EKYC_BASE_URL}/aadhaar-v2/generate-otp`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    key: QUICK_EKYC_API_KEY,
-                    id_number: cleanNumber,
-                }),
-            });
-            httpStatus = resp.status;
-            data = await resp.json().catch(() => ({}));
-        } else if (axios) {
-            const resp = await axios.post(
-                `${QUICK_EKYC_BASE_URL}/aadhaar-v2/generate-otp`,
-                {
-                    key: QUICK_EKYC_API_KEY,
-                    id_number: cleanNumber,
-                },
-                {
-                    headers: { 'Content-Type': 'application/json' },
-                    timeout: 25000,
-                }
-            );
-            data = resp.data;
-            httpStatus = resp.status;
-        } else {
-            throw new Error('No HTTP client (fetch/axios) available');
-        }
-
-        if (data.status_code === 200 || data.status === 'success') {
+        if (ok && data?.url) {
             return res.json({
                 success: true,
-                message: data.message || 'OTP sent successfully to Aadhaar linked mobile number',
-                requestId: data.request_id || data.data?.request_id,
-                data: data.data,
+                verificationId: data.verification_id || verificationId,
+                referenceId: data.reference_id,
+                url: data.url,
+                message: 'DigiLocker consent link generated successfully.',
             });
         }
 
-        // Return error details from provider (e.g. Wallet Balance, invalid number)
-        return res.status(data.status_code >= 400 && data.status_code < 500 ? data.status_code : 400).json({
+        return res.status(status >= 400 && status < 500 ? status : 400).json({
             success: false,
-            message: data.message || 'Failed to send Aadhaar OTP',
-            data: data.data,
-            statusCode: data.status_code,
+            message: data?.message || 'Failed to create Cashfree DigiLocker verification URL',
+            data,
         });
     } catch (err) {
-        console.error('[Aadhaar Generate OTP Error]', err.response?.data || err.message);
-        const errData = err.response?.data;
-        return res.status(err.response?.status || 500).json({
+        console.error('[Cashfree DigiLocker Create Error]', err.message);
+        return res.status(500).json({
             success: false,
-            message: errData?.message || err.message || 'QuickeKYC service error while sending OTP',
-            statusCode: errData?.status_code,
+            message: err.message || 'Cashfree DigiLocker service error',
         });
     }
 });
 
-// ─────────────────────────────────────────────
-// 6. AADHAAR EKYC VERIFY OTP (QUICKEKYC)
-// ─────────────────────────────────────────────
-router.post('/aadhaar/verify-otp', async (req, res) => {
+router.post('/aadhaar/digilocker/verify', requireAuth, async (req, res) => {
     try {
-        const { requestId, request_id, otp, code, userId } = req.body;
-        const targetRequestId = requestId || request_id;
-        const cleanOtp = String(otp || code || '').trim().replace(/\D/g, '');
+        const userId = req.userId || req.body?.userId;
+        const verificationId = req.body?.verificationId || req.body?.verification_id;
+        const referenceId = req.body?.referenceId || req.body?.reference_id;
 
-        if (!targetRequestId) {
-            return res.status(400).json({ message: 'Request ID is required' });
-        }
-        if (!cleanOtp) {
-            return res.status(400).json({ message: 'Please enter a valid OTP' });
+        if (!verificationId && !referenceId) {
+            return res.status(400).json({ success: false, message: 'verificationId or referenceId is required' });
         }
 
-        const numRequestId = Number(targetRequestId);
-        const requestPayload = {
-            key: QUICK_EKYC_API_KEY,
-            request_id: isNaN(numRequestId) ? targetRequestId : numRequestId,
-            otp: cleanOtp,
-        };
+        const query = verificationId
+            ? `verification_id=${encodeURIComponent(String(verificationId))}`
+            : `reference_id=${encodeURIComponent(String(referenceId))}`;
 
-        let data;
-        if (typeof fetch === 'function') {
-            const resp = await fetch(`${QUICK_EKYC_BASE_URL}/aadhaar-v2/submit-otp`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(requestPayload),
+        const statusResp = await callCashfreeVrs(`/digilocker?${query}`, { method: 'GET' });
+        if (!statusResp.ok) {
+            return res.status(statusResp.status >= 400 && statusResp.status < 500 ? statusResp.status : 400).json({
+                success: false,
+                message: statusResp.data?.message || 'Failed to check DigiLocker verification status',
+                data: statusResp.data,
             });
-            data = await resp.json().catch(() => ({}));
-        } else if (axios) {
-            const resp = await axios.post(
-                `${QUICK_EKYC_BASE_URL}/aadhaar-v2/submit-otp`,
-                requestPayload,
-                {
-                    headers: { 'Content-Type': 'application/json' },
-                    timeout: 25000,
-                }
-            );
-            data = resp.data;
-        } else {
-            throw new Error('No HTTP client (fetch/axios) available');
         }
-        if (data.status_code === 200 || data.status === 'success') {
-            const verifiedData = data.data || {};
-            const fullName = verifiedData.full_name || verifiedData.name || '';
 
-            // Update user record if userId provided
-            if (userId && mongoose.Types.ObjectId.isValid(userId)) {
-                await User.findByIdAndUpdate(userId, {
-                    isAadhaarVerified: true,
-                    isIdentityVerified: true,
-                });
+        const vStatus = String(statusResp.data?.status || '').toUpperCase();
+        if (vStatus !== 'AUTHENTICATED') {
+            const pendingMsg =
+                vStatus === 'PENDING'
+                    ? 'DigiLocker consent is still pending. Please complete Aadhaar verification in DigiLocker first.'
+                    : vStatus === 'EXPIRED'
+                        ? 'DigiLocker link expired. Please start verification again.'
+                        : vStatus === 'CONSENT_DENIED'
+                            ? 'DigiLocker consent was denied.'
+                            : `Verification status: ${vStatus || 'PENDING'}`;
+            return res.status(400).json({
+                success: false,
+                status: vStatus || 'PENDING',
+                message: pendingMsg,
+                data: statusResp.data,
+            });
+        }
 
-                // Upsert VerificationRequest record
-                await VerificationRequest.deleteMany({ userId, type: 'aadhaar' });
-                const verification = await VerificationRequest.create({
-                    userId,
-                    type: 'aadhaar',
-                    details: `Aadhaar eKYC Verified via QuickeKYC - Name: ${fullName}`,
-                    documentUrl: verifiedData.profile_image || '',
-                    status: 'verified',
-                    verifiedAt: new Date(),
-                });
+        const docResp = await callCashfreeVrs(`/digilocker/document/AADHAAR?${query}`, { method: 'GET' });
+        if (!docResp.ok) {
+            return res.status(docResp.status >= 400 && docResp.status < 500 ? docResp.status : 400).json({
+                success: false,
+                message: docResp.data?.message || 'Failed to fetch verified Aadhaar document from DigiLocker',
+                data: docResp.data,
+            });
+        }
 
-                if (broadcastEvent) {
-                    broadcastEvent('user_verified', { userId, type: 'aadhaar', verification });
-                }
+        const verifiedData = docResp.data || {};
+        const fullName = verifiedData.name || statusResp.data?.user_details?.name || '';
+        const maskedUid = verifiedData.uid || '';
+
+        if (userId && mongoose.Types.ObjectId.isValid(userId)) {
+            await User.findByIdAndUpdate(userId, {
+                isAadhaarVerified: true,
+                isIdentityVerified: true,
+            });
+
+            await VerificationRequest.deleteMany({ userId, type: 'aadhaar' });
+            const verification = await VerificationRequest.create({
+                userId,
+                type: 'aadhaar',
+                details: `Aadhaar Verified via Cashfree DigiLocker - Name: ${fullName}${maskedUid ? ` (${maskedUid})` : ''}`,
+                documentUrl: '',
+                status: 'verified',
+                verifiedAt: new Date(),
+            });
+
+            if (broadcastEvent) {
+                broadcastEvent('user_verified', { userId, type: 'aadhaar', verification });
             }
-
-            return res.json({
-                success: true,
-                message: data.message || 'Aadhaar eKYC verified successfully!',
-                data: verifiedData,
-            });
         }
 
-        return res.status(data.status_code >= 400 && data.status_code < 500 ? data.status_code : 400).json({
-            success: false,
-            message: data.message || 'OTP verification failed',
-            data: data.data,
-            statusCode: data.status_code,
+        return res.json({
+            success: true,
+            status: 'AUTHENTICATED',
+            message: 'Aadhaar verified successfully via Cashfree DigiLocker!',
+            data: {
+                full_name: fullName,
+                name: fullName,
+                uid: maskedUid,
+                dob: verifiedData.dob || statusResp.data?.user_details?.dob,
+                gender: verifiedData.gender || statusResp.data?.user_details?.gender,
+                split_address: verifiedData.split_address,
+            },
         });
     } catch (err) {
-        console.error('[Aadhaar Verify OTP Error]', err.response?.data || err.message);
-        const errData = err.response?.data;
-        return res.status(err.response?.status || 500).json({
+        console.error('[Cashfree DigiLocker Verify Error]', err.message);
+        return res.status(500).json({
             success: false,
-            message: errData?.message || err.message || 'QuickeKYC service error while verifying OTP',
-            statusCode: errData?.status_code,
+            message: err.message || 'Cashfree DigiLocker verification error',
         });
     }
+});
+
+// Legacy QuickeKYC endpoints deprecated in favor of Cashfree DigiLocker
+router.post('/aadhaar/generate-otp', async (req, res) => {
+    return res.status(410).json({
+        success: false,
+        message: 'Direct Aadhaar OTP has been replaced by Cashfree DigiLocker verification. Please update your app or refresh the page.',
+    });
+});
+
+router.post('/aadhaar/verify-otp', async (req, res) => {
+    return res.status(410).json({
+        success: false,
+        message: 'Direct Aadhaar OTP has been replaced by Cashfree DigiLocker verification. Please update your app or refresh the page.',
+    });
 });
 
 const introVideoUpload = multer({

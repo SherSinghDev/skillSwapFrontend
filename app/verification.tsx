@@ -45,7 +45,7 @@ import { VerificationCard } from '@/components/VerificationCard';
 import { TrustScoreBadge } from '@/components/TrustScoreBadge';
 import { SkillBadge } from '@/components/SkillBadge';
 import url from '@/constants/backurl';
-import { sendAadhaarOtp, verifyAadhaarOtp } from '@/constants/ekyc';
+import { createCashfreeAadhaarUrl, verifyCashfreeAadhaarStatus } from '@/constants/ekyc';
 import { useCurrentUser } from '@/providers/current-user';
 import { useAuth } from '@/providers/auth';
 import { useAlert } from '@/providers/alert';
@@ -103,100 +103,78 @@ export default function VerificationScreen() {
   const [phoneOtpSent, setPhoneOtpSent] = useState<boolean>(false);
   const [otpCode, setOtpCode] = useState<string>('');
 
-  // Aadhaar eKYC state
-  const [aadhaarNumber, setAadhaarNumber] = useState<string>('');
-  const [aadhaarOtpSent, setAadhaarOtpSent] = useState<boolean>(false);
-  const [aadhaarOtpCode, setAadhaarOtpCode] = useState<string>('');
-  const [aadhaarRequestId, setAadhaarRequestId] = useState<number | string | null>(null);
+  // Cashfree DigiLocker Aadhaar state
+  const [digilockerStarted, setDigilockerStarted] = useState<boolean>(false);
+  const [digilockerUrl, setDigilockerUrl] = useState<string>('');
+  const [digilockerVerificationId, setDigilockerVerificationId] = useState<string>('');
+  const [digilockerReferenceId, setDigilockerReferenceId] = useState<number | string | null>(null);
   const [isAadhaarLoading, setIsAadhaarLoading] = useState<boolean>(false);
   const [aadhaarConsent, setAadhaarConsent] = useState<boolean>(true);
 
-  const formatAadhaarNumber = (val: string) => {
-    const digits = val.replace(/\D/g, '').slice(0, 12);
-    const parts = [];
-    for (let i = 0; i < digits.length; i += 4) {
-      parts.push(digits.substring(i, i + 4));
+  const openDigiLockerConsent = async (consentUrl: string) => {
+    if (!consentUrl) return;
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.open(consentUrl, '_blank', 'noopener,noreferrer');
+    } else {
+      await WebBrowser.openBrowserAsync(consentUrl);
     }
-    return parts.join(' ');
   };
 
-  const handleSendAadhaarOtp = async () => {
-    const cleanNumber = aadhaarNumber.replace(/\D/g, '');
-    if (cleanNumber.length !== 12) {
-      showAlert('Invalid Aadhaar', 'Please enter a valid 12-digit Aadhaar number');
-      return;
-    }
+  const handleStartCashfreeAadhaar = async () => {
     if (!aadhaarConsent) {
-      showAlert('Consent Required', 'Please accept the consent to authenticate your Aadhaar.');
+      showAlert('Consent Required', 'Please accept the consent to authenticate your Aadhaar via Cashfree DigiLocker.');
       return;
     }
     try {
       setIsAadhaarLoading(true);
-      const res = await sendAadhaarOtp(cleanNumber);
-      if (res.success && res.requestId) {
-        setAadhaarRequestId(res.requestId);
-        setAadhaarOtpSent(true);
-        showAlert('OTP Sent 📲', 'A 6-digit OTP has been sent to the mobile number registered with this Aadhaar card.');
+      const redirectUrl =
+        Platform.OS === 'web' && typeof window !== 'undefined'
+          ? window.location.href
+          : 'https://leteski.com/verification';
+      const res = await createCashfreeAadhaarUrl(redirectUrl);
+      if (res.success && res.url && res.verificationId) {
+        setDigilockerVerificationId(res.verificationId);
+        setDigilockerReferenceId(res.referenceId ?? null);
+        setDigilockerUrl(res.url);
+        setDigilockerStarted(true);
+        await openDigiLockerConsent(res.url);
       } else {
-        showAlert('Aadhaar Notice', res.message || 'Unable to send OTP. Please check your Aadhaar number or wallet balance.');
+        showAlert('Aadhaar Notice', res.message || 'Unable to start Cashfree DigiLocker verification.');
       }
     } catch (err: any) {
-      showAlert('Error', err?.message || 'Failed to send Aadhaar OTP');
+      showAlert('Error', err?.message || 'Failed to start Cashfree DigiLocker verification');
     } finally {
       setIsAadhaarLoading(false);
     }
   };
 
-  const handleVerifyAadhaarOtp = async () => {
-    const cleanOtp = aadhaarOtpCode.trim().replace(/\D/g, '');
-    if (!cleanOtp || cleanOtp.length < 4) {
-      showAlert('Invalid OTP', 'Please enter the 6-digit OTP received on your mobile');
-      return;
-    }
-    if (!aadhaarRequestId) {
-      showAlert('Session Expired', 'OTP session has expired. Please request a new OTP.');
-      setAadhaarOtpSent(false);
+  const handleVerifyCashfreeAadhaar = async () => {
+    if (!digilockerVerificationId) {
+      showAlert('Session Expired', 'Please start DigiLocker verification again.');
+      setDigilockerStarted(false);
       return;
     }
     try {
       setIsAadhaarLoading(true);
-      const targetUserId = currentUser?.id || (currentUser as any)?._id || authUser?.id;
-      const res = await verifyAadhaarOtp(aadhaarRequestId, cleanOtp, targetUserId);
+      const res = await verifyCashfreeAadhaarStatus(digilockerVerificationId, digilockerReferenceId);
       if (res.success) {
         const verifiedData = res.data || {};
-        const cleanNumber = aadhaarNumber.replace(/\D/g, '');
-        const maskedAadhaar = `XXXX-XXXX-${cleanNumber.slice(-4)}`;
         const verifiedName = verifiedData.full_name || verifiedData.name || currentUser?.name || 'Aadhaar Verified User';
-
-        // Submit to backend
-        try {
-          await fetch(`${url}/verifications/submit`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              userId: targetUserId,
-              type: 'aadhaar',
-              details: `Aadhaar eKYC Verified (${maskedAadhaar}) - Name: ${verifiedName}`,
-              documentUrl: verifiedData.profile_image || '',
-            }),
-          });
-        } catch (postErr) {
-          console.warn('[Aadhaar] Backend record submit note:', postErr);
-        }
-
         showAlert(
           'Aadhaar Verified! 🎉',
-          `Congratulations! Your Aadhaar eKYC is successfully completed.\nVerified Name: ${verifiedName}\n+30 Trust Points awarded to your profile!`
+          `Congratulations! Your Aadhaar verification via Cashfree DigiLocker is complete.\nVerified Name: ${verifiedName}\n+30 Trust Points awarded to your profile!`
         );
-        setAadhaarOtpCode('');
-        setAadhaarOtpSent(false);
+        setDigilockerStarted(false);
+        setDigilockerUrl('');
+        setDigilockerVerificationId('');
+        setDigilockerReferenceId(null);
         setShowAadhaarForm(false);
         fetchVerifications();
       } else {
-        showAlert('Verification Failed', res.message || 'The OTP entered is incorrect or expired. Please try again.');
+        showAlert('Verification Pending', res.message || 'Please complete Aadhaar consent in DigiLocker first, then tap Verify again.');
       }
     } catch (err: any) {
-      showAlert('Error', err?.message || 'Failed to verify Aadhaar OTP');
+      showAlert('Error', err?.message || 'Failed to verify Cashfree DigiLocker status');
     } finally {
       setIsAadhaarLoading(false);
     }
@@ -977,8 +955,7 @@ export default function VerificationScreen() {
               <TouchableOpacity
                 onPress={() => {
                   setShowAadhaarForm(false);
-                  setAadhaarOtpSent(false);
-                  setAadhaarOtpCode('');
+                  setDigilockerStarted(false);
                 }}
                 style={styles.backButton}
               >
@@ -997,9 +974,9 @@ export default function VerificationScreen() {
             <View style={styles.aadhaarBadgeCircle}>
               <Fingerprint size={isSmallScreen ? 28 : 36} color="#FFFFFF" />
             </View>
-            <Text style={styles.aadhaarHeroTitle}>Instant UIDAI Paperless eKYC</Text>
+            <Text style={styles.aadhaarHeroTitle}>Instant Aadhaar via Cashfree DigiLocker</Text>
             <Text style={styles.aadhaarHeroSubtitle}>
-              Authenticate securely using your 12-digit Aadhaar number. Fast, paperless, and official via QuickeKYC.
+              Verify your Aadhaar securely through government-approved DigiLocker powered by Cashfree Secure ID.
             </Text>
             <View style={styles.aadhaarTrustBadge}>
               <ShieldCheck size={14} color="#EA580C" />
@@ -1012,10 +989,10 @@ export default function VerificationScreen() {
               <CheckCircle size={40} color="#10B981" />
               <Text style={styles.aadhaarVerifiedTitle}>Aadhaar Verified Successfully 🎉</Text>
               <Text style={styles.aadhaarVerifiedDesc}>
-                Your Aadhaar digital identity has been verified and registered on Leteski via QuickeKYC UIDAI gateway.
+                Your Aadhaar digital identity has been verified via Cashfree DigiLocker.
               </Text>
             </View>
-          ) : !aadhaarOtpSent ? (
+          ) : !digilockerStarted ? (
             <>
               {/* Step Indicator */}
               <View style={styles.stepIndicatorRow}>
@@ -1027,18 +1004,6 @@ export default function VerificationScreen() {
                   <Text style={styles.stepCircleText}>2</Text>
                 </View>
               </View>
-
-              <Text style={styles.inputSectionLabel}>12-Digit Aadhaar Number</Text>
-              <TextInput
-                style={[styles.input, styles.aadhaarInput]}
-                placeholder="XXXX XXXX XXXX"
-                placeholderTextColor={Colors.light.textSecondary}
-                value={aadhaarNumber}
-                onChangeText={(val) => setAadhaarNumber(formatAadhaarNumber(val))}
-                keyboardType="numeric"
-                maxLength={14}
-                editable={!isAadhaarLoading}
-              />
 
               {/* Consent Checkbox */}
               <TouchableOpacity
@@ -1052,7 +1017,7 @@ export default function VerificationScreen() {
                   <Square size={20} color={Colors.light.border} />
                 )}
                 <Text style={styles.consentText}>
-                  I hereby provide my voluntary consent to authenticate my Aadhaar number via QuickeKYC for identity verification on Leteski under UIDAI guidelines.
+                  I hereby provide my voluntary consent to verify my Aadhaar via Cashfree DigiLocker for identity verification on Leteski.
                 </Text>
               </TouchableOpacity>
 
@@ -1060,30 +1025,30 @@ export default function VerificationScreen() {
               <View style={styles.aadhaarSecurityCard}>
                 <Lock size={16} color="#059669" />
                 <Text style={styles.aadhaarSecurityText}>
-                  256-bit encrypted. We do not store your full 12-digit Aadhaar number.
+                  256-bit encrypted via Cashfree &amp; DigiLocker. We never store your full Aadhaar number.
                 </Text>
               </View>
 
-              {/* Send OTP button */}
+              {/* Start DigiLocker button */}
               <TouchableOpacity
                 style={[
                   styles.submitButton,
                   styles.aadhaarPrimaryBtn,
-                  (aadhaarNumber.replace(/\D/g, '').length !== 12 || isAadhaarLoading) && styles.submitButtonDisabled,
+                  isAadhaarLoading && styles.submitButtonDisabled,
                 ]}
-                onPress={handleSendAadhaarOtp}
-                disabled={aadhaarNumber.replace(/\D/g, '').length !== 12 || isAadhaarLoading}
+                onPress={handleStartCashfreeAadhaar}
+                disabled={isAadhaarLoading}
                 activeOpacity={0.85}
               >
                 {isAadhaarLoading ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <ActivityIndicator size="small" color="#FFFFFF" />
-                    <Text style={styles.submitButtonText}>Sending Aadhaar OTP...</Text>
+                    <Text style={styles.submitButtonText}>Opening DigiLocker...</Text>
                   </View>
                 ) : (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <Fingerprint size={18} color="#FFFFFF" />
-                    <Text style={styles.submitButtonText}>Get Aadhaar OTP</Text>
+                    <Text style={styles.submitButtonText}>Verify with Cashfree DigiLocker</Text>
                   </View>
                 )}
               </TouchableOpacity>
@@ -1104,71 +1069,61 @@ export default function VerificationScreen() {
               <View style={styles.otpNoticeCard}>
                 <Smartphone size={20} color="#EA580C" />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.otpNoticeTitle}>OTP Dispatched</Text>
+                  <Text style={styles.otpNoticeTitle}>Complete DigiLocker Consent</Text>
                   <Text style={styles.otpNoticeSubtitle}>
-                    An OTP was sent to the mobile number registered with Aadhaar{' '}
-                    <Text style={{ fontWeight: '700' }}>{aadhaarNumber}</Text>.
+                    Log in with your Aadhaar / mobile OTP in the DigiLocker window, allow Aadhaar sharing, then tap the button below.
                   </Text>
                 </View>
               </View>
 
-              <Text style={styles.inputSectionLabel}>Enter 6-Digit OTP</Text>
-              <TextInput
-                style={[styles.input, styles.otpInput]}
-                placeholder="••••••"
-                placeholderTextColor={Colors.light.textSecondary}
-                value={aadhaarOtpCode}
-                onChangeText={(val) => setAadhaarOtpCode(val.replace(/\D/g, '').slice(0, 6))}
-                keyboardType="numeric"
-                maxLength={6}
-                editable={!isAadhaarLoading}
-                autoFocus
-              />
-
-              {/* Verify OTP Button */}
+              {/* Verify Status Button */}
               <TouchableOpacity
                 style={[
                   styles.submitButton,
                   styles.aadhaarPrimaryBtn,
-                  (aadhaarOtpCode.trim().length < 4 || isAadhaarLoading) && styles.submitButtonDisabled,
+                  isAadhaarLoading && styles.submitButtonDisabled,
                 ]}
-                onPress={handleVerifyAadhaarOtp}
-                disabled={aadhaarOtpCode.trim().length < 4 || isAadhaarLoading}
+                onPress={handleVerifyCashfreeAadhaar}
+                disabled={isAadhaarLoading}
                 activeOpacity={0.85}
               >
                 {isAadhaarLoading ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <ActivityIndicator size="small" color="#FFFFFF" />
-                    <Text style={styles.submitButtonText}>Verifying with UIDAI...</Text>
+                    <Text style={styles.submitButtonText}>Checking DigiLocker Status...</Text>
                   </View>
                 ) : (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <ShieldCheck size={18} color="#FFFFFF" />
-                    <Text style={styles.submitButtonText}>Verify & Complete eKYC</Text>
+                    <Text style={styles.submitButtonText}>I Completed Consent — Verify Now</Text>
                   </View>
                 )}
               </TouchableOpacity>
 
-              {/* Resend and Edit options */}
+              {/* Reopen and Reset options */}
               <View style={styles.aadhaarActionsRow}>
-                <TouchableOpacity
-                  style={styles.aadhaarSecondaryAction}
-                  onPress={handleSendAadhaarOtp}
-                  disabled={isAadhaarLoading}
-                >
-                  <RefreshCw size={14} color="#6366F1" />
-                  <Text style={styles.aadhaarSecondaryActionText}>Resend OTP</Text>
-                </TouchableOpacity>
+                {digilockerUrl ? (
+                  <TouchableOpacity
+                    style={styles.aadhaarSecondaryAction}
+                    onPress={() => openDigiLockerConsent(digilockerUrl)}
+                    disabled={isAadhaarLoading}
+                  >
+                    <RefreshCw size={14} color="#6366F1" />
+                    <Text style={styles.aadhaarSecondaryActionText}>Re-open DigiLocker</Text>
+                  </TouchableOpacity>
+                ) : null}
 
                 <TouchableOpacity
                   style={styles.aadhaarSecondaryAction}
                   onPress={() => {
-                    setAadhaarOtpSent(false);
-                    setAadhaarOtpCode('');
+                    setDigilockerStarted(false);
+                    setDigilockerUrl('');
+                    setDigilockerVerificationId('');
+                    setDigilockerReferenceId(null);
                   }}
                   disabled={isAadhaarLoading}
                 >
-                  <Text style={styles.aadhaarSecondaryActionText}>Change Aadhaar Number</Text>
+                  <Text style={styles.aadhaarSecondaryActionText}>Start Over</Text>
                 </TouchableOpacity>
               </View>
             </>
