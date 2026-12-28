@@ -243,6 +243,23 @@ const UserSchema = new mongoose.Schema(
     },
 
     /* =======================
+       VERIFIED BANK ACCOUNTS (MAX 3)
+    ======================= */
+    verifiedBankAccounts: [
+      {
+        accountNumber: { type: String, required: true },
+        ifscCode: { type: String, required: true },
+        accountHolderName: { type: String, default: '' },
+        nameAtBank: { type: String, default: '' },
+        bankName: { type: String, default: '' },
+        branch: { type: String, default: '' },
+        referenceId: { type: String, default: '' },
+        utr: { type: String, default: '' },
+        verifiedAt: { type: Date, default: Date.now },
+      },
+    ],
+
+    /* =======================
        SAFETY & BLOCKING
     ======================= */
     blockedUsers: [

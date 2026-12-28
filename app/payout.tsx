@@ -1,9 +1,10 @@
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, useWindowDimensions } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useSafeTopInset } from '@/lib/safeArea';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Coins, Wallet, Building2, Smartphone, Globe, Check } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { ArrowLeft, Coins, Wallet, Building2, Smartphone, Globe, Check, BadgeCheck, Plus, ShieldCheck } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import url from '@/constants/backurl';
 import Colors from '@/constants/colors';
 import { formatPrice } from '@/constants/locale';
 import { useCurrentUser } from '@/providers/current-user';
@@ -54,6 +55,98 @@ export default function PayoutScreen() {
   const [ifscCode, setIfscCode] = useState<string>('');
   const [paypalEmail, setPaypalEmail] = useState<string>('');
 
+  const [savedBankAccounts, setSavedBankAccounts] = useState<any[]>([]);
+  const [selectedBankKey, setSelectedBankKey] = useState<string>('');
+  const [showNewBankForm, setShowNewBankForm] = useState<boolean>(false);
+  const [loadingBankAccounts, setLoadingBankAccounts] = useState<boolean>(false);
+  const [verifyingBank, setVerifyingBank] = useState<boolean>(false);
+
+  const getBankKey = (b: any) => `${String(b?.accountNumber || '')}__${String(b?.ifscCode || '').toUpperCase()}`;
+
+  const fetchSavedBankAccounts = useCallback(async () => {
+    if (!currentUser?.id || currentUser.id === '1') return;
+    setLoadingBankAccounts(true);
+    try {
+      const res = await fetch(`${url}/earnings/bank-accounts`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(data.bankAccounts)) {
+        setSavedBankAccounts(data.bankAccounts);
+        if (data.bankAccounts.length > 0) {
+          setSelectedBankKey((prev) => prev || getBankKey(data.bankAccounts[0]));
+          setShowNewBankForm(false);
+        } else {
+          setShowNewBankForm(true);
+        }
+      }
+    } catch (e) {
+      console.warn('[Payout] Failed to fetch saved bank accounts:', e);
+    } finally {
+      setLoadingBankAccounts(false);
+    }
+  }, [currentUser?.id]);
+
+  useEffect(() => {
+    void fetchSavedBankAccounts();
+  }, [fetchSavedBankAccounts]);
+
+  const selectedBank = useMemo(
+    () => savedBankAccounts.find((b) => getBankKey(b) === selectedBankKey) || null,
+    [savedBankAccounts, selectedBankKey]
+  );
+
+  const handleVerifyBankAccount = async () => {
+    const cleanAcc = accountNumber.replace(/\s+/g, '').trim();
+    const cleanIfsc = ifscCode.replace(/\s+/g, '').toUpperCase().trim();
+    const cleanName = accountName.trim();
+
+    if (cleanAcc.length < 6) {
+      showAlert('Invalid Account Number', 'Please enter a valid bank account number.');
+      return;
+    }
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(cleanIfsc)) {
+      showAlert('Invalid IFSC', 'Please enter a valid 11-character IFSC code (e.g. HDFC0001234).');
+      return;
+    }
+
+    setVerifyingBank(true);
+    try {
+      const res = await fetch(`${url}/earnings/bank-accounts/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accountNumber: cleanAcc,
+          ifscCode: cleanIfsc,
+          accountName: cleanName,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && data.bankAccount) {
+        if (Array.isArray(data.bankAccounts)) {
+          setSavedBankAccounts(data.bankAccounts);
+        } else {
+          setSavedBankAccounts((prev) => [...prev, data.bankAccount]);
+        }
+        setSelectedBankKey(getBankKey(data.bankAccount));
+        setShowNewBankForm(false);
+        setAccountName('');
+        setAccountNumber('');
+        setIfscCode('');
+        showAlert(
+          data.alreadyVerified ? 'Already Verified' : 'Bank Account Verified ✓',
+          data.alreadyVerified
+            ? 'This bank account is already verified and selected for your payout.'
+            : `Verified via Cashfree! Name at bank: ${data.bankAccount.nameAtBank || data.bankAccount.accountHolderName || 'Confirmed'}`
+        );
+      } else {
+        showAlert('Verification Failed', data.message || 'Could not verify bank account details.');
+      }
+    } catch (err: any) {
+      showAlert('Verification Error', err?.message || 'Network error while verifying bank account.');
+    } finally {
+      setVerifyingBank(false);
+    }
+  };
+
   const requestedPoints = parseInt(pointsInput || '0', 10);
   const minCredits = minPayoutCredits || MIN_PAYOUT_CREDITS;
   const isValid =
@@ -61,15 +154,17 @@ export default function PayoutScreen() {
     requestedPoints <= summary.availablePoints &&
     (selectedMethod === 'store_credit' ||
       (selectedMethod === 'upi' && upiId.trim().length > 4) ||
-      (selectedMethod === 'bank_transfer' &&
-        accountName.trim() &&
-        accountNumber.trim().length > 5 &&
-        ifscCode.trim().length > 4) ||
+      (selectedMethod === 'bank_transfer' && selectedBank !== null) ||
       (selectedMethod === 'paypal' && paypalEmail.includes('@')));
 
   const handleSubmit = async () => {
     if (!isValid) {
-      showAlert('Invalid Request', 'Please check your inputs and try again.');
+      showAlert(
+        'Invalid Request',
+        selectedMethod === 'bank_transfer' && !selectedBank
+          ? 'Please verify and select a bank account first.'
+          : 'Please check your inputs and try again.'
+      );
       return;
     }
     if (!currentUser) return;
@@ -83,8 +178,12 @@ export default function PayoutScreen() {
       payoutDetails:
         selectedMethod === 'upi'
           ? { upiId }
-          : selectedMethod === 'bank_transfer'
-          ? { accountName, accountNumber, ifscCode }
+          : selectedMethod === 'bank_transfer' && selectedBank
+          ? {
+              accountName: selectedBank.accountHolderName || selectedBank.nameAtBank || accountName,
+              accountNumber: selectedBank.accountNumber,
+              ifscCode: selectedBank.ifscCode,
+            }
           : selectedMethod === 'paypal'
           ? { paypalEmail }
           : undefined,
@@ -185,20 +284,155 @@ export default function PayoutScreen() {
         )}
 
         {selectedMethod === 'bank_transfer' && (
-          <>
-            <Text style={[s.label, isSmallScreen && s.labelMobile]}>Account Holder Name</Text>
-            <View style={[s.inputWrap, isSmallScreen && s.inputWrapMobile]}>
-              <TextInput style={[s.input, isSmallScreen && s.inputMobile]} value={accountName} onChangeText={setAccountName} placeholder="Full name" placeholderTextColor={Colors.light.textTertiary} />
-            </View>
-            <Text style={[s.label, isSmallScreen && s.labelMobile]}>Account Number</Text>
-            <View style={[s.inputWrap, isSmallScreen && s.inputWrapMobile]}>
-              <TextInput style={[s.input, isSmallScreen && s.inputMobile]} value={accountNumber} onChangeText={setAccountNumber} placeholder="Bank account number" placeholderTextColor={Colors.light.textTertiary} keyboardType="numeric" />
-            </View>
-            <Text style={[s.label, isSmallScreen && s.labelMobile]}>IFSC Code</Text>
-            <View style={[s.inputWrap, isSmallScreen && s.inputWrapMobile]}>
-              <TextInput style={[s.input, isSmallScreen && s.inputMobile]} value={ifscCode} onChangeText={setIfscCode} placeholder="e.g. HDFC0001234" placeholderTextColor={Colors.light.textTertiary} autoCapitalize="characters" />
-            </View>
-          </>
+          <View style={{ marginBottom: 4 }}>
+            <Text style={[s.label, isSmallScreen && s.labelMobile]}>
+              Verified Bank Accounts ({savedBankAccounts.length}/3)
+            </Text>
+
+            {loadingBankAccounts ? (
+              <View style={{ padding: 20, alignItems: 'center' }}>
+                <ActivityIndicator size="small" color={Colors.light.primary} />
+              </View>
+            ) : (
+              <>
+                {savedBankAccounts.length > 0 && (
+                  <View style={[s.methodsList, isSmallScreen && s.methodsListMobile]}>
+                    {savedBankAccounts.map((bank) => {
+                      const key = getBankKey(bank);
+                      const isSelected = selectedBankKey === key;
+                      const accStr = String(bank.accountNumber || '');
+                      const masked = accStr.length > 4 ? `•••• ${accStr.slice(-4)}` : accStr;
+                      return (
+                        <TouchableOpacity
+                          key={key}
+                          style={[
+                            s.methodCard,
+                            isSmallScreen && s.methodCardMobile,
+                            isSelected && s.methodCardActive,
+                          ]}
+                          onPress={() => {
+                            setSelectedBankKey(key);
+                            setShowNewBankForm(false);
+                          }}
+                          activeOpacity={0.75}
+                        >
+                          <View
+                            style={[
+                              s.methodIcon,
+                              isSmallScreen && s.methodIconMobile,
+                              { backgroundColor: '#ECFDF5' },
+                            ]}
+                          >
+                            <Building2 size={isSmallScreen ? 16 : 20} color="#059669" />
+                          </View>
+                          <View style={{ flex: 1 }}>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                              <Text style={[s.methodLabel, isSmallScreen && s.methodLabelMobile]}>
+                                {bank.bankName || 'Bank Account'} ({masked})
+                              </Text>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#ECFDF5', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                                <BadgeCheck size={11} color="#059669" />
+                                <Text style={{ fontSize: 10, fontWeight: '700', color: '#059669' }}>Verified</Text>
+                              </View>
+                            </View>
+                            <Text style={[s.methodDesc, isSmallScreen && s.methodDescMobile]}>
+                              {bank.nameAtBank || bank.accountHolderName || 'Account Holder'} • IFSC: {bank.ifscCode}
+                            </Text>
+                          </View>
+                          {isSelected && <Check size={isSmallScreen ? 16 : 20} color={Colors.light.primary} />}
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                )}
+
+                {savedBankAccounts.length > 0 && savedBankAccounts.length < 3 && !showNewBankForm && (
+                  <TouchableOpacity
+                    style={[s.addBankToggleBtn, isSmallScreen && { marginHorizontal: 12 }]}
+                    onPress={() => setShowNewBankForm(true)}
+                    activeOpacity={0.8}
+                  >
+                    <Plus size={16} color={Colors.light.primary} />
+                    <Text style={s.addBankToggleText}>Add New Bank Account</Text>
+                  </TouchableOpacity>
+                )}
+
+                {savedBankAccounts.length >= 3 && (
+                  <Text style={{ marginHorizontal: 20, marginBottom: 8, fontSize: 12, color: Colors.light.textSecondary }}>
+                    Maximum 3 verified bank accounts added. Select one above to proceed.
+                  </Text>
+                )}
+
+                {(showNewBankForm || savedBankAccounts.length === 0) && savedBankAccounts.length < 3 && (
+                  <View style={{ marginTop: 4 }}>
+                    <Text style={[s.label, isSmallScreen && s.labelMobile]}>Account Holder Name</Text>
+                    <View style={[s.inputWrap, isSmallScreen && s.inputWrapMobile]}>
+                      <TextInput
+                        style={[s.input, isSmallScreen && s.inputMobile]}
+                        value={accountName}
+                        onChangeText={setAccountName}
+                        placeholder="Full name as per bank"
+                        placeholderTextColor={Colors.light.textTertiary}
+                        editable={!verifyingBank}
+                      />
+                    </View>
+                    <Text style={[s.label, isSmallScreen && s.labelMobile]}>Account Number</Text>
+                    <View style={[s.inputWrap, isSmallScreen && s.inputWrapMobile]}>
+                      <TextInput
+                        style={[s.input, isSmallScreen && s.inputMobile]}
+                        value={accountNumber}
+                        onChangeText={setAccountNumber}
+                        placeholder="Bank account number"
+                        placeholderTextColor={Colors.light.textTertiary}
+                        keyboardType="numeric"
+                        editable={!verifyingBank}
+                      />
+                    </View>
+                    <Text style={[s.label, isSmallScreen && s.labelMobile]}>IFSC Code</Text>
+                    <View style={[s.inputWrap, isSmallScreen && s.inputWrapMobile]}>
+                      <TextInput
+                        style={[s.input, isSmallScreen && s.inputMobile]}
+                        value={ifscCode}
+                        onChangeText={(val) => setIfscCode(val.toUpperCase())}
+                        placeholder="e.g. HDFC0001234"
+                        placeholderTextColor={Colors.light.textTertiary}
+                        autoCapitalize="characters"
+                        maxLength={11}
+                        editable={!verifyingBank}
+                      />
+                    </View>
+
+                    <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: isSmallScreen ? 12 : 20, marginTop: 12 }}>
+                      <TouchableOpacity
+                        style={[s.verifyBankBtn, verifyingBank && { opacity: 0.7 }]}
+                        onPress={handleVerifyBankAccount}
+                        disabled={verifyingBank}
+                        activeOpacity={0.85}
+                      >
+                        {verifyingBank ? (
+                          <ActivityIndicator size="small" color="#FFFFFF" />
+                        ) : (
+                          <>
+                            <ShieldCheck size={16} color="#FFFFFF" />
+                            <Text style={s.verifyBankBtnText}>Verify Bank Account</Text>
+                          </>
+                        )}
+                      </TouchableOpacity>
+                      {savedBankAccounts.length > 0 && (
+                        <TouchableOpacity
+                          style={s.cancelAddBankBtn}
+                          onPress={() => setShowNewBankForm(false)}
+                          disabled={verifyingBank}
+                        >
+                          <Text style={s.cancelAddBankText}>Cancel</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  </View>
+                )}
+              </>
+            )}
+          </View>
         )}
 
         {selectedMethod === 'paypal' && (
@@ -274,6 +508,12 @@ const s = StyleSheet.create({
   previewLabel: { fontSize: 14, color: Colors.light.textSecondary, fontWeight: '600' as const },
   previewValue: { fontSize: 20, fontWeight: '800' as const, color: Colors.light.primary },
   submitBtn: { marginHorizontal: 20, marginTop: 12, backgroundColor: Colors.light.primary, paddingVertical: 16, borderRadius: 16, alignItems: 'center', shadowColor: Colors.light.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 10, elevation: 4 },
+  addBankToggleBtn: { marginHorizontal: 20, marginTop: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: 12, borderWidth: 1.5, borderColor: Colors.light.primary, borderStyle: 'dashed', backgroundColor: '#EEF2FF' },
+  addBankToggleText: { fontSize: 13.5, fontWeight: '700' as const, color: Colors.light.primary },
+  verifyBankBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#059669', borderRadius: 12, paddingVertical: 13 },
+  verifyBankBtnText: { fontSize: 14, fontWeight: '700' as const, color: '#FFFFFF' },
+  cancelAddBankBtn: { paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: Colors.light.border, backgroundColor: Colors.light.card },
+  cancelAddBankText: { fontSize: 13, fontWeight: '600' as const, color: Colors.light.textSecondary },
   submitBtnText: { fontSize: 16, fontWeight: '700' as const, color: '#FFFFFF' },
   noteCard: { marginHorizontal: 20, marginTop: 16, backgroundColor: Colors.light.backgroundTertiary, borderRadius: 12, padding: 14 },
   noteText: { fontSize: 12, color: Colors.light.textSecondary, lineHeight: 20 },

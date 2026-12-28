@@ -15,6 +15,138 @@ const PAYOUT_RATES = {
   paypal: 0.75,
 };
 
+const MAX_BANK_ACCOUNTS = 3;
+
+function getCashfreeVrsConfig() {
+  const clientId = (process.env.CASHFREE_VERIFICATION_CLIENT_ID || process.env.CASHFREE_APP_ID || '').trim();
+  const clientSecret = (process.env.CASHFREE_VERIFICATION_CLIENT_SECRET || process.env.CASHFREE_SECRET_KEY || '').trim();
+  const envName = String(process.env.CASHFREE_VERIFICATION_ENV || process.env.CASHFREE_ENV || 'production').trim().toLowerCase();
+  const baseUrl = envName === 'sandbox'
+    ? 'https://sandbox.cashfree.com/verification'
+    : 'https://api.cashfree.com/verification';
+  return { clientId, clientSecret, baseUrl, apiVersion: '2024-12-01' };
+}
+
+// GET /earnings/bank-accounts
+router.get('/bank-accounts', requireAuth, async (req, res) => {
+  try {
+    const user = await User.findById(req.userId).select('verifiedBankAccounts').lean();
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    return res.json({
+      success: true,
+      bankAccounts: Array.isArray(user.verifiedBankAccounts) ? user.verifiedBankAccounts : [],
+      maxAccounts: MAX_BANK_ACCOUNTS,
+    });
+  } catch (err) {
+    console.error('[Get Verified Bank Accounts Error]', err);
+    return res.status(500).json({ success: false, message: 'Failed to load bank accounts' });
+  }
+});
+
+// POST /earnings/bank-accounts/verify
+router.post('/bank-accounts/verify', requireAuth, async (req, res) => {
+  try {
+    const cleanAccount = String(req.body?.accountNumber || req.body?.bank_account || '').replace(/\s+/g, '').trim();
+    const cleanIfsc = String(req.body?.ifscCode || req.body?.ifsc || '').replace(/\s+/g, '').toUpperCase().trim();
+    const cleanName = String(req.body?.accountName || req.body?.accountHolderName || req.body?.name || '').trim();
+
+    if (cleanAccount.length < 6 || cleanAccount.length > 40) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid bank account number.' });
+    }
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(cleanIfsc)) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid 11-character IFSC code (e.g. HDFC0001234).' });
+    }
+
+    const user = await User.findById(req.userId);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    const existingList = Array.isArray(user.verifiedBankAccounts) ? user.verifiedBankAccounts : [];
+    const already = existingList.find(
+      (b) => String(b.accountNumber) === cleanAccount && String(b.ifscCode).toUpperCase() === cleanIfsc
+    );
+    if (already) {
+      return res.json({
+        success: true,
+        alreadyVerified: true,
+        bankAccount: already,
+        bankAccounts: existingList,
+        message: 'This bank account is already verified.',
+      });
+    }
+
+    if (existingList.length >= MAX_BANK_ACCOUNTS) {
+      return res.status(400).json({
+        success: false,
+        message: `You can add a maximum of ${MAX_BANK_ACCOUNTS} verified bank accounts.`,
+      });
+    }
+
+    const { clientId, clientSecret, baseUrl, apiVersion } = getCashfreeVrsConfig();
+    if (!clientId || !clientSecret) {
+      return res.status(500).json({ success: false, message: 'Cashfree verification credentials are not configured.' });
+    }
+
+    const cfResp = await fetch(`${baseUrl}/bank-account/sync`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-client-id': clientId,
+        'x-client-secret': clientSecret,
+        'x-api-version': apiVersion,
+      },
+      body: JSON.stringify({
+        bank_account: cleanAccount,
+        ifsc: cleanIfsc,
+        ...(cleanName ? { name: cleanName } : {}),
+        ...(user.phone ? { phone: String(user.phone).replace(/\D/g, '').slice(-10) } : {}),
+      }),
+    });
+
+    const cfData = await cfResp.json().catch(() => ({}));
+    const accountStatus = String(cfData.account_status || '').toUpperCase();
+    const isValidBank = cfResp.ok && (accountStatus === 'VALID' || cfData.account_status_code === 'ACCOUNT_IS_VALID');
+
+    if (!isValidBank) {
+      return res.status(cfResp.status >= 400 && cfResp.status < 500 ? cfResp.status : 400).json({
+        success: false,
+        message: cfData?.message || cfData?.account_status_code || 'Bank account verification failed. Please check your account number and IFSC.',
+        data: cfData,
+      });
+    }
+
+    const newAccount = {
+      accountNumber: cleanAccount,
+      ifscCode: cleanIfsc,
+      accountHolderName: cleanName || cfData.name || user.name || '',
+      nameAtBank: cfData.name || '',
+      bankName: cfData.bank_name || '',
+      branch: cfData.branch || '',
+      referenceId: cfData.reference_id ? String(cfData.reference_id) : '',
+      utr: cfData.utr || '',
+      verifiedAt: new Date(),
+    };
+
+    user.verifiedBankAccounts = [...existingList, newAccount];
+    await user.save();
+
+    const savedAccount = user.verifiedBankAccounts[user.verifiedBankAccounts.length - 1];
+    return res.json({
+      success: true,
+      alreadyVerified: false,
+      bankAccount: savedAccount,
+      bankAccounts: user.verifiedBankAccounts,
+      message: 'Bank account verified successfully!',
+    });
+  } catch (err) {
+    console.error('[Verify Bank Account Error]', err);
+    return res.status(500).json({ success: false, message: err.message || 'Bank verification service error' });
+  }
+});
+
 // GET /earnings/summary/:userId
 router.get('/summary/:userId', requireAuth, async (req, res) => {
   try {
@@ -148,6 +280,21 @@ router.post('/payout-request', requireAuth, async (req, res) => {
     }
 
     const numCredits = Number(req.body.credits || points || 0);
+    if (method === 'bank_transfer') {
+      const reqAcc = String(payoutDetails?.accountNumber || '').replace(/\s+/g, '').trim();
+      const reqIfsc = String(payoutDetails?.ifscCode || '').replace(/\s+/g, '').toUpperCase().trim();
+      const userDoc = await User.findById(userId).select('verifiedBankAccounts').lean();
+      const verifiedList = Array.isArray(userDoc?.verifiedBankAccounts) ? userDoc.verifiedBankAccounts : [];
+      const isVerifiedBank = verifiedList.some(
+        (b) => String(b.accountNumber) === reqAcc && String(b.ifscCode).toUpperCase() === reqIfsc
+      );
+      if (!isVerifiedBank) {
+        return res.status(400).json({
+          message: 'Please verify your bank account via Cashfree before submitting a bank transfer payout.',
+        });
+      }
+    }
+
     const rate = PAYOUT_RATES[method] || 1.0;
     const isStoreCredit = method === 'store_credit';
     const amountCurrency = Math.round(numCredits * rate * 100) / 100;
