@@ -138,7 +138,14 @@ export default function PayoutScreen() {
             : `Verified via Cashfree! Name at bank: ${data.bankAccount.nameAtBank || data.bankAccount.accountHolderName || 'Confirmed'}`
         );
       } else {
-        showAlert('Verification Failed', data.message || 'Could not verify bank account details.');
+        showAlert(
+          'Verification Failed',
+          data.message ||
+            data.error ||
+            (res.status === 404
+              ? 'Backend endpoint not found (404). Please pull and restart the backend server.'
+              : `Could not verify bank account details (HTTP ${res.status}).`)
+        );
       }
     } catch (err: any) {
       showAlert('Verification Error', err?.message || 'Network error while verifying bank account.');
