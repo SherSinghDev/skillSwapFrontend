@@ -285,24 +285,22 @@ export default function LoginScreen() {
     (loggedUser: any, fromMethod: 'google' | 'otp'): boolean => {
       if (!loggedUser) return true;
       const isPhoneVerified = Boolean(
-        loggedUser?.verifications?.phone?.status === 'verified' ||
-          loggedUser?.isPhoneVerified ||
+        loggedUser?.isPhoneVerified ||
           loggedUser?.phoneVerified ||
-          loggedUser?.phone
+          loggedUser?.verifications?.phone?.status === 'verified'
       );
       const isEmailVerified = Boolean(
-        loggedUser?.verifications?.email?.status === 'verified' ||
-          loggedUser?.isEmailVerified ||
+        loggedUser?.isEmailVerified ||
+          loggedUser?.emailVerified ||
+          loggedUser?.verifications?.email?.status === 'verified' ||
           (fromMethod === 'google' && loggedUser?.email)
       );
-      const hasCustomUsername = Boolean(
-        loggedUser?.username &&
-          !/^user\d*$/i.test(String(loggedUser.username)) &&
-          loggedUser?.oauthProvider !== 'google'
+      const hasUsername = Boolean(
+        loggedUser?.username && String(loggedUser.username).trim().length >= 3
       );
 
-      // If all 3 (custom username, verified email, verified phone) are present, go straight to app
-      if (isPhoneVerified && isEmailVerified && (hasCustomUsername || Boolean(loggedUser?.phone && loggedUser?.email && loggedUser?.username && !/^user\d*$/i.test(String(loggedUser.username))))) {
+      // If username, verified email, and verified phone are all present, go straight to app
+      if (isPhoneVerified && isEmailVerified && hasUsername) {
         return true;
       }
 
@@ -319,7 +317,7 @@ export default function LoginScreen() {
       } else {
         setVerifiedPhone('');
       }
-      if (loggedUser.username && !/^user\d*$/i.test(String(loggedUser.username)) && fromMethod !== 'google') {
+      if (loggedUser.username && !/^user\d*$/i.test(String(loggedUser.username))) {
         setUsername(String(loggedUser.username));
       } else {
         setUsername('');
@@ -418,11 +416,14 @@ export default function LoginScreen() {
 
     try {
       setIsPending(true);
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (auth.token) {
+        headers.Authorization = `Bearer ${auth.token}`;
+      }
       const res = await fetch(`${url}/auth/complete-profile`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
-          userId: completingUserId || (auth.user?.id ? String(auth.user.id) : ''),
           name: name.trim(),
           username: username.trim().toLowerCase(),
           email: (verifiedEmail || identifier).trim().toLowerCase(),
@@ -433,6 +434,9 @@ export default function LoginScreen() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.message || 'Failed to complete profile');
+      }
+      if (data?.user && auth.updateUser) {
+        await auth.updateUser(data.user);
       }
       showAlert('Profile Completed 🎉', 'Your account is verified and ready!');
       router.replace('/(tabs)/home' as any);
@@ -454,7 +458,7 @@ export default function LoginScreen() {
     } finally {
       setIsPending(false);
     }
-  }, [name, username, verifiedEmail, identifier, verifiedPhone, completingUserId, auth.user?.id, phoneToken, router, showAlert]);
+  }, [name, username, verifiedEmail, identifier, verifiedPhone, phoneToken, auth, router, showAlert]);
 
   const onEmailSignIn = useCallback(async () => {
     console.log('[Login] Email sign in');

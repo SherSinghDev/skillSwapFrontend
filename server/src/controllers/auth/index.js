@@ -7,12 +7,20 @@ let User = require('../../models/User.js');
 let { generateToken } = require('../../utils/jwt.js');
 let Otp = require('../../models/Otp.js');
 let { sendResetPasswordOtpEmail, sendLoginOtpEmail, sendVerificationOtpEmail } = require('../../utils/resend.js');
+const { requireAuth } = require('../../middleware/auth.js');
 
 const router = express.Router();
 
 const TWO_FACTOR_API_KEY = process.env.TWO_FACTOR_API_KEY;
 
 const isEmail = (value) => value.includes('@');
+
+function sanitizeAuthUser(userDoc) {
+  if (!userDoc) return null;
+  const obj = typeof userDoc.toObject === 'function' ? userDoc.toObject() : { ...userDoc };
+  delete obj.password;
+  return obj;
+}
 
 // ─────────────────────────────────────────────
 // 2Factor helpers
@@ -175,7 +183,7 @@ router.post('/send-signup-otp', async (req, res) => {
     const sendResult = await sendVerificationOtpEmail(cleanEmail, otp);
     if (!sendResult.success) {
       return res.status(500).json({
-        message: sendResult.error || 'Failed to send verification email. Please try again.',
+        message: 'Failed to send verification email. Please try again.',
       });
     }
 
@@ -185,7 +193,7 @@ router.post('/send-signup-otp', async (req, res) => {
     });
   } catch (err) {
     console.error('[SEND SIGNUP OTP ERROR]', err);
-    res.status(500).json({ message: err.message || 'Failed to send verification OTP' });
+    res.status(500).json({ message: 'Failed to send verification OTP' });
   }
 });
 
@@ -334,12 +342,10 @@ router.post('/signup', async (req, res) => {
     }
 
     const token = generateToken(user._id);
-    const userSafe = user.toObject();
-    delete userSafe.password;
-    res.json({ token, user: userSafe });
+    res.json({ token, user: sanitizeAuthUser(user) });
   } catch (err) {
     console.error('[SIGNUP ERROR]', err);
-    res.status(500).json({ message: err.message || 'Signup failed' });
+    res.status(500).json({ message: 'Signup failed' });
   }
 });
 // Helper to check and auto-unsuspend user if suspension period expired
@@ -381,7 +387,7 @@ router.post('/signin', async (req, res) => {
     user = await verifyAndNormalizeBanStatus(user);
 
     const token = generateToken(user._id);
-    res.json({ token, user });
+    res.json({ token, user: sanitizeAuthUser(user) });
   } catch (err) {
     console.error('[SIGNIN ERROR]', err);
     res.status(500).json({ message: 'Signin failed' });
@@ -436,20 +442,17 @@ router.post('/oauth', async (req, res) => {
         avatarUrl: avatar,
         oauthProvider: provider,
         oauthProviderId: providerId,
-        verifications: email
-          ? { email: { status: 'verified', verifiedAt: new Date() } }
-          : undefined,
+        isEmailVerified: Boolean(email),
       });
-    } else if (email && user.verifications?.email?.status !== 'verified') {
-      user.verifications = user.verifications || {};
-      user.verifications.email = { status: 'verified', verifiedAt: new Date() };
+    } else if (email && !user.isEmailVerified) {
+      user.isEmailVerified = true;
       await user.save();
     }
 
     user = await verifyAndNormalizeBanStatus(user);
     user = await User.findById(user._id).populate('skillsOffered');
     const token = generateToken(user._id);
-    res.json({ token, user, isNewUser });
+    res.json({ token, user: sanitizeAuthUser(user), isNewUser });
   } catch (err) {
     console.error('[OAUTH ERROR]', err);
     res.status(500).json({ message: 'OAuth login failed' });
@@ -459,14 +462,16 @@ router.post('/oauth', async (req, res) => {
 // ─────────────────────────────────────────────
 // COMPLETE PROFILE (after Google / Mobile OTP)
 // ─────────────────────────────────────────────
-router.post('/complete-profile', async (req, res) => {
+router.post('/complete-profile', requireAuth, async (req, res) => {
   try {
-    const { userId, name, username, email, phone, phoneToken } = req.body || {};
-    if (!userId) {
-      return res.status(400).json({ message: 'userId is required' });
+    const authUserId = req.user?._id || req.userId;
+    if (!authUserId) {
+      return res.status(401).json({ message: 'Authentication required' });
     }
 
-    const user = await User.findById(userId);
+    const { name, username, email, phone, phoneToken, emailToken } = req.body || {};
+
+    const user = await User.findById(authUserId);
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
@@ -493,33 +498,87 @@ router.post('/complete-profile', async (req, res) => {
       if (emailTaken) {
         return res.status(409).json({ message: 'This email is already registered to another account' });
       }
+
+      const alreadyVerifiedSameEmail =
+        user.email &&
+        user.email.toLowerCase() === cleanEmail &&
+        (user.verifications?.email?.status === 'verified' || user.isEmailVerified === true);
+
+      let emailVerifiedByToken = false;
+      if (emailToken) {
+        try {
+          const decoded = jwt.verify(emailToken, process.env.JWT_SECRET);
+          if (
+            decoded &&
+            decoded.email &&
+            String(decoded.email).trim().toLowerCase() === cleanEmail &&
+            (decoded.purpose === 'email_verification' || decoded.purpose === 'signup_verification')
+          ) {
+            emailVerifiedByToken = true;
+          } else {
+            return res.status(400).json({ message: 'Invalid email verification token' });
+          }
+        } catch {
+          return res.status(400).json({ message: 'Invalid or expired email verification token' });
+        }
+      }
+
       user.email = cleanEmail;
       user.verifications = user.verifications || {};
-      user.verifications.email = { status: 'verified', verifiedAt: new Date() };
+      if (emailVerifiedByToken || alreadyVerifiedSameEmail) {
+        user.isEmailVerified = true;
+        user.verifications.email = { status: 'verified', verifiedAt: user.verifications.email?.verifiedAt || new Date() };
+      } else {
+        user.isEmailVerified = false;
+        user.verifications.email = { status: 'none' };
+      }
     }
 
     if (phone && String(phone).trim()) {
-      let verifiedPhoneValue = String(phone).trim();
+      const cleanPhone = String(phone).trim();
+      const normDigits = (v) => String(v || '').replace(/\D/g, '').slice(-10);
+      const alreadyVerifiedSamePhone =
+        user.phone &&
+        normDigits(user.phone) &&
+        normDigits(user.phone) === normDigits(cleanPhone) &&
+        (user.verifications?.phone?.status === 'verified' || user.isPhoneVerified === true);
+
+      let verifiedPhoneValue = null;
       if (phoneToken) {
         try {
-          const decoded = jwt.verify(phoneToken, process.env.JWT_SECRET || 'leteski-secret-key');
-          if (decoded?.phone) verifiedPhoneValue = decoded.phone;
+          const decoded = jwt.verify(phoneToken, process.env.JWT_SECRET);
+          if (decoded?.phone && decoded?.purpose === 'phone_registration') {
+            verifiedPhoneValue = decoded.phone;
+          } else {
+            return res.status(400).json({ message: 'Invalid phone verification token' });
+          }
         } catch {
           return res.status(400).json({ message: 'Invalid or expired phone verification token' });
         }
+      } else if (alreadyVerifiedSamePhone) {
+        verifiedPhoneValue = user.phone;
+      } else {
+        return res.status(400).json({ message: 'Valid phone verification token is required' });
       }
+
+      const phoneTaken = await User.findOne({ phone: verifiedPhoneValue, _id: { $ne: user._id } }).lean();
+      if (phoneTaken) {
+        return res.status(409).json({ message: 'This mobile number is already linked to another account' });
+      }
+
       user.phone = verifiedPhoneValue;
+      user.isPhoneVerified = true;
       user.verifications = user.verifications || {};
-      user.verifications.phone = { status: 'verified', verifiedAt: new Date() };
+      user.verifications.phone = { status: 'verified', verifiedAt: user.verifications.phone?.verifiedAt || new Date() };
     }
 
     await user.save();
     const populated = await User.findById(user._id).populate('skillsOffered');
     const token = generateToken(populated._id);
-    return res.json({ success: true, user: populated, token });
+    return res.json({ success: true, user: sanitizeAuthUser(populated), token });
   } catch (err) {
     console.error('[COMPLETE PROFILE ERROR]', err);
-    return res.status(500).json({ message: err?.message || 'Failed to complete profile' });
+    return res.status(500).json({ message: 'Failed to complete profile' });
   }
 });
 
@@ -616,7 +675,7 @@ router.post('/send-otp', async (req, res) => {
     }
   } catch (err) {
     console.error('[SEND OTP ERROR]', err);
-    res.status(500).json({ message: err.message || 'Failed to send OTP' });
+    res.status(500).json({ message: 'Failed to send OTP' });
   }
 });
 
@@ -783,7 +842,7 @@ router.post('/verify-otp', async (req, res) => {
     res.json({ token, user: userSafe, isNewUser: false });
   } catch (err) {
     console.error('[VERIFY OTP ERROR]', err);
-    res.status(500).json({ message: err.message || 'OTP verification failed' });
+    res.status(500).json({ message: 'OTP verification failed' });
   }
 });
 
@@ -838,7 +897,7 @@ router.post('/request-password-reset', async (req, res) => {
     });
   } catch (err) {
     console.error('[RESET ERROR]', err);
-    res.status(500).json({ message: err.message || 'Failed to request password reset' });
+    res.status(500).json({ message: 'Failed to request password reset' });
   }
 });
 
@@ -893,7 +952,7 @@ router.post('/verify-reset-otp', async (req, res) => {
     });
   } catch (err) {
     console.error('[VERIFY RESET OTP ERROR]', err);
-    res.status(500).json({ message: err.message || 'Failed to verify reset code' });
+    res.status(500).json({ message: 'Failed to verify reset code' });
   }
 });
 
@@ -967,7 +1026,7 @@ router.post('/reset-password', async (req, res) => {
     });
   } catch (err) {
     console.error('[RESET PASSWORD ERROR]', err);
-    res.status(500).json({ message: err.message || 'Failed to reset password' });
+    res.status(500).json({ message: 'Failed to reset password' });
   }
 });
 

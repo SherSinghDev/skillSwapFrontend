@@ -825,11 +825,11 @@ export default function WebHomePage() {
             </TouchableOpacity>
           </Link>
 
-          {/* Platform Pages Navigation Links (Home, Teach, Learn, Swap, About Us, Privacy Policy, Contact Us) */}
+          {/* Platform Pages Navigation Links (Home, Teach, Learn, Swap) */}
           {!isMobile && (
             <View style={styles.navLinks}>
               <Link href="/" asChild>
-                <TouchableOpacity style={styles.navLinkItem} accessibilityRole="link">
+                <TouchableOpacity style={[styles.navLinkItem, { marginRight: 16 }]} accessibilityRole="link">
                   <Text style={styles.navLinkText}>Home</Text>
                 </TouchableOpacity>
               </Link>
@@ -846,21 +846,6 @@ export default function WebHomePage() {
               <Link href="/swap" asChild>
                 <TouchableOpacity style={styles.navLinkItem} accessibilityRole="link">
                   <Text style={styles.navLinkText}>Swap</Text>
-                </TouchableOpacity>
-              </Link>
-              <Link href="/about" asChild>
-                <TouchableOpacity style={styles.navLinkItem} accessibilityRole="link">
-                  <Text style={styles.navLinkText}>About Us</Text>
-                </TouchableOpacity>
-              </Link>
-              <Link href="/privacy" asChild>
-                <TouchableOpacity style={styles.navLinkItem} accessibilityRole="link">
-                  <Text style={styles.navLinkText}>Privacy Policy</Text>
-                </TouchableOpacity>
-              </Link>
-              <Link href="/contact" asChild>
-                <TouchableOpacity style={styles.navLinkItem} accessibilityRole="link">
-                  <Text style={styles.navLinkText}>Contact Us</Text>
                 </TouchableOpacity>
               </Link>
             </View>
@@ -960,33 +945,6 @@ export default function WebHomePage() {
             </TouchableOpacity>
 
             <Text style={[styles.mobileNavHeader, { marginTop: 12 }]}>Platform Pages</Text>
-            <TouchableOpacity
-              style={styles.mobileNavItem}
-              onPress={() => {
-                setMobileMenuOpen(false);
-                router.push('/about');
-              }}
-            >
-              <Text style={styles.mobileNavText}>About Us</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.mobileNavItem}
-              onPress={() => {
-                setMobileMenuOpen(false);
-                router.push('/privacy');
-              }}
-            >
-              <Text style={styles.mobileNavText}>Privacy Policy</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.mobileNavItem}
-              onPress={() => {
-                setMobileMenuOpen(false);
-                router.push('/contact');
-              }}
-            >
-              <Text style={styles.mobileNavText}>Contact Us</Text>
-            </TouchableOpacity>
             <TouchableOpacity
               style={styles.mobileNavItem}
               onPress={() => {

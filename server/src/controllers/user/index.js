@@ -634,8 +634,15 @@ router.post('/onboarding', requireAuth, async (req, res) => {
             await Skill.deleteMany({ userId: user._id });
             user.skillsOffered = [];
 
+            const seenSkillTitles = new Set();
             for (const skill of skillsToTeach) {
-                const skillTitle = typeof skill === 'string' ? skill : (skill.title || skill.name);
+                const rawTitle = typeof skill === 'string' ? skill : (skill.title || skill.name);
+                const skillTitle = String(rawTitle || '').trim();
+                const normalizedTitle = skillTitle.toLowerCase();
+                if (!skillTitle || seenSkillTitles.has(normalizedTitle)) {
+                    continue;
+                }
+                seenSkillTitles.add(normalizedTitle);
                 const detail = (teachSkillDetails && teachSkillDetails[skillTitle]) || (typeof skill === 'object' ? skill : {});
 
                 const mainCategory = detail.category || findCategoryForSubcategory(skillTitle) || (MAIN_CATEGORIES.includes(skillTitle) ? skillTitle : 'Other / Miscellaneous');

@@ -98,9 +98,23 @@ export const [AuthProvider, useAuth] = createContextHook<AuthContextValue>(() =>
 
   const normalizeUser = (u: any): AuthUser | null => {
     if (!u) return null;
+    const isEmailVerified = Boolean(
+      u.isEmailVerified ||
+      u.emailVerified ||
+      u.verifications?.email?.status === 'verified'
+    );
+    const isPhoneVerified = Boolean(
+      u.isPhoneVerified ||
+      u.phoneVerified ||
+      u.verifications?.phone?.status === 'verified'
+    );
     return {
       ...u,
       id: u.id || u._id || '',
+      isEmailVerified,
+      emailVerified: isEmailVerified,
+      isPhoneVerified,
+      phoneVerified: isPhoneVerified,
     };
   };
 
@@ -119,19 +133,33 @@ export const [AuthProvider, useAuth] = createContextHook<AuthContextValue>(() =>
           if (guestData && (guestData.skillsToTeach?.length > 0 || guestData.skillsToLearn?.length > 0 || guestData.teacherProfile)) {
             fetch(`${url}/users/onboarding`, {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${newToken}`,
+              },
               body: JSON.stringify({
                 userId: normalizedUser.id,
                 skillsToTeach: guestData.skillsToTeach || [],
                 skillsToLearn: guestData.skillsToLearn || [],
                 experienceLevels: guestData.experienceLevels || {},
+                teachSkillDetails: guestData.teachSkillDetails || {},
                 learningGoals: guestData.learningGoals || [],
                 availability: guestData.availability || [],
                 communicationPreference: guestData.communicationPreference || '',
                 matchingPreferences: guestData.matchingPreferences || { location: '', virtual: true, inPerson: false },
                 teacherProfile: guestData.teacherProfile,
               }),
-            }).catch((err) => console.warn('[Auth] Pending onboarding sync error:', err));
+            })
+              .then((r) => {
+                if (r.ok) {
+                  AsyncStorage.multiRemove([
+                    '@skillswap/onboarding_pending_data',
+                    '@skillswap/onboarding_complete_guest_data',
+                    '@skillswap/onboarding_complete_1_data',
+                  ]).catch(() => {});
+                }
+              })
+              .catch((err) => console.warn('[Auth] Pending onboarding sync error:', err));
             if (guestData.teacherProfile && !(normalizedUser as any).teacherProfile) {
               (normalizedUser as any).teacherProfile = guestData.teacherProfile;
             }

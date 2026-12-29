@@ -56,7 +56,7 @@ interface OnboardingContextValue {
 }
 
 export const [OnboardingProvider, useOnboarding] = createContextHook<OnboardingContextValue>(() => {
-  const { isAuthenticated, isLoading: authLoading, user, updateUser } = useAuth();
+  const { isAuthenticated, isLoading: authLoading, user, token, updateUser } = useAuth();
   const isUserCompletedSync = Boolean(
     user?.id && (
       (user as any)?.hasCompletedOnboarding ||
@@ -180,11 +180,17 @@ export const [OnboardingProvider, useOnboarding] = createContextHook<OnboardingC
         return;
       }
 
+      const authToken = token || (await AsyncStorage.getItem('@skillswap/auth_token'));
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (authToken) {
+        headers.Authorization = `Bearer ${authToken}`;
+      }
+
       const response = await fetch(`${url}/users/onboarding`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers,
         body: JSON.stringify({
           userId: user.id,
           skillsToTeach: finalData.skillsToTeach || [],
@@ -209,6 +215,13 @@ export const [OnboardingProvider, useOnboarding] = createContextHook<OnboardingC
 
       const result = await response.json();
 
+      // Clear pending guest onboarding data once synced to DB so it never re-syncs
+      await AsyncStorage.multiRemove([
+        '@skillswap/onboarding_pending_data',
+        '@skillswap/onboarding_complete_guest_data',
+        `${ONBOARDING_KEY}_guest`,
+      ]).catch(() => {});
+
       // Save onboarding flag to AsyncStorage BEFORE updateUser to prevent
       // race condition: updateUser changes user ref → triggers checkOnboardingStatus
       // → which must find the flag already written.
@@ -231,7 +244,7 @@ export const [OnboardingProvider, useOnboarding] = createContextHook<OnboardingC
       console.error('[Onboarding] Failed to complete:', error);
       throw error;
     }
-  }, [user, onboardingData, updateUser]);
+  }, [user, token, onboardingData, updateUser]);
 
   const skipOnboarding = useCallback(async () => {
     console.log('[Onboarding] Skipping onboarding');

@@ -196,17 +196,29 @@ export const [CurrentUserProvider, useCurrentUser] = createContextHook<CurrentUs
             loadedUser.phone = (activeUser as any).phone;
           }
 
-          // Ensure skillsOffered is populated from both directUser and skills collection
-          const userSkills: Skill[] = Array.isArray(loadedUser.skillsOffered) ? [...loadedUser.skillsOffered] : [];
+          // Ensure skillsOffered is populated from both directUser and skills collection without duplicates
+          const rawUserSkills: Skill[] = Array.isArray(loadedUser.skillsOffered) ? [...loadedUser.skillsOffered] : [];
+          const userSkills: Skill[] = [];
+          const seenIds = new Set<string>();
+          const seenTitles = new Set<string>();
+
+          const pushUniqueSkill = (sk: any) => {
+            if (!sk || typeof sk !== 'object') return;
+            const skId = String(sk.id || sk._id || '');
+            const skTitle = String(sk.title || '').trim().toLowerCase();
+            if (skId && seenIds.has(skId)) return;
+            if (skTitle && seenTitles.has(skTitle)) return;
+            if (skId) seenIds.add(skId);
+            if (skTitle) seenTitles.add(skTitle);
+            userSkills.push(sk);
+          };
+
+          rawUserSkills.forEach(pushUniqueSkill);
           if (Array.isArray(allSkills)) {
             allSkills.forEach((sk: any) => {
               const skUserId = String(sk.userId || sk.user?.id || sk.user?._id || '');
               if (skUserId === String(currentId)) {
-                const skId = String(sk.id || sk._id || '');
-                const alreadyExists = userSkills.some((item) => String(item.id || (item as any)._id || '') === skId);
-                if (!alreadyExists) {
-                  userSkills.push(sk);
-                }
+                pushUniqueSkill(sk);
               }
             });
           }

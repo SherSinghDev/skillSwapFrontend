@@ -45,9 +45,6 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
     { label: 'Teach', route: '/teach' },
     { label: 'Learn', route: '/learn' },
     { label: 'Swap', route: '/swap' },
-    { label: 'About Us', route: '/about' },
-    { label: 'Privacy Policy', route: '/privacy' },
-    { label: 'Contact Us', route: '/contact' },
   ];
 
   const content = (
@@ -89,7 +86,7 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
             return (
               <Link key={item.route} href={item.route as any} asChild>
                 <TouchableOpacity
-                  style={styles.navLinkItem}
+                  style={[styles.navLinkItem, item.route === '/' && { marginRight: 16 }]}
                   accessibilityRole="link"
                   accessibilityLabel={`Navigate to ${item.label}`}
                 >
@@ -227,54 +224,6 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
       <Text style={[styles.mobileNavHeader, { marginTop: 12 }]}>
         Platform Pages
       </Text>
-      <TouchableOpacity
-        style={styles.mobileNavItem}
-        onPress={() => {
-          setMobileMenuOpen(false);
-          router.push('/about');
-        }}
-      >
-        <Text
-          style={[
-            styles.mobileNavText,
-            activeRoute === '/about' && styles.mobileNavTextActive,
-          ]}
-        >
-          About Us
-        </Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        style={styles.mobileNavItem}
-        onPress={() => {
-          setMobileMenuOpen(false);
-          router.push('/privacy');
-        }}
-      >
-        <Text
-          style={[
-            styles.mobileNavText,
-            activeRoute === '/privacy' && styles.mobileNavTextActive,
-          ]}
-        >
-          Privacy Policy
-        </Text>
-      </TouchableOpacity>
-      <TouchableOpacity
-        style={styles.mobileNavItem}
-        onPress={() => {
-          setMobileMenuOpen(false);
-          router.push('/contact');
-        }}
-      >
-        <Text
-          style={[
-            styles.mobileNavText,
-            activeRoute === '/contact' && styles.mobileNavTextActive,
-          ]}
-        >
-          Contact Us
-        </Text>
-      </TouchableOpacity>
       <TouchableOpacity
         style={styles.mobileNavItem}
         onPress={() => {

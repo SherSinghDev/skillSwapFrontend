@@ -293,11 +293,20 @@ export default function OnboardingScreen() {
     return parsed.category || findCategoryForSubcategory(parsed.subcategory) || 'Other / Miscellaneous';
   };
 
-  const getFinalTeachSkills = () =>
-    selectedTeachSkills.map(s => {
+  const getFinalTeachSkills = () => {
+    const seen = new Set<string>();
+    const result: string[] = [];
+    selectedTeachSkills.forEach(s => {
       const name = getSkillDisplayName(s);
-      return name === 'Other' && customTeachCategory.trim() ? customTeachCategory.trim() : name;
+      const finalName = (name === 'Other' && customTeachCategory.trim() ? customTeachCategory.trim() : name).trim();
+      const key = finalName.toLowerCase();
+      if (finalName && !seen.has(key)) {
+        seen.add(key);
+        result.push(finalName);
+      }
     });
+    return result;
+  };
   const getFinalLearnSkills = () =>
     selectedLearnSkills.map(s => {
       const name = getSkillDisplayName(s);
@@ -460,9 +469,6 @@ export default function OnboardingScreen() {
       matchingPreferences: { location, virtual: virtualEnabled, inPerson: inPersonEnabled },
     };
 
-    // Apply the collected onboarding data to the current user so Smart Matches
-    // and the home screen immediately reflect the user's chosen role and skills.
-    applyOnboardingData(fullData);
     if (role) {
       await setActiveRole(role);
     }
@@ -470,13 +476,17 @@ export default function OnboardingScreen() {
     try {
       // Pass data directly to avoid React state batching issues
       await completeOnboarding(fullData);
+      if (!currentUser || currentUser.id === '1') {
+        applyOnboardingData(fullData);
+      }
       // Immediately re-sync currentUser & skillsOffered from backend DB so all skills have real MongoDB _ids
       if (loadUser) {
         await loadUser(true);
       }
       refreshRecommendations?.();
     } catch (error) {
-      console.warn('[Onboarding] completeOnboarding threw, navigating anyway:', error);
+      console.warn('[Onboarding] completeOnboarding threw, applying locally and navigating:', error);
+      applyOnboardingData(fullData);
     }
 
     setIsCompleting(false);

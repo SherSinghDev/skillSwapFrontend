@@ -172,8 +172,16 @@ function RootLayoutNav() {
     // keep them on /login so they don't get redirected to /onboarding prematurely.
     const needsProfileCompletion =
       !authUser?.username ||
-      !(authUser?.emailVerified || (authUser as any)?.isEmailVerified) ||
-      !(authUser?.phoneVerified || (authUser as any)?.isPhoneVerified);
+      !(
+        authUser?.isEmailVerified ||
+        authUser?.emailVerified ||
+        (authUser as any)?.verifications?.email?.status === 'verified'
+      ) ||
+      !(
+        authUser?.isPhoneVerified ||
+        authUser?.phoneVerified ||
+        (authUser as any)?.verifications?.phone?.status === 'verified'
+      );
     if (isLogin && needsProfileCompletion) {
       return;
     }
