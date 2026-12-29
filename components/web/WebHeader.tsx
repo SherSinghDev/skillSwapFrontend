@@ -86,7 +86,7 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
             return (
               <Link key={item.route} href={item.route as any} asChild>
                 <TouchableOpacity
-                  style={[styles.navLinkItem, item.route === '/' && { marginRight: 16 }]}
+                  style={StyleSheet.flatten([styles.navLinkItem, item.route === '/' && { marginRight: 16 }])}
                   accessibilityRole="link"
                   accessibilityLabel={`Navigate to ${item.label}`}
                 >

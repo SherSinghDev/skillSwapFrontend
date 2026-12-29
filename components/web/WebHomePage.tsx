@@ -829,7 +829,7 @@ export default function WebHomePage() {
           {!isMobile && (
             <View style={styles.navLinks}>
               <Link href="/" asChild>
-                <TouchableOpacity style={[styles.navLinkItem, { marginRight: 16 }]} accessibilityRole="link">
+                <TouchableOpacity style={StyleSheet.flatten([styles.navLinkItem, { marginRight: 16 }])} accessibilityRole="link">
                   <Text style={styles.navLinkText}>Home</Text>
                 </TouchableOpacity>
               </Link>
