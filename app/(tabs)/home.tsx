@@ -22,6 +22,7 @@ import MatchCard from '../../components/MatchCard';
 import UserAvatar from '@/components/UserAvatar';
 import { useCurrentUser } from '../../providers/current-user';
 import { useClasses } from '@/providers/classes';
+import { useEarnings } from '../../providers/earnings';
 import { useSocket } from '@/providers/socket';
 import url from '@/constants/backurl';
 import { formatUsername } from '@/lib/username';
@@ -167,6 +168,7 @@ export default function HomeScreen() {
   const { unreadCount } = useNotifications();
   const { currentUser, allUsers, topRecommendations, teachMatches, learnMatches, swapMatches, userRole, activeRole, refreshRecommendations, loadUser, isLoading: isUserLoading } = useCurrentUser();
   const { getClassesWithTeachers, refreshClasses } = useClasses();
+  const { getSummary, refreshUserEarnings, creditsToRupees } = useEarnings();
   const { socket } = useSocket();
   const { isBlocked } = useSafety();
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -284,7 +286,10 @@ export default function HomeScreen() {
       if (activeRole === 'learner') {
         fetchHomePromotions();
       }
-    }, [activeRole, fetchSkillsData, fetchTrendingCourses, fetchHomePromotions])
+      if (activeRole === 'teacher' && currentUser?.id) {
+        refreshUserEarnings?.(currentUser.id);
+      }
+    }, [activeRole, currentUser?.id, fetchSkillsData, fetchTrendingCourses, fetchHomePromotions, refreshUserEarnings])
   );
 
   const handleRefresh = async () => {
@@ -495,6 +500,9 @@ export default function HomeScreen() {
     const firstName = currentUser?.name ? currentUser.name.split(' ')[0] : 'Teacher';
     const isWideDesktop = windowWidth >= 900;
     const creditsVal = currentUser?.credits ?? 0;
+    const teacherEarningsSummary = currentUser?.id ? getSummary(currentUser.id) : null;
+    const teacherEarningsCredits = teacherEarningsSummary?.availablePoints ?? 0;
+    const teacherEarningsRupees = creditsToRupees ? creditsToRupees(teacherEarningsCredits) : teacherEarningsCredits;
 
     return (
       <View style={[styles.container, { backgroundColor: '#F8FAFC' }]}>
@@ -606,13 +614,13 @@ export default function HomeScreen() {
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <View style={{ gap: 4 }}>
                       <Text style={{ fontSize: 13, fontWeight: '600', color: '#E0E7FF' }}>
-                        Total Earnings &amp; Credits
+                        Teaching Earnings
                       </Text>
                       <Text style={{ fontSize: isSmallScreen ? 30 : 34, fontWeight: '800', color: '#FFFFFF' }}>
-                        {creditsVal} Credits
+                        {teacherEarningsCredits} Credits
                       </Text>
                       <Text style={{ fontSize: 13, color: '#C7D2FE' }}>
-                        ₹{creditsVal} redeemable balance
+                        ₹{teacherEarningsRupees} redeemable balance
                       </Text>
                     </View>
                     <View style={{ backgroundColor: 'rgba(255,255,255,0.18)', padding: 12, borderRadius: 14 }}>

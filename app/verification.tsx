@@ -39,7 +39,6 @@ import {
   Video as VideoIcon,
 } from 'lucide-react-native';
 import { useEffect, useState, useMemo } from 'react';
-import { trpc } from '@/lib/trpc';
 import Colors from '@/constants/colors';
 import { VerificationCard } from '@/components/VerificationCard';
 import { TrustScoreBadge } from '@/components/TrustScoreBadge';
@@ -198,6 +197,7 @@ export default function VerificationScreen() {
     phone: { status: 'none' },
     linkedin: { status: 'none' },
     portfolio: { status: 'none' },
+    introVideo: { status: 'none' },
     trustScore: 0,
     skillBadges: [],
   };
@@ -238,13 +238,13 @@ export default function VerificationScreen() {
         setIntroVideoUri(result.assets[0].uri);
       }
     } catch (err) {
-      Alert.alert('Error', 'Could not pick video. Please try again.');
+      showAlert('Error', 'Could not pick video. Please try again.');
     }
   };
 
   const handleSubmitIntroVideo = async () => {
     if (!introVideoUri) {
-      Alert.alert('Video Required', 'Please select an intro video first.');
+      showAlert('Video Required', 'Please select an intro video first.');
       return;
     }
     setUploadingIntroVideo(true);
@@ -291,13 +291,13 @@ export default function VerificationScreen() {
       });
       await AsyncStorage.setItem('@leteski/teacher_intro_videos', JSON.stringify(filtered));
 
-      setVerifications((prev) =>
+      setVerifications((prev: any) =>
         prev ? { ...prev, introVideo: { status: 'pending' } } : prev
       );
       setShowIntroVideoForm(false);
-      Alert.alert('Submitted for Review', 'Your intro video has been submitted for admin approval.');
+      showAlert('Submitted for Review', 'Your intro video has been submitted for admin approval.');
     } catch (err) {
-      Alert.alert('Upload Failed', 'Could not submit intro video. Please try again.');
+      showAlert('Upload Failed', 'Could not submit intro video. Please try again.');
     } finally {
       setUploadingIntroVideo(false);
     }
@@ -351,6 +351,7 @@ export default function VerificationScreen() {
         phone: { status: 'none' },
         linkedin: { status: 'none' },
         portfolio: { status: 'none' },
+        introVideo: { status: 'none' },
         trustScore: 0,
         skillBadges: [],
       };

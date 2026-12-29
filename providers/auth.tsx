@@ -29,6 +29,10 @@ interface AuthUser {
   premiumTier: PremiumTier;
   premiumExpiresAt?: number;
   hasCompletedOnboarding?: boolean;
+  emailVerified?: boolean;
+  isEmailVerified?: boolean;
+  phoneVerified?: boolean;
+  isPhoneVerified?: boolean;
   isDemo?: boolean;
   banStatus?: 'active' | 'banned' | 'suspended';
   banReason?: string;
