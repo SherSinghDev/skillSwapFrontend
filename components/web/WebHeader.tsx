@@ -41,7 +41,6 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
   };
 
   const navLinks = [
-    { label: 'Home', route: '/' },
     { label: 'Teach', route: '/teach' },
     { label: 'Learn', route: '/learn' },
     { label: 'Swap', route: '/swap' },
@@ -49,34 +48,56 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
 
   const content = (
     <View style={[styles.headerInner, isMobile && styles.headerInnerMobile]}>
-      {/* Logo with homepage link */}
-      <Link href="/" asChild>
-        <TouchableOpacity
-          style={StyleSheet.flatten([styles.logoContainer, isMobile && styles.logoContainerMobile])}
-          activeOpacity={0.8}
-          accessibilityRole="link"
-          accessibilityLabel="Go to Leteski Homepage"
-        >
-        <View style={[styles.logoImageWrapper, isMobile && styles.logoImageWrapperMobile]}>
-          <Image
-            source={APP_LOGO}
-            style={[styles.logoImage, isMobile && styles.logoImageMobile]}
-            resizeMode="contain"
-            {...(Platform.OS === 'web'
-              ? { loading: 'eager', decoding: 'auto', fetchPriority: 'high' }
-              : {})}
-          />
-        </View>
-        <View style={styles.logoTextWrapper}>
-          <Text style={[styles.logoText, isMobile && styles.logoTextMobile]}>
-            Leteski
-          </Text>
-          {!isMobile && (
-            <Text style={styles.logoTagline} className="logo-tagline">SKILL EXCHANGE PLATFORM</Text>
-          )}
-        </View>
-        </TouchableOpacity>
-      </Link>
+      {/* Left group: Logo + Home link */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 28 }}>
+        <Link href="/" asChild>
+          <TouchableOpacity
+            style={StyleSheet.flatten([styles.logoContainer, isMobile && styles.logoContainerMobile])}
+            activeOpacity={0.8}
+            accessibilityRole="link"
+            accessibilityLabel="Go to Leteski Homepage"
+          >
+          <View style={[styles.logoImageWrapper, isMobile && styles.logoImageWrapperMobile]}>
+            <Image
+              source={APP_LOGO}
+              style={[styles.logoImage, isMobile && styles.logoImageMobile]}
+              resizeMode="contain"
+              {...(Platform.OS === 'web'
+                ? { loading: 'eager', decoding: 'auto', fetchPriority: 'high' }
+                : {})}
+            />
+          </View>
+          <View style={styles.logoTextWrapper}>
+            <Text style={[styles.logoText, isMobile && styles.logoTextMobile]}>
+              Leteski
+            </Text>
+            {!isMobile && (
+              <Text style={styles.logoTagline} className="logo-tagline">SKILL EXCHANGE PLATFORM</Text>
+            )}
+          </View>
+          </TouchableOpacity>
+        </Link>
+
+        {!isMobile && (
+          <Link href="/" asChild>
+            <TouchableOpacity
+              style={styles.navLinkItem}
+              accessibilityRole="link"
+              accessibilityLabel="Navigate to Home"
+            >
+              <Text
+                style={[
+                  styles.navLinkText,
+                  activeRoute === '/' && styles.navLinkTextActive,
+                ]}
+              >
+                Home
+              </Text>
+              {activeRoute === '/' && <View style={styles.activeIndicator} />}
+            </TouchableOpacity>
+          </Link>
+        )}
+      </View>
 
       {/* Platform Pages Navigation Links */}
       {!isMobile && (
@@ -86,7 +107,7 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
             return (
               <Link key={item.route} href={item.route as any} asChild>
                 <TouchableOpacity
-                  style={StyleSheet.flatten([styles.navLinkItem, item.route === '/' && { marginRight: 16 }])}
+                  style={styles.navLinkItem}
                   accessibilityRole="link"
                   accessibilityLabel={`Navigate to ${item.label}`}
                 >

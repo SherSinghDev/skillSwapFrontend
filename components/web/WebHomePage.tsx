@@ -798,41 +798,46 @@ export default function WebHomePage() {
       {/* ------------------------------------------------------------- */}
       <header style={headerHtmlStyle}>
         <View style={[styles.headerInner, isMobile && styles.headerInnerMobile]}>
-          {/* Logo with homepage link */}
-          <Link href="/" asChild>
-            <TouchableOpacity
-              style={StyleSheet.flatten([styles.logoContainer, isMobile && styles.logoContainerMobile])}
-              onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
-              activeOpacity={0.8}
-              accessibilityRole="link"
-            >
-            <View style={[styles.logoImageWrapper, isMobile && styles.logoImageWrapperMobile]}>
-              <Image
-                source={APP_LOGO}
-                style={[styles.logoImage, isMobile && styles.logoImageMobile]}
-                resizeMode="contain"
-                {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto', fetchPriority: 'high' } : {})}
-              />
-            </View>
-            <View style={styles.logoTextWrapper}>
-              <Text style={[styles.logoText, isMobile && styles.logoTextMobile]}>
-                Leteski
-              </Text>
-              {!isMobile && (
-                <Text style={styles.logoTagline} className="logo-tagline">SKILL EXCHANGE PLATFORM</Text>
-              )}
-            </View>
-            </TouchableOpacity>
-          </Link>
+          {/* Left group: Logo + Home link */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 28 }}>
+            <Link href="/" asChild>
+              <TouchableOpacity
+                style={StyleSheet.flatten([styles.logoContainer, isMobile && styles.logoContainerMobile])}
+                onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+                activeOpacity={0.8}
+                accessibilityRole="link"
+              >
+              <View style={[styles.logoImageWrapper, isMobile && styles.logoImageWrapperMobile]}>
+                <Image
+                  source={APP_LOGO}
+                  style={[styles.logoImage, isMobile && styles.logoImageMobile]}
+                  resizeMode="contain"
+                  {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto', fetchPriority: 'high' } : {})}
+                />
+              </View>
+              <View style={styles.logoTextWrapper}>
+                <Text style={[styles.logoText, isMobile && styles.logoTextMobile]}>
+                  Leteski
+                </Text>
+                {!isMobile && (
+                  <Text style={styles.logoTagline} className="logo-tagline">SKILL EXCHANGE PLATFORM</Text>
+                )}
+              </View>
+              </TouchableOpacity>
+            </Link>
 
-          {/* Platform Pages Navigation Links (Home, Teach, Learn, Swap) */}
-          {!isMobile && (
-            <View style={styles.navLinks}>
+            {!isMobile && (
               <Link href="/" asChild>
-                <TouchableOpacity style={StyleSheet.flatten([styles.navLinkItem, { marginRight: 16 }])} accessibilityRole="link">
+                <TouchableOpacity style={styles.navLinkItem} accessibilityRole="link">
                   <Text style={styles.navLinkText}>Home</Text>
                 </TouchableOpacity>
               </Link>
+            )}
+          </View>
+
+          {/* Platform Pages Navigation Links (Teach, Learn, Swap) */}
+          {!isMobile && (
+            <View style={styles.navLinks}>
               <Link href="/teach" asChild>
                 <TouchableOpacity style={styles.navLinkItem} accessibilityRole="link">
                   <Text style={styles.navLinkText}>Teach</Text>
