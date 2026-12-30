@@ -807,24 +807,11 @@ export default function LoginScreen() {
 
             const token = tokenResponse.access_token;
             if (token) {
-              const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-                headers: { Authorization: `Bearer ${token}` },
-              });
-              const userInfo = await userInfoResponse.json();
-
               const oauthRes: any = await auth.signInWithOAuth('google', {
-                providerId: userInfo.id,
-                email: userInfo.email,
-                name: userInfo.name,
-                avatar: userInfo.picture,
+                accessToken: token,
               });
 
-              const loggedUser = oauthRes?.user || {
-                id: oauthRes?.id,
-                email: userInfo.email,
-                name: userInfo.name,
-                oauthProvider: 'google',
-              };
+              const loggedUser = oauthRes?.user;
               if (!handlePostAuthRedirect(loggedUser, 'google')) {
                 return;
               }
@@ -860,20 +847,12 @@ export default function LoginScreen() {
         const googleCredential = GoogleAuthProvider.credential(idToken);
         await signInWithCredential(authInstance, googleCredential);
 
-        // 2. Continue to authenticate with your custom backend
+        // 2. Continue to authenticate with your custom backend using verified Google idToken
         const oauthRes: any = await auth.signInWithOAuth('google', {
-          providerId: user.id,
-          email: user.email,
-          name: user.name || undefined,
-          avatar: user.photo || undefined,
+          idToken,
         });
 
-        const loggedUser = oauthRes?.user || {
-          id: oauthRes?.id,
-          email: user.email,
-          name: user.name || undefined,
-          oauthProvider: 'google',
-        };
+        const loggedUser = oauthRes?.user;
         if (!handlePostAuthRedirect(loggedUser, 'google')) {
           return;
         }

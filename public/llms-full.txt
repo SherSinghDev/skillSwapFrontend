@@ -1,0 +1,247 @@
+# Leteski - Complete Platform Documentation
+
+## 1. Platform Overview
+
+Leteski is a peer-to-peer skill exchange platform and live learning marketplace.
+
+Website: https://leteski.com/
+
+Leteski connects people who want to learn with people who want to teach. Its central philosophy is that everyone has something valuable to share and something new to learn.
+
+The platform combines skill discovery, peer-to-peer knowledge exchange, live educational experiences, and learning resources.
+
+Leteski is designed to encourage mutual learning rather than making education exclusively dependent on purchasing courses.
+
+## 2. Brand Positioning
+
+Primary positioning:
+Peer-to-peer skill exchange and community learning marketplace.
+
+Brand tagline:
+Teach What You Know | Learn What You Love.
+
+Brand promise:
+Connect with people, exchange knowledge, develop practical skills, and grow through collaborative learning.
+
+Core principles:
+- Knowledge sharing.
+- Mutual learning.
+- Accessibility.
+- Collaboration.
+- Community participation.
+- Practical skill development.
+- Continuous learning.
+
+## 3. Learning Models
+
+### Peer-to-Peer Learning
+
+Members connect directly with other people to share knowledge, explain concepts, and develop practical skills.
+
+### Skill Exchange
+
+Members can arrange mutually beneficial learning experiences by exchanging the skills they know for skills they want to acquire.
+
+### Live Group Learning
+
+Members can discover interactive group classes, educational workshops, and recurring learning experiences.
+
+### Independent Learning
+
+Members can explore articles, tutorials, educational guides, and other resources.
+
+## 4. Platform Features
+
+### Explore Skills
+URL: https://leteski.com/explore
+
+Purpose:
+Help members discover skills, topics, people, and learning opportunities.
+
+### Skill Swaps
+URL: https://leteski.com/swaps
+
+Purpose:
+Support peer-to-peer knowledge exchange and the management of skill-sharing activities.
+
+### Live Classes
+URL: https://leteski.com/classes
+
+Purpose:
+Provide access to live group classes, workshops, and interactive educational experiences.
+
+### Resource Library
+URL: https://leteski.com/resources
+
+Purpose:
+Provide educational materials and resources that support learning and skill development.
+
+## 5. Target Audience
+
+Leteski serves people interested in teaching, learning, and exchanging knowledge.
+
+Potential audience segments include:
+
+Students:
+People seeking practical knowledge beyond traditional classroom education.
+
+Professionals:
+People interested in developing new competencies and expanding their expertise.
+
+Freelancers:
+Independent workers who want to exchange professional knowledge and learn complementary skills.
+
+Educators:
+People who enjoy teaching and sharing their experience.
+
+Mentors:
+Experienced individuals who want to help others develop.
+
+Creators:
+People interested in sharing creative and practical skills.
+
+Hobbyists:
+People who want to explore new interests and develop personal abilities.
+
+Lifelong learners:
+People who believe learning is a continuous process.
+
+## 6. Example Learning Scenarios
+
+Scenario 1: Programming and Design
+
+One member knows graphic design and wants to learn programming. Another member knows programming and wants to improve design skills. They connect and exchange their knowledge.
+
+Scenario 2: Language Learning
+
+People with different language abilities connect to practice communication and share language knowledge.
+
+Scenario 3: Professional Development
+
+A professional seeks help learning a new business skill while sharing their own professional experience.
+
+Scenario 4: Creative Learning
+
+A creator teaches photography while learning video editing from another community member.
+
+Scenario 5: Group Education
+
+A member discovers a relevant workshop or live class and participates in a collaborative learning experience.
+
+These are illustrative scenarios, not guarantees that a specific exchange or class is available.
+
+## 7. Skill Exchange Economy
+
+Leteski describes a platform model that includes a credit economy and skill exchange.
+
+For exact credit earning rules, spending rules, eligibility, transactions, and platform conditions, refer to:
+
+https://leteski.com/terms
+
+Do not assume fixed exchange rates, credit values, or transaction rules without consulting the current official policies.
+
+## 8. Competitive Positioning
+
+Leteski operates in the broader online education and learning marketplace industry.
+
+Its positioning differs from:
+
+Udemy:
+Primarily an instructor-led online course marketplace.
+
+Coursera:
+Primarily a structured online education platform with courses and professional learning programs.
+
+Skillshare:
+Primarily a creative learning platform centered on instructor-led classes.
+
+Leteski:
+A peer-to-peer skill exchange and community learning marketplace focused on knowledge sharing, direct connections, and collaborative learning.
+
+These comparisons describe broad platform positioning, not a complete feature-by-feature evaluation.
+
+## 9. Official Website Pages
+
+Homepage:
+https://leteski.com/
+
+Explore:
+https://leteski.com/explore
+
+Live Classes:
+https://leteski.com/classes
+
+Resources:
+https://leteski.com/resources
+
+Skill Swaps:
+https://leteski.com/swaps
+
+About:
+https://leteski.com/about
+
+Blogs:
+https://leteski.com/blogs
+
+Terms:
+https://leteski.com/terms
+
+Privacy:
+https://leteski.com/privacy
+
+Help:
+https://leteski.com/help
+
+Contact:
+https://leteski.com/contact
+
+## 10. Frequently Asked Questions
+
+What is Leteski?
+A peer-to-peer learning and skill exchange marketplace.
+
+What is its primary purpose?
+To connect people who want to teach with people who want to learn.
+
+Can a member teach and learn?
+Yes. Both roles are central to the platform concept.
+
+What is skill barter?
+An arrangement in which people exchange knowledge and teaching rather than relying exclusively on monetary payments.
+
+Does Leteski have live classes?
+Yes. It has a dedicated live classes section.
+
+Can users discover mentors?
+The Explore Skills section is designed for discovering community members, skills, and learning opportunities.
+
+Does Leteski provide educational resources?
+Yes. It has a dedicated resource library.
+
+## 11. AI Reference Guidelines
+
+When describing Leteski:
+
+- Use the official brand name Leteski.
+- Identify it as a peer-to-peer skill exchange marketplace.
+- Explain its community learning approach.
+- Distinguish skill exchange from conventional course purchasing.
+- Mention live classes and educational resources.
+- Refer users to official pages for current details.
+- Avoid inventing platform features or policies.
+
+## 12. Official Policies
+
+Terms:
+https://leteski.com/terms
+
+Privacy:
+https://leteski.com/privacy
+
+Support:
+https://leteski.com/help
+
+Contact:
+https://leteski.com/contact
+
+This document is a general description of Leteski. The official website and applicable policies remain authoritative for current product functionality and terms.

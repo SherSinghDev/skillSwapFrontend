@@ -22,6 +22,90 @@ function sanitizeAuthUser(userDoc) {
   return obj;
 }
 
+const ALLOWED_GOOGLE_CLIENT_IDS = new Set(
+  [
+    process.env.GOOGLE_WEB_CLIENT_ID,
+    process.env.GOOGLE_ANDROID_CLIENT_ID,
+    process.env.GOOGLE_IOS_CLIENT_ID,
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_ID,
+    process.env.EXPO_PUBLIC_GOOGLE_ANDROID_ID,
+    process.env.EXPO_PUBLIC_GOOGLE_IOS_ID,
+    '190453508837-0un2m2drq70qd0jeds9i43h2rmarhtma.apps.googleusercontent.com',
+    '190453508837-bg52dtlspq98e4l346fq1b6bntp8tq3g.apps.googleusercontent.com',
+    '190453508837-g6qtr90qhg36fd5i77k6rmdknegs380r.apps.googleusercontent.com',
+  ].filter(Boolean)
+);
+
+async function verifyGoogleOAuthToken({ idToken, accessToken }) {
+  if (idToken) {
+    const resp = await axios.get('https://oauth2.googleapis.com/tokeninfo', {
+      params: { id_token: idToken },
+      timeout: 8000,
+    });
+    const info = resp.data || {};
+    const audience = info.aud || info.azp;
+    const emailVerified = info.email_verified === true || info.email_verified === 'true';
+    if (!info.sub || !info.email || !emailVerified) {
+      throw new Error('Google account email is not verified');
+    }
+    if (!ALLOWED_GOOGLE_CLIENT_IDS.has(audience) && !ALLOWED_GOOGLE_CLIENT_IDS.has(info.azp)) {
+      throw new Error('Google token audience mismatch');
+    }
+    return {
+      providerId: String(info.sub),
+      email: String(info.email).trim().toLowerCase(),
+      name: info.name ? String(info.name).trim() : undefined,
+      avatar: info.picture ? String(info.picture).trim() : undefined,
+    };
+  }
+
+  if (accessToken) {
+    const [tokenInfoResp, userInfoResp] = await Promise.all([
+      axios.get('https://oauth2.googleapis.com/tokeninfo', {
+        params: { access_token: accessToken },
+        timeout: 8000,
+      }),
+      axios.get('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        timeout: 8000,
+      }),
+    ]);
+    const tokenInfo = tokenInfoResp.data || {};
+    const userInfo = userInfoResp.data || {};
+    const audience = tokenInfo.aud || tokenInfo.azp;
+    if (!ALLOWED_GOOGLE_CLIENT_IDS.has(audience) && !ALLOWED_GOOGLE_CLIENT_IDS.has(tokenInfo.azp)) {
+      throw new Error('Google token audience mismatch');
+    }
+    const emailVerified =
+      userInfo.email_verified === true ||
+      userInfo.email_verified === 'true' ||
+      tokenInfo.email_verified === true ||
+      tokenInfo.email_verified === 'true';
+    if (!userInfo.sub || !userInfo.email || !emailVerified) {
+      throw new Error('Google account email is not verified');
+    }
+    return {
+      providerId: String(userInfo.sub),
+      email: String(userInfo.email).trim().toLowerCase(),
+      name: userInfo.name ? String(userInfo.name).trim() : undefined,
+      avatar: userInfo.picture ? String(userInfo.picture).trim() : undefined,
+    };
+  }
+
+  throw new Error('Google idToken or accessToken is required');
+}
+
+async function recordFailedOtpAttempt(otpEntry) {
+  if (!otpEntry) return true;
+  otpEntry.attempts = (otpEntry.attempts || 0) + 1;
+  if (otpEntry.attempts >= 5) {
+    await otpEntry.deleteOne();
+    return true;
+  }
+  await otpEntry.save();
+  return false;
+}
+
 // ─────────────────────────────────────────────
 // 2Factor helpers
 // ─────────────────────────────────────────────
@@ -262,8 +346,11 @@ router.post('/signup', async (req, res) => {
 
       const isOtpValid = await bcrypt.compare(String(otpCode).trim(), otpEntry.code);
       if (!isOtpValid) {
+        const deleted = await recordFailedOtpAttempt(otpEntry);
         return res.status(400).json({
-          message: 'Invalid verification code. Please check and try again.',
+          message: deleted
+            ? 'Too many invalid attempts. Verification code deleted; please request a new one.'
+            : 'Invalid verification code. Please check and try again.',
         });
       }
 
@@ -280,12 +367,12 @@ router.post('/signup', async (req, res) => {
       } catch (tokenErr) {
         console.warn('[Signup] phoneToken invalid or expired', tokenErr.message);
       }
-    } else if (phone) {
-      verifiedPhone = String(phone).trim();
     }
 
-    if (verifiedPhone) {
-      const existingPhoneUser = await User.findOne({ phone: verifiedPhone });
+    const phoneToSave = verifiedPhone || (phone && String(phone).trim() ? String(phone).trim() : null);
+
+    if (phoneToSave) {
+      const existingPhoneUser = await User.findOne({ phone: phoneToSave });
       if (existingPhoneUser) {
         return res.status(400).json({
           message: 'A user with this mobile number already exists. Please log in.',
@@ -300,7 +387,7 @@ router.post('/signup', async (req, res) => {
       name,
       username,
       password: hashedPassword,
-      phone: verifiedPhone || undefined,
+      phone: phoneToSave || undefined,
       isPhoneVerified: Boolean(verifiedPhone),
       isEmailVerified: Boolean(cleanEmail),
     });
@@ -399,7 +486,35 @@ router.post('/signin', async (req, res) => {
 // ─────────────────────────────────────────────
 router.post('/oauth', async (req, res) => {
   try {
-    const { provider, providerId, email, name, avatar } = req.body;
+    const { provider, idToken, accessToken } = req.body || {};
+
+    let providerId = null;
+    let email = null;
+    let name = undefined;
+    let avatar = undefined;
+
+    if (provider === 'google') {
+      try {
+        const verified = await verifyGoogleOAuthToken({ idToken, accessToken });
+        providerId = verified.providerId;
+        email = verified.email;
+        name = verified.name;
+        avatar = verified.avatar;
+      } catch (verifyErr) {
+        console.warn('[OAUTH GOOGLE VERIFY ERROR]', verifyErr.message);
+        return res.status(401).json({ message: 'Invalid or expired Google token' });
+      }
+    } else if (provider === 'apple') {
+      providerId = req.body?.providerId ? String(req.body.providerId) : null;
+      email = req.body?.email ? String(req.body.email).trim().toLowerCase() : null;
+      name = req.body?.name;
+      avatar = req.body?.avatar;
+      if (!providerId) {
+        return res.status(400).json({ message: 'Apple providerId is required' });
+      }
+    } else {
+      return res.status(400).json({ message: 'Unsupported OAuth provider' });
+    }
 
     // 1. Find user by OAuth provider ID
     let user = await User.findOne({
@@ -663,14 +778,13 @@ router.post('/send-otp', async (req, res) => {
       });
 
       const emailResult = await sendLoginOtpEmail(cleanIdentifier, otp);
-      console.log(`[SEND OTP] Email OTP for ${cleanIdentifier}: ${otp} (sent via Resend: ${emailResult.success})`);
+      console.log(`[SEND OTP] Email OTP sent to ${cleanIdentifier} (sent via Resend: ${emailResult.success})`);
 
       return res.json({
         message: emailResult.success
           ? 'OTP sent to your email'
           : 'OTP generated. Check your email.',
         emailSent: emailResult.success,
-        ...(process.env.NODE_ENV !== 'production' || !process.env.RESEND_API_KEY ? { devOtp: otp } : {}),
       });
     }
   } catch (err) {
@@ -744,7 +858,12 @@ router.post('/verify-otp', async (req, res) => {
     }
 
     if (!isValid) {
-      return res.status(400).json({ message: 'Invalid OTP code. Please check and try again.' });
+      const deleted = await recordFailedOtpAttempt(otpEntry);
+      return res.status(400).json({
+        message: deleted
+          ? 'Too many invalid attempts. OTP deleted; please request a new one.'
+          : 'Invalid OTP code. Please check and try again.',
+      });
     }
 
     // OTP verified — clean up
@@ -878,12 +997,10 @@ router.post('/request-password-reset', async (req, res) => {
       expiresAt: new Date(Date.now() + 10 * 60 * 1000),
     });
 
-    console.log(`[RESET] Generated reset OTP for ${cleanEmail}: ${otp}`);
+    console.log(`[RESET] Generated reset OTP for ${cleanEmail}`);
 
     // Send email using Resend API
     const emailResult = await sendResetPasswordOtpEmail(cleanEmail, otp);
-
-    const isDev = process.env.NODE_ENV !== 'production' || !process.env.RESEND_API_KEY;
 
     return res.json({
       success: true,
@@ -893,7 +1010,6 @@ router.post('/request-password-reset', async (req, res) => {
         ? 'Verification code generated. (RESEND_API_KEY is not configured in server/.env)'
         : 'Verification code generated. (Resend email delivery issue)',
       emailSent: emailResult.success,
-      ...(isDev ? { devOtp: otp } : {}),
     });
   } catch (err) {
     console.error('[RESET ERROR]', err);
@@ -935,12 +1051,17 @@ router.post('/verify-reset-otp', async (req, res) => {
 
     const isValid = await bcrypt.compare(cleanCode, otpEntry.code);
     if (!isValid) {
-      return res.status(400).json({ message: 'Invalid verification code. Please check and try again.' });
+      const deleted = await recordFailedOtpAttempt(otpEntry);
+      return res.status(400).json({
+        message: deleted
+          ? 'Too many invalid attempts. Verification code deleted; please request a new one.'
+          : 'Invalid verification code. Please check and try again.',
+      });
     }
 
-    // OTP verified! Generate a signed reset token valid for 15 minutes
+    // OTP verified! Generate a signed one-time reset token valid for 15 minutes
     const resetToken = jwt.sign(
-      { email: cleanEmail, purpose: 'reset_password' },
+      { email: cleanEmail, purpose: 'reset_password', otpId: String(otpEntry._id) },
       process.env.JWT_SECRET || 'leteski-reset-secret',
       { expiresIn: '15m' }
     );
@@ -975,12 +1096,19 @@ router.post('/reset-password', async (req, res) => {
 
     let authorized = false;
 
-    // 1. Check via resetToken if provided
+    // 1. Check via one-time resetToken if provided
     if (resetToken) {
       try {
         const decoded = jwt.verify(resetToken, process.env.JWT_SECRET || 'leteski-reset-secret');
-        if (decoded.purpose === 'reset_password' && decoded.email === cleanEmail) {
-          authorized = true;
+        if (decoded.purpose === 'reset_password' && decoded.email === cleanEmail && decoded.otpId) {
+          const activeOtp = await Otp.findOne({
+            _id: decoded.otpId,
+            identifier: cleanEmail,
+            purpose: 'reset_password',
+          });
+          if (activeOtp && activeOtp.expiresAt >= new Date()) {
+            authorized = true;
+          }
         }
       } catch (tokenErr) {
         // Token expired or invalid
@@ -995,7 +1123,11 @@ router.post('/reset-password', async (req, res) => {
       });
       if (otpEntry && otpEntry.expiresAt >= new Date()) {
         const isValid = await bcrypt.compare(String(code).trim(), otpEntry.code);
-        if (isValid) authorized = true;
+        if (isValid) {
+          authorized = true;
+        } else {
+          await recordFailedOtpAttempt(otpEntry);
+        }
       }
     }
 

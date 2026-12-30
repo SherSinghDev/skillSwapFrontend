@@ -50,11 +50,13 @@ interface AuthContextValue {
   signUp: (email: string, password: string, name: string, username: string, extra?: { phone?: string; phoneToken?: string; otpCode?: string }) => Promise<any>;
   signInWithOtp: (identifier: string, code: string) => Promise<any>;
   signInWithOAuth: (provider: 'google' | 'apple', data: {
-    providerId: string;
-    email: string;
+    idToken?: string;
+    accessToken?: string;
+    providerId?: string;
+    email?: string;
     name?: string;
     avatar?: string;
-  }) => Promise<void>;
+  }) => Promise<any>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   refreshAuth: () => Promise<void>;
@@ -316,6 +318,7 @@ export const [AuthProvider, useAuth] = createContextHook<AuthContextValue>(() =>
     } else {
       logLogin(String(provider || 'google'));
     }
+    return result;
   }, [saveToken]);
 
 

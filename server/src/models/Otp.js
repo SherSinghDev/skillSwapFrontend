@@ -26,6 +26,10 @@ const OtpSchema = new mongoose.Schema(
             default: 'auth',
             index: true,
         },
+        attempts: {
+            type: Number,
+            default: 0,
+        },
         expiresAt: {
             type: Date,
             required: true,
