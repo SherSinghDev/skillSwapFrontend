@@ -24,6 +24,7 @@ const blogRoutes = require('./controllers/blogs');
 const communityRoutes = require('./controllers/community');
 const { s3UploadServeMiddleware } = require('./utils/s3Storage');
 const { requireAuth, optionalAuth } = require('./middleware/auth');
+const { buildSitemapXml } = require('./utils/sitemap');
 const Review = require('./models/Review');
 // let Users = require('./models/User')
 
@@ -94,6 +95,8 @@ app.use(async (req, res, next) => {
         p === '/verifications/linkedin/auth' ||
         p === '/verifications/linkedin/callback' ||
         (m === 'GET' && (
+            p === '/sitemap.xml' ||
+            p === '/api/sitemap.xml' ||
             p.startsWith('/payments/checkout') ||
             p.startsWith('/payments/subscription-return') ||
             p.startsWith('/payments/cashfree-return') ||
@@ -162,6 +165,18 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/blogs', blogRoutes);
 app.use('/community', communityRoutes);
 app.use('/api/community', communityRoutes);
+
+app.get(['/sitemap.xml', '/api/sitemap.xml'], async (req, res) => {
+    try {
+        const xml = await buildSitemapXml();
+        res.set('Content-Type', 'application/xml; charset=utf-8');
+        res.set('Cache-Control', 'public, max-age=300');
+        return res.send(xml);
+    } catch (err) {
+        console.error('[Sitemap GET Error]', err?.message || err);
+        return res.status(500).type('text/plain').send('Failed to generate sitemap');
+    }
+});
 
 // app.get('/data', async (req, res) => {
 //     await Review.updateMany({}, {

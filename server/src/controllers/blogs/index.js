@@ -1,6 +1,7 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const Blog = require('../../models/Blog');
+const { syncSitemapFiles } = require('../../utils/sitemap');
 
 const router = express.Router();
 
@@ -152,6 +153,7 @@ router.post('/', requireAdminAuth, async (req, res) => {
       content: sanitizeContent(body.content),
     });
 
+    syncSitemapFiles().catch((err) => console.warn('[Blogs POST / Sitemap Sync Error]', err?.message || err));
     return res.status(201).json({ success: true, blog: blogDoc });
   } catch (err) {
     console.error('[Blogs POST / Error]', err?.message || err);
@@ -207,6 +209,7 @@ router.put('/:id', requireAdminAuth, async (req, res) => {
       { new: true, upsert: true }
     ).lean();
 
+    syncSitemapFiles().catch((err) => console.warn('[Blogs PUT /:id Sitemap Sync Error]', err?.message || err));
     return res.json({ success: true, blog: updated });
   } catch (err) {
     console.error('[Blogs PUT /:id Error]', err?.message || err);
@@ -241,6 +244,7 @@ router.patch('/:id/featured', requireAdminAuth, async (req, res) => {
 
     blog.featured = typeof featured === 'boolean' ? featured : !blog.featured;
     await blog.save();
+    syncSitemapFiles().catch((err) => console.warn('[Blogs PATCH /:id/featured Sitemap Sync Error]', err?.message || err));
     return res.json({ success: true, blog });
   } catch (err) {
     console.error('[Blogs PATCH /:id/featured Error]', err?.message || err);
@@ -256,6 +260,7 @@ router.delete('/:id', requireAdminAuth, async (req, res) => {
   try {
     const targetId = String(req.params.id || '').trim();
     await Blog.deleteOne({ id: targetId });
+    syncSitemapFiles().catch((err) => console.warn('[Blogs DELETE /:id Sitemap Sync Error]', err?.message || err));
     return res.json({ success: true });
   } catch (err) {
     console.error('[Blogs DELETE /:id Error]', err?.message || err);
