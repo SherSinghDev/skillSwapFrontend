@@ -161,6 +161,18 @@ export default function BlogPostDetailScreen() {
     };
   }, [schemaJsonString]);
 
+  // Ensure document.title & meta description update immediately on web when async blog loads
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined' || !post) return;
+    const title = post.seoTitle?.trim() || `${post.title} — Leteski Blog & Guides`;
+    const desc = post.seoDescription?.trim() || post.excerpt || '';
+    document.title = title;
+    const descMeta = document.head.querySelector('meta[name="description"]');
+    if (descMeta && desc) {
+      descMeta.setAttribute('content', desc);
+    }
+  }, [post]);
+
   // Handle inline links (internal routes & external backlinks)
   const handleInlineLinkPress = (href: string) => {
     const clean = String(href || '').trim();

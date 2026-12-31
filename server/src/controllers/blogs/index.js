@@ -86,6 +86,127 @@ router.get('/', async (req, res) => {
   }
 });
 
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/**
+ * GET /api/blogs/seo/:slug
+ * Returns full SEO HTML (title, meta description, OG tags, JSON-LD, article body)
+ * for search engine & social crawlers on dynamic /blogs/:slug URLs.
+ */
+router.get('/seo/:slug', async (req, res) => {
+  try {
+    const key = String(req.params.slug || '').trim().toLowerCase();
+    const blog = await Blog.findOne({
+      $or: [{ slug: key }, { id: req.params.slug }],
+    }).lean();
+
+    if (!blog) {
+      return res
+        .status(404)
+        .type('text/html; charset=utf-8')
+        .send('<!DOCTYPE html><html lang="en"><head><title>Article Not Found — Leteski</title><meta name="robots" content="noindex" /></head><body><h1>Article Not Found</h1></body></html>');
+    }
+
+    const pageUrl = `https://leteski.com/blogs/${encodeURIComponent(blog.slug)}`;
+    const metaTitle = (blog.seoTitle && blog.seoTitle.trim()) || `${blog.title} — Leteski Blog & Guides`;
+    const metaDesc = (blog.seoDescription && blog.seoDescription.trim()) || blog.excerpt || '';
+    const metaKeywords =
+      (blog.seoKeywords && blog.seoKeywords.trim()) ||
+      (Array.isArray(blog.tags) ? blog.tags.join(', ') : '');
+    const coverImage = blog.coverImage || 'https://leteski.com/logo-web.png';
+
+    let schemaJson = '';
+    if (blog.seoSchema && blog.seoSchema.trim()) {
+      try {
+        schemaJson = JSON.stringify(JSON.parse(blog.seoSchema.trim()));
+      } catch {
+        schemaJson = '';
+      }
+    }
+    if (!schemaJson) {
+      schemaJson = JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
+        headline: blog.title,
+        description: metaDesc,
+        image: coverImage,
+        datePublished: blog.createdAt ? new Date(blog.createdAt).toISOString().slice(0, 10) : undefined,
+        dateModified: blog.updatedAt ? new Date(blog.updatedAt).toISOString().slice(0, 10) : undefined,
+        author: { '@type': 'Person', name: blog.author?.name || 'Leteski Editorial' },
+        publisher: {
+          '@type': 'Organization',
+          name: 'Leteski',
+          url: 'https://leteski.com',
+          logo: { '@type': 'ImageObject', url: 'https://leteski.com/logo-web.webp' },
+        },
+      });
+    }
+
+    const sectionsHtml = (Array.isArray(blog.content) ? blog.content : [])
+      .map((sec) => {
+        const parts = [];
+        if (sec.heading) parts.push(`<h2>${escapeHtml(sec.heading)}</h2>`);
+        if (sec.subheading) parts.push(`<h3>${escapeHtml(sec.subheading)}</h3>`);
+        if (Array.isArray(sec.paragraphs)) {
+          sec.paragraphs.forEach((p) => parts.push(`<p>${escapeHtml(p)}</p>`));
+        }
+        if (sec.quote) parts.push(`<blockquote>${escapeHtml(sec.quote)}</blockquote>`);
+        if (Array.isArray(sec.keyTakeaways) && sec.keyTakeaways.length > 0) {
+          parts.push(`<ul>${sec.keyTakeaways.map((k) => `<li>${escapeHtml(k)}</li>`).join('')}</ul>`);
+        }
+        return `<section>${parts.join('\n')}</section>`;
+      })
+      .join('\n');
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${escapeHtml(metaTitle)}</title>
+  <meta name="description" content="${escapeHtml(metaDesc)}" />
+  ${metaKeywords ? `<meta name="keywords" content="${escapeHtml(metaKeywords)}" />` : ''}
+  <link rel="canonical" href="${escapeHtml(pageUrl)}" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Leteski" />
+  <meta property="og:title" content="${escapeHtml(metaTitle)}" />
+  <meta property="og:description" content="${escapeHtml(metaDesc)}" />
+  <meta property="og:image" content="${escapeHtml(coverImage)}" />
+  <meta property="og:url" content="${escapeHtml(pageUrl)}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${escapeHtml(metaTitle)}" />
+  <meta name="twitter:description" content="${escapeHtml(metaDesc)}" />
+  <meta name="twitter:image" content="${escapeHtml(coverImage)}" />
+  <script type="application/ld+json">${schemaJson}</script>
+</head>
+<body>
+  <main>
+    <article>
+      <h1>${escapeHtml(blog.title)}</h1>
+      <p>${escapeHtml(blog.excerpt)}</p>
+      ${sectionsHtml}
+    </article>
+  </main>
+</body>
+</html>`;
+
+    res.set('Cache-Control', 'public, max-age=300');
+    return res.type('text/html; charset=utf-8').send(html);
+  } catch (err) {
+    console.error('[Blogs GET /seo/:slug Error]', err?.message || err);
+    return res.status(500).type('text/plain').send('Failed to render blog SEO');
+  }
+});
+
 /**
  * GET /api/blogs/:slug
  * Public endpoint returning a single blog by slug or id.
