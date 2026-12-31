@@ -70,7 +70,8 @@ const SECTIONS: { title: string; body: string }[] = [
 ];
 
 export default function TermsScreen() {
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: rawWindowWidth } = useWindowDimensions();
+  const windowWidth = rawWindowWidth > 0 ? rawWindowWidth : 1280;
   const isSmallScreen = windowWidth < 600;
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
   return (

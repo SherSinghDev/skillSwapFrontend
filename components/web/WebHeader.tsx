@@ -24,7 +24,8 @@ interface WebHeaderProps {
 export function WebHeader({ activeRoute }: WebHeaderProps) {
   const router = useRouter();
   const { isAuthenticated } = useAuth();
-  const { width } = useWindowDimensions();
+  const { width: rawWidth } = useWindowDimensions();
+  const width = rawWidth > 0 ? rawWidth : 1280;
   const isMobile = width < 900;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -58,14 +59,29 @@ export function WebHeader({ activeRoute }: WebHeaderProps) {
             accessibilityLabel="Go to Leteski Homepage"
           >
           <View style={[styles.logoImageWrapper, isMobile && styles.logoImageWrapperMobile]}>
-            <Image
-              source={APP_LOGO}
-              style={[styles.logoImage, isMobile && styles.logoImageMobile]}
-              resizeMode="contain"
-              {...(Platform.OS === 'web'
-                ? { loading: 'eager', decoding: 'auto', fetchPriority: 'high' }
-                : {})}
-            />
+            {Platform.OS === 'web' ? (
+              <img
+                src="/logo-web.webp"
+                alt="Leteski"
+                width={isMobile ? 32 : 38}
+                height={isMobile ? 32 : 38}
+                loading="eager"
+                decoding="async"
+                style={{
+                  width: isMobile ? 32 : 38,
+                  height: isMobile ? 32 : 38,
+                  borderRadius: isMobile ? 8 : 10,
+                  objectFit: 'contain',
+                  display: 'block',
+                }}
+              />
+            ) : (
+              <Image
+                source={APP_LOGO}
+                style={[styles.logoImage, isMobile && styles.logoImageMobile]}
+                resizeMode="contain"
+              />
+            )}
           </View>
           <View style={styles.logoTextWrapper}>
             <Text style={[styles.logoText, isMobile && styles.logoTextMobile]}>

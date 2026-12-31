@@ -34,7 +34,7 @@ export default function Root({ children }: PropsWithChildren) {
                 window.addEventListener('keydown', loadGtag, { passive: true, once: true });
                 window.addEventListener('scroll', loadGtag, { passive: true, once: true });
                 window.addEventListener('load', function() {
-                  setTimeout(loadGtag, 10000);
+                  setTimeout(loadGtag, 20000);
                 });
               })();
             `,

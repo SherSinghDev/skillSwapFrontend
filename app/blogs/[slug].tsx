@@ -38,7 +38,8 @@ import { BlogAuthorModal, BlogAuthorInfo } from '@/components/web/BlogAuthorModa
 export default function BlogPostDetailScreen() {
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { width } = useWindowDimensions();
+  const { width: rawWidth } = useWindowDimensions();
+  const width = rawWidth > 0 ? rawWidth : 1280;
 
   const isDesktop = width >= 1024;
   const isTablet = width >= 768 && width < 1024;

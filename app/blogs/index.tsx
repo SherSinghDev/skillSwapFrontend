@@ -50,7 +50,8 @@ const WebH2 = ({ style, children, ...props }: any) => (
 
 export default function BlogsPage() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width: rawWidth } = useWindowDimensions();
+  const width = rawWidth > 0 ? rawWidth : 1280;
 
   const isDesktop = width >= 1024;
   const isTablet = width >= 768 && width < 1024;

@@ -174,7 +174,8 @@ const FAQ_SCHEMA = {
 };
 
 export default function HelpScreen() {
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: rawWindowWidth } = useWindowDimensions();
+  const windowWidth = rawWindowWidth > 0 ? rawWindowWidth : 1280;
   const isSmallScreen = windowWidth < 600;
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);

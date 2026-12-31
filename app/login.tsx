@@ -40,7 +40,8 @@ const WebH2 = ({ style, children, ...props }: any) => (
 export default function LoginScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ flow?: string; mode?: string }>();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: rawWindowWidth } = useWindowDimensions();
+  const windowWidth = rawWindowWidth > 0 ? rawWindowWidth : 1280;
   const isSmallScreen = windowWidth < 600;
   const styles = useMemo(() => createStyles(isSmallScreen), [isSmallScreen]);
   const auth = useAuth();
@@ -964,12 +965,29 @@ export default function LoginScreen() {
 
             <View style={styles.logoContainer}>
               <View style={styles.logoWrapper}>
-                <Image
-                  source={APP_LOGO}
-                  style={styles.logo}
-                  resizeMode="contain"
-                  {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto', fetchPriority: 'high' } : {})}
-                />
+                {Platform.OS === 'web' ? (
+                  <img
+                    src="/logo-web.webp"
+                    alt="Leteski"
+                    width={isSmallScreen ? 48 : 76}
+                    height={isSmallScreen ? 48 : 76}
+                    loading="eager"
+                    decoding="async"
+                    style={{
+                      width: isSmallScreen ? 48 : 76,
+                      height: isSmallScreen ? 48 : 76,
+                      borderRadius: isSmallScreen ? 14 : 20,
+                      objectFit: 'contain',
+                      display: 'block',
+                    }}
+                  />
+                ) : (
+                  <Image
+                    source={APP_LOGO}
+                    style={styles.logo}
+                    resizeMode="contain"
+                  />
+                )}
               </View>
               <Sparkles size={24} color="#FFFFFF" style={styles.sparkle1} />
               <Sparkles size={16} color="rgba(255,255,255,0.6)" style={styles.sparkle2} />

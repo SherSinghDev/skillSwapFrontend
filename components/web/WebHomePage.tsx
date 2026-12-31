@@ -432,7 +432,8 @@ const MAIN_CATEGORIES = [
 export default function WebHomePage() {
   const router = useRouter();
   const { user, isAuthenticated } = useAuth();
-  const { width } = useWindowDimensions();
+  const { width: rawWidth } = useWindowDimensions();
+  const width = rawWidth > 0 ? rawWidth : 1280;
 
   const isDesktop = width >= 1024;
   const isTablet = width >= 768 && width < 1024;
@@ -446,7 +447,7 @@ export default function WebHomePage() {
   const [selectedBlogAuthor, setSelectedBlogAuthor] = useState<BlogAuthorInfo | null>(null);
   const [isLoadingPosts, setIsLoadingPosts] = useState<boolean>(true);
   const [categoriesY, setCategoriesY] = useState<number>(0);
-  const [isHydrated, setIsHydrated] = useState<boolean>(Platform.OS !== 'web');
+  const [isHydrated] = useState<boolean>(true);
   const [expandedFaqs, setExpandedFaqs] = useState<Record<string, boolean>>({ 'faq-1': true });
 
   const toggleFaq = useCallback((id: string) => {
@@ -454,19 +455,6 @@ export default function WebHomePage() {
       ...prev,
       [id]: !prev[id],
     }));
-  }, []);
-
-  // Defer mounting below-the-fold cards on web to eliminate Total Blocking Time (TBT)
-  useEffect(() => {
-    if (Platform.OS === 'web') {
-      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-        const handle = (window as any).requestIdleCallback(() => setIsHydrated(true), { timeout: 80 });
-        return () => (window as any).cancelIdleCallback(handle);
-      } else {
-        const timer = setTimeout(() => setIsHydrated(true), 30);
-        return () => clearTimeout(timer);
-      }
-    }
   }, []);
 
   // Sync blogs from local/admin storage (cached in sessionStorage + deferred to idle/scroll)
@@ -809,12 +797,29 @@ export default function WebHomePage() {
                 accessibilityRole="link"
               >
               <View style={[styles.logoImageWrapper, isMobile && styles.logoImageWrapperMobile]}>
-                <Image
-                  source={APP_LOGO}
-                  style={[styles.logoImage, isMobile && styles.logoImageMobile]}
-                  resizeMode="contain"
-                  {...(Platform.OS === 'web' ? { loading: 'eager', decoding: 'auto', fetchPriority: 'high' } : {})}
-                />
+                {Platform.OS === 'web' ? (
+                  <img
+                    src="/logo-web.webp"
+                    alt="Leteski"
+                    width={isMobile ? 32 : 40}
+                    height={isMobile ? 32 : 40}
+                    loading="eager"
+                    decoding="async"
+                    style={{
+                      width: isMobile ? 32 : 40,
+                      height: isMobile ? 32 : 40,
+                      borderRadius: isMobile ? 8 : 10,
+                      objectFit: 'contain',
+                      display: 'block',
+                    }}
+                  />
+                ) : (
+                  <Image
+                    source={APP_LOGO}
+                    style={[styles.logoImage, isMobile && styles.logoImageMobile]}
+                    resizeMode="contain"
+                  />
+                )}
               </View>
               <View style={styles.logoTextWrapper}>
                 <Text style={[styles.logoText, isMobile && styles.logoTextMobile]}>

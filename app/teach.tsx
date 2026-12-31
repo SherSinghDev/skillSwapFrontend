@@ -131,7 +131,8 @@ const TEACH_SCHEMA = {
 export default function TeachScreen() {
   const router = useRouter();
   const { isAuthenticated } = useAuth();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: rawWindowWidth } = useWindowDimensions();
+  const windowWidth = rawWindowWidth > 0 ? rawWindowWidth : 1280;
   const isMobile = windowWidth < 800;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
