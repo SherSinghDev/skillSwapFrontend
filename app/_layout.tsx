@@ -4,8 +4,8 @@ import { Stack, useRouter, useSegments, useRootNavigationState, usePathname } fr
 import Head from "expo-router/head";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect, useMemo } from "react";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { StyleSheet, ActivityIndicator, View, Platform, PermissionsAndroid } from "react-native";
+import { RootContainer } from "@/components/RootContainer";
 import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { AuthProvider, useAuth } from "../providers/auth";
@@ -523,8 +523,6 @@ function RootLayoutNav() {
 import { EarningsProvider } from "../providers/earnings";
 import { AlertProvider } from "../providers/alert";
 import { SocketProvider } from "../providers/socket";
-
-const RootContainer = (Platform.OS === 'web' ? View : GestureHandlerRootView) as any;
 
 export default function RootLayout() {
   useEffect(() => {

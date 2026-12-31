@@ -58,9 +58,8 @@ import {
 } from 'lucide-react-native';
 import Colors from '@/constants/colors';
 import { useAuth } from '@/providers/auth';
-import { getSkillsWithUsers } from '@/mocks/data';
 import { resolveImageUrl, DEFAULT_MOCK_AVATAR } from '@/lib/resolveImageUrl';
-import { BLOG_POSTS, BlogPost, getPersistedBlogs } from '@/constants/blogs';
+import type { BlogPost } from '@/constants/blogs';
 import { HOMEPAGE_FAQS, HOMEPAGE_FAQ_SCHEMA } from '@/constants/faqs';
 import type { BlogAuthorInfo } from '@/components/web/BlogAuthorModal';
 
@@ -443,7 +442,7 @@ export default function WebHomePage() {
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('All');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [realPosts, setRealPosts] = useState<SkillPost[]>(LATEST_POSTS);
-  const [homeBlogs, setHomeBlogs] = useState<BlogPost[]>(BLOG_POSTS);
+  const [homeBlogs, setHomeBlogs] = useState<BlogPost[]>([]);
   const [selectedBlogAuthor, setSelectedBlogAuthor] = useState<BlogAuthorInfo | null>(null);
   const [isLoadingPosts, setIsLoadingPosts] = useState<boolean>(true);
   const [categoriesY, setCategoriesY] = useState<number>(0);
@@ -488,13 +487,14 @@ export default function WebHomePage() {
 
     const fetchBlogs = async () => {
       try {
+        const { getPersistedBlogs, BLOG_POSTS } = await import('@/constants/blogs');
         const stored = await getPersistedBlogs();
-        if (isMounted && stored && stored.length > 0) {
-          const topBlogs = stored.slice(0, 6);
-          setHomeBlogs(topBlogs);
+        const resolved = stored && stored.length > 0 ? stored.slice(0, 6) : BLOG_POSTS.slice(0, 6);
+        if (isMounted && resolved.length > 0) {
+          setHomeBlogs(resolved);
           if (Platform.OS === 'web' && typeof window !== 'undefined' && window.sessionStorage) {
             try {
-              window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: topBlogs }));
+              window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: resolved }));
             } catch {}
           }
         }
@@ -600,6 +600,7 @@ export default function WebHomePage() {
 
     const fetchSkills = async () => {
       try {
+        const { getSkillsWithUsers } = await import('@/mocks/data');
         const skills = await getSkillsWithUsers();
         if (skills && Array.isArray(skills) && skills.length > 0 && isMounted) {
           const mapped: SkillPost[] = skills.slice(0, 12).map((s, idx) => {
