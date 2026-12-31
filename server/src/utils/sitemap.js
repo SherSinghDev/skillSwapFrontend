@@ -34,16 +34,35 @@ function formatDate(value) {
   }
 }
 
-async function buildSitemapXml() {
-  const blogs = await Blog.find({}, 'slug updatedAt createdAt').sort({ updatedAt: -1 }).lean();
+const PUBLISHED_BLOG_FILTER = {
+  $and: [
+    { status: { $nin: ['draft', 'unpublished', 'archived'] } },
+    { isPublished: { $ne: false } },
+  ],
+};
+
+function renderUrlEntriesXml(entries) {
+  const urlsXml = entries
+    .map(
+      (u) => `  <url>
+    <loc>${escapeXml(u.loc)}</loc>
+    <lastmod>${escapeXml(u.lastmod)}</lastmod>
+    <changefreq>${escapeXml(u.changefreq)}</changefreq>
+    <priority>${escapeXml(u.priority)}</priority>
+  </url>`
+    )
+    .join('\n');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlsXml}\n</urlset>`;
+}
+
+async function getPublishedBlogEntries() {
+  const blogs = await Blog.find(PUBLISHED_BLOG_FILTER, 'slug updatedAt createdAt')
+    .sort({ updatedAt: -1 })
+    .lean();
 
   const seenLocs = new Set();
   const entries = [];
-
-  for (const item of STATIC_SITEMAP_URLS) {
-    seenLocs.add(item.loc);
-    entries.push(item);
-  }
 
   for (const blog of blogs) {
     const slug = String(blog?.slug || '').trim().toLowerCase();
@@ -59,44 +78,56 @@ async function buildSitemapXml() {
     });
   }
 
-  const urlsXml = entries
-    .map(
-      (u) => `  <url>
-    <loc>${escapeXml(u.loc)}</loc>
-    <lastmod>${escapeXml(u.lastmod)}</lastmod>
-    <changefreq>${escapeXml(u.changefreq)}</changefreq>
-    <priority>${escapeXml(u.priority)}</priority>
-  </url>`
-    )
-    .join('\n');
+  return entries;
+}
 
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlsXml}\n</urlset>`;
+async function buildSitemapXml() {
+  const blogEntries = await getPublishedBlogEntries();
+  const seenLocs = new Set();
+  const entries = [];
+
+  for (const item of [...STATIC_SITEMAP_URLS, ...blogEntries]) {
+    if (seenLocs.has(item.loc)) continue;
+    seenLocs.add(item.loc);
+    entries.push(item);
+  }
+
+  return renderUrlEntriesXml(entries);
+}
+
+async function buildBlogsSitemapXml() {
+  const blogEntries = await getPublishedBlogEntries();
+  return renderUrlEntriesXml(blogEntries);
 }
 
 async function syncSitemapFiles() {
-  const xml = await buildSitemapXml();
+  const [xml, blogsXml] = await Promise.all([buildSitemapXml(), buildBlogsSitemapXml()]);
   const repoRoot = path.resolve(__dirname, '../../..');
-  const candidateTargets = [
-    process.env.SITEMAP_OUTPUT_PATH,
-    path.join(repoRoot, 'public', 'sitemap.xml'),
-    path.join(repoRoot, 'dist', 'sitemap.xml'),
-  ].filter(Boolean);
+  const writePairs = [
+    [process.env.SITEMAP_OUTPUT_PATH, xml],
+    [path.join(repoRoot, 'public', 'sitemap.xml'), xml],
+    [path.join(repoRoot, 'dist', 'sitemap.xml'), xml],
+    [process.env.BLOGS_SITEMAP_OUTPUT_PATH, blogsXml],
+    [path.join(repoRoot, 'public', 'blogs-sitemap.xml'), blogsXml],
+    [path.join(repoRoot, 'dist', 'blogs-sitemap.xml'), blogsXml],
+  ].filter(([filePath]) => Boolean(filePath));
 
-  for (const filePath of candidateTargets) {
+  for (const [filePath, content] of writePairs) {
     try {
       const dir = path.dirname(filePath);
       if (fs.existsSync(dir)) {
-        fs.writeFileSync(filePath, xml, 'utf8');
+        fs.writeFileSync(filePath, content, 'utf8');
       }
     } catch (err) {
       console.warn(`[Sitemap] Could not write ${filePath}:`, err?.message || err);
     }
   }
 
-  return xml;
+  return { xml, blogsXml };
 }
 
 module.exports = {
   buildSitemapXml,
+  buildBlogsSitemapXml,
   syncSitemapFiles,
 };

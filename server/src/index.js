@@ -24,7 +24,7 @@ const blogRoutes = require('./controllers/blogs');
 const communityRoutes = require('./controllers/community');
 const { s3UploadServeMiddleware } = require('./utils/s3Storage');
 const { requireAuth, optionalAuth } = require('./middleware/auth');
-const { buildSitemapXml } = require('./utils/sitemap');
+const { buildSitemapXml, buildBlogsSitemapXml } = require('./utils/sitemap');
 const Review = require('./models/Review');
 // let Users = require('./models/User')
 
@@ -97,6 +97,8 @@ app.use(async (req, res, next) => {
         (m === 'GET' && (
             p === '/sitemap.xml' ||
             p === '/api/sitemap.xml' ||
+            p === '/blogs-sitemap.xml' ||
+            p === '/api/blogs-sitemap.xml' ||
             p.startsWith('/payments/checkout') ||
             p.startsWith('/payments/subscription-return') ||
             p.startsWith('/payments/cashfree-return') ||
@@ -175,6 +177,18 @@ app.get(['/sitemap.xml', '/api/sitemap.xml'], async (req, res) => {
     } catch (err) {
         console.error('[Sitemap GET Error]', err?.message || err);
         return res.status(500).type('text/plain').send('Failed to generate sitemap');
+    }
+});
+
+app.get(['/blogs-sitemap.xml', '/api/blogs-sitemap.xml'], async (req, res) => {
+    try {
+        const xml = await buildBlogsSitemapXml();
+        res.set('Content-Type', 'application/xml; charset=utf-8');
+        res.set('Cache-Control', 'public, max-age=300');
+        return res.send(xml);
+    } catch (err) {
+        console.error('[Blogs Sitemap GET Error]', err?.message || err);
+        return res.status(500).type('text/plain').send('Failed to generate blogs sitemap');
     }
 });
 
