@@ -12,7 +12,7 @@ const {
   getS3ObjectStream,
 } = require('../../utils/s3Storage');
 
-const STREAM_SECRET = process.env.JWT_SECRET || process.env.STREAM_SECRET || 'leteski-course-stream-secret';
+const STREAM_SECRET = process.env.STREAM_SECRET || process.env.JWT_SECRET;
 
 function createStreamToken(courseId, lectureId, userId = '', expiresInSec = 7200) {
   const exp = Math.floor(Date.now() / 1000) + expiresInSec;

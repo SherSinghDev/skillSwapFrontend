@@ -6,7 +6,9 @@ const { syncSitemapFiles } = require('../../utils/sitemap');
 const router = express.Router();
 
 function getAdminJwtSecret() {
-  return process.env.ADMIN_JWT_SECRET || process.env.JWT_SECRET || 'leteski-secret-key';
+  const secret = process.env.ADMIN_JWT_SECRET || process.env.JWT_SECRET;
+  if (!secret) throw new Error('JWT_SECRET environment variable is required');
+  return secret;
 }
 
 function requireAdminAuth(req, res, next) {

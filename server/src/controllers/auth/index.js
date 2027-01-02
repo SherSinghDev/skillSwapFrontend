@@ -522,11 +522,11 @@ router.post('/oauth', async (req, res) => {
       oauthProviderId: providerId,
     });
 
-    // 2. If not found by OAuth ID, try finding user by email
+    // 2. If not found by OAuth ID, try finding an existing VERIFIED user by email
     if (!user && email) {
-      user = await User.findOne({ email: email.toLowerCase() });
+      user = await User.findOne({ email: email.toLowerCase(), isEmailVerified: true });
       if (user) {
-        // Link OAuth credentials to existing user account
+        // Link OAuth credentials to existing verified user account
         user.oauthProvider = provider;
         user.oauthProviderId = providerId;
         if (avatar && !user.avatarUrl) {
@@ -638,15 +638,14 @@ router.post('/complete-profile', requireAuth, async (req, res) => {
         }
       }
 
-      user.email = cleanEmail;
-      user.verifications = user.verifications || {};
-      if (emailVerifiedByToken || alreadyVerifiedSameEmail) {
-        user.isEmailVerified = true;
-        user.verifications.email = { status: 'verified', verifiedAt: user.verifications.email?.verifiedAt || new Date() };
-      } else {
-        user.isEmailVerified = false;
-        user.verifications.email = { status: 'none' };
+      if (!emailVerifiedByToken && !alreadyVerifiedSameEmail) {
+        return res.status(400).json({ message: 'Please verify your email with a valid OTP token' });
       }
+
+      user.email = cleanEmail;
+      user.isEmailVerified = true;
+      user.verifications = user.verifications || {};
+      user.verifications.email = { status: 'verified', verifiedAt: user.verifications.email?.verifiedAt || new Date() };
     }
 
     if (phone && String(phone).trim()) {
@@ -1062,7 +1061,7 @@ router.post('/verify-reset-otp', async (req, res) => {
     // OTP verified! Generate a signed one-time reset token valid for 15 minutes
     const resetToken = jwt.sign(
       { email: cleanEmail, purpose: 'reset_password', otpId: String(otpEntry._id) },
-      process.env.JWT_SECRET || 'leteski-reset-secret',
+      process.env.JWT_SECRET,
       { expiresIn: '15m' }
     );
 
@@ -1099,7 +1098,7 @@ router.post('/reset-password', async (req, res) => {
     // 1. Check via one-time resetToken if provided
     if (resetToken) {
       try {
-        const decoded = jwt.verify(resetToken, process.env.JWT_SECRET || 'leteski-reset-secret');
+        const decoded = jwt.verify(resetToken, process.env.JWT_SECRET);
         if (decoded.purpose === 'reset_password' && decoded.email === cleanEmail && decoded.otpId) {
           const activeOtp = await Otp.findOne({
             _id: decoded.otpId,

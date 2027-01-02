@@ -54,6 +54,8 @@ node_modules/
 /*.pdf
 /*.txt
 /apple_iap_*.png
+credentials.json
+expo ssh1/
 *.txt
 !public/robots.txt
 !public/llms.txt

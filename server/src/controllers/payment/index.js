@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const axios = require('axios');
 const User = require('../../models/User');
@@ -96,8 +97,27 @@ async function ensureCashfreePlan(tierKey, tierInfo) {
     }
 }
 
+function verifyCashfreeWebhookSignature(req) {
+    const signature = req.headers['x-webhook-signature'];
+    const timestamp = req.headers['x-webhook-timestamp'];
+    if (!signature || !timestamp || !CASHFREE_SECRET_KEY) {
+        return false;
+    }
+    const rawBody = typeof req.rawBody === 'string' ? req.rawBody : JSON.stringify(req.body || {});
+    const payload = `${timestamp}${rawBody}`;
+    const expected = crypto
+        .createHmac('sha256', CASHFREE_SECRET_KEY)
+        .update(payload)
+        .digest('base64');
+    const sigBuf = Buffer.from(String(signature).trim(), 'utf8');
+    const expBuf = Buffer.from(expected, 'utf8');
+    if (sigBuf.length !== expBuf.length) return false;
+    return crypto.timingSafeEqual(sigBuf, expBuf);
+}
+
 /**
  * Helper: Idempotent order fulfillment for one-time payments
+ * Always verifies payment status and amount directly with Cashfree API.
  */
 async function fulfillPaymentOrder(orderId, cashfreeOrderData = {}) {
     try {
@@ -111,6 +131,32 @@ async function fulfillPaymentOrder(orderId, cashfreeOrderData = {}) {
         if (order.status === 'PAID' && order.creditedAt) {
             const user = await User.findById(order.userId);
             return { success: true, alreadyCredited: true, user };
+        }
+
+        const isAllowedDemo =
+            CASHFREE_ENV !== 'production' &&
+            PROMOTION_PAYMENT_MODE === 'demo' &&
+            cashfreeOrderData?.mode === 'demo' &&
+            cashfreeOrderData?.simulated === true;
+
+        let verifiedOrderData = cashfreeOrderData;
+        if (!isAllowedDemo) {
+            const cfRes = await axios.get(
+                `${CASHFREE_BASE_URL}/orders/${encodeURIComponent(orderId)}`,
+                { headers: getCashfreeHeaders(), timeout: 10000 }
+            );
+            const cfOrder = cfRes.data || {};
+            if (cfOrder.order_status !== 'PAID') {
+                console.warn(`[Fulfill Order] Rejected unverified order ${orderId}: status=${cfOrder.order_status}`);
+                return { success: false, message: `Order status is ${cfOrder.order_status || 'unknown'}` };
+            }
+            const expectedAmount = Number(order.amount || 0);
+            const paidAmount = Number(cfOrder.order_amount || 0);
+            if (expectedAmount > 0 && paidAmount + 0.01 < expectedAmount) {
+                console.warn(`[Fulfill Order] Amount mismatch for ${orderId}: expected=${expectedAmount}, paid=${paidAmount}`);
+                return { success: false, message: 'Paid amount does not match order amount' };
+            }
+            verifiedOrderData = cfOrder;
         }
 
         const user = await User.findById(order.userId);
@@ -239,7 +285,7 @@ async function fulfillPaymentOrder(orderId, cashfreeOrderData = {}) {
 
         order.status = 'PAID';
         order.creditedAt = new Date();
-        order.paymentDetails = cashfreeOrderData;
+        order.paymentDetails = verifiedOrderData;
         await order.save();
 
         // Broadcast real-time socket events
@@ -263,6 +309,7 @@ async function fulfillPaymentOrder(orderId, cashfreeOrderData = {}) {
 
 /**
  * Helper: Idempotent fulfillment for Cashfree recurring subscriptions / autopay
+ * Always verifies subscription status directly with Cashfree API.
  */
 async function fulfillSubscription(subscriptionId, cashfreeSubData = {}) {
     try {
@@ -277,6 +324,27 @@ async function fulfillSubscription(subscriptionId, cashfreeSubData = {}) {
         if (order.status === 'PAID' && order.creditedAt) {
             const user = await User.findById(order.userId);
             return { success: true, alreadyCredited: true, user };
+        }
+
+        const isAllowedDemo =
+            CASHFREE_ENV !== 'production' &&
+            PROMOTION_PAYMENT_MODE === 'demo' &&
+            cashfreeSubData?.mode === 'demo' &&
+            cashfreeSubData?.simulated === true;
+
+        let verifiedSubData = cashfreeSubData;
+        if (!isAllowedDemo) {
+            const cfRes = await axios.get(
+                `${CASHFREE_BASE_URL}/subscriptions/${encodeURIComponent(order.subscriptionId || subscriptionId)}`,
+                { headers: getCashfreeHeaders(), timeout: 10000 }
+            );
+            const cfSub = cfRes.data || {};
+            const subStatus = cfSub.subscription_status || cfSub.status;
+            if (subStatus !== 'ACTIVE' && subStatus !== 'COMPLETED') {
+                console.warn(`[Fulfill Subscription] Rejected unverified subscription ${subscriptionId}: status=${subStatus}`);
+                return { success: false, message: `Subscription status is ${subStatus || 'unknown'}` };
+            }
+            verifiedSubData = cfSub;
         }
 
         const user = await User.findById(order.userId);
@@ -315,7 +383,7 @@ async function fulfillSubscription(subscriptionId, cashfreeSubData = {}) {
 
         order.status = 'PAID';
         order.creditedAt = new Date();
-        order.paymentDetails = cashfreeSubData;
+        order.paymentDetails = verifiedSubData;
         await order.save();
 
         // Broadcast real-time socket events
@@ -944,7 +1012,15 @@ router.post('/verify', async (req, res) => {
             $or: [{ orderId: targetId }, { subscriptionId: targetId }]
         });
 
-        if (order && order.isRecurring) {
+        if (!order) {
+            return res.status(404).json({ success: false, message: 'Order record not found' });
+        }
+
+        if (!req.isAdmin && req.userId && String(order.userId) !== String(req.userId)) {
+            return res.status(403).json({ success: false, message: 'Forbidden' });
+        }
+
+        if (order.isRecurring) {
             const cfRes = await axios.get(
                 `${CASHFREE_BASE_URL}/subscriptions/${order.subscriptionId || targetId}`,
                 { headers: getCashfreeHeaders() }
@@ -952,11 +1028,11 @@ router.post('/verify', async (req, res) => {
             const cfSub = cfRes.data;
             const status = cfSub.subscription_status || cfSub.status;
 
-            if (status === 'ACTIVE' || status === 'COMPLETED' || status === 'BANK_APPROVAL_PENDING' || status === 'INITIALIZED') {
+            if (status === 'ACTIVE' || status === 'COMPLETED') {
                 const result = await fulfillSubscription(order.subscriptionId || targetId, cfSub);
                 return res.json({
-                    success: true,
-                    status: 'ACTIVE',
+                    success: Boolean(result.success),
+                    status,
                     isSubscription: true,
                     user: result.user,
                 });
@@ -978,7 +1054,7 @@ router.post('/verify', async (req, res) => {
         if (cfOrder.order_status === 'PAID') {
             const result = await fulfillPaymentOrder(targetId, cfOrder);
             return res.json({
-                success: true,
+                success: Boolean(result.success),
                 status: 'PAID',
                 user: result.user,
             });
@@ -997,10 +1073,15 @@ router.post('/verify', async (req, res) => {
 
 /**
  * ALL /payments/demo-fulfill
- * Demo / Sandbox simulation endpoint for testing
+ * Demo / Sandbox simulation endpoint for testing (disabled in production)
  */
 router.all('/demo-fulfill', async (req, res) => {
     try {
+        if (CASHFREE_ENV === 'production' || process.env.NODE_ENV === 'production') {
+            if (PROMOTION_PAYMENT_MODE !== 'demo') {
+                return res.status(403).json({ success: false, message: 'Demo fulfillment is disabled in production' });
+            }
+        }
         const orderId = req.query.orderId || req.body?.orderId || req.query.order_id || req.body?.order_id;
         const subscriptionId = req.query.subscriptionId || req.body?.subscriptionId || req.query.subscription_id || req.body?.subscription_id;
         const origin = req.query.origin || req.body?.origin || '';
@@ -1049,22 +1130,27 @@ router.all('/demo-fulfill', async (req, res) => {
  */
 router.post(['/cashfree-webhook', '/webhook'], async (req, res) => {
     try {
+        if (!verifyCashfreeWebhookSignature(req)) {
+            console.warn('[Cashfree Webhook] Rejected request with invalid or missing signature');
+            return res.status(401).json({ status: 'ERROR', message: 'Invalid webhook signature' });
+        }
+
         const eventType = req.body?.type || req.body?.event;
         const eventData = req.body?.data;
 
-        console.log(`[Cashfree Webhook] Event received: ${eventType || 'unknown'}`);
+        console.log(`[Cashfree Webhook] Verified event received: ${eventType || 'unknown'}`);
 
-        // Handle Subscription Webhook events
+        // Handle Subscription Webhook events (fulfillSubscription re-verifies status with Cashfree API)
         const subId = eventData?.subscription?.subscription_id || eventData?.subscription_id || req.body?.subscription_id;
         const subStatus = eventData?.subscription?.subscription_status || eventData?.subscription_status || req.body?.subscription_status;
 
-        if (subId && (subStatus === 'ACTIVE' || eventType === 'SUBSCRIPTION_PAYMENT_SUCCESS' || eventType === 'SUBSCRIPTION_ACTIVATED' || eventType === 'SUBSCRIPTION_CHARGED')) {
-            console.log(`[Cashfree Webhook] Fulfilling subscription ${subId}`);
+        if (subId && (subStatus === 'ACTIVE' || subStatus === 'COMPLETED' || eventType === 'SUBSCRIPTION_PAYMENT_SUCCESS' || eventType === 'SUBSCRIPTION_ACTIVATED' || eventType === 'SUBSCRIPTION_CHARGED')) {
+            console.log(`[Cashfree Webhook] Verifying & fulfilling subscription ${subId}`);
             await fulfillSubscription(subId, req.body);
             return res.status(200).json({ status: 'OK' });
         }
 
-        // Handle Order Webhook events
+        // Handle Order Webhook events (fulfillPaymentOrder re-verifies status & amount with Cashfree API)
         const orderId = eventData?.order?.order_id || req.body?.order_id;
         const orderStatus = eventData?.order?.order_status || req.body?.order_status;
 
@@ -1075,7 +1161,7 @@ router.post(['/cashfree-webhook', '/webhook'], async (req, res) => {
         res.status(200).json({ status: 'OK' });
     } catch (err) {
         console.error('[Cashfree Webhook Error]', err);
-        res.status(200).json({ status: 'ERROR', message: err.message });
+        res.status(500).json({ status: 'ERROR', message: 'Webhook processing failed' });
     }
 });
 
@@ -1241,7 +1327,7 @@ const APPLE_SUB_PRODUCT_MAP = {
     'com.leteski.community.premium.yearly': 'yearly',
 };
 
-async function verifyAppleReceiptWithApple(receiptData) {
+async function verifyAppleReceiptWithApple(receiptData, expectedProductId, expectedTransactionId) {
     if (!receiptData) {
         return { valid: false, reason: 'Missing Apple transactionReceipt' };
     }
@@ -1276,8 +1362,30 @@ async function verifyAppleReceiptWithApple(receiptData) {
         }
 
         const bundleId = data.receipt?.bundle_id;
-        if (bundleId && bundleId !== 'com.leteski.community') {
-            return { valid: false, reason: `Bundle ID mismatch: ${bundleId}` };
+        if (!bundleId || bundleId !== 'com.leteski.community') {
+            return { valid: false, reason: `Bundle ID mismatch: ${bundleId || 'missing'}` };
+        }
+
+        const receiptTxns = [
+            ...(Array.isArray(data.receipt?.in_app) ? data.receipt.in_app : []),
+            ...(Array.isArray(data.latest_receipt_info) ? data.latest_receipt_info : []),
+        ];
+
+        if (expectedProductId || expectedTransactionId) {
+            const matched = receiptTxns.find((tx) => {
+                const productOk = !expectedProductId || tx.product_id === expectedProductId;
+                const txOk =
+                    !expectedTransactionId ||
+                    String(tx.transaction_id) === String(expectedTransactionId) ||
+                    String(tx.original_transaction_id) === String(expectedTransactionId);
+                return productOk && txOk;
+            });
+            if (!matched) {
+                return {
+                    valid: false,
+                    reason: 'Transaction or product does not match verified Apple receipt',
+                };
+            }
         }
 
         return { valid: true, receipt: data };
@@ -1392,20 +1500,19 @@ async function grantAppleIapEntitlement({ userId, productId, transactionId, rece
 
 router.post('/apple-iap/verify', async (req, res) => {
     try {
-        const { userId, productId, transactionId, transactionReceipt } = req.body || {};
-        if (!userId || !productId || !transactionId) {
-            return res.status(400).json({ message: 'userId, productId, and transactionId are required' });
+        const authUserId = req.isAdmin ? (req.body?.userId || req.userId) : req.userId;
+        const { productId, transactionId, transactionReceipt } = req.body || {};
+        if (!authUserId || !productId || !transactionId || !transactionReceipt) {
+            return res.status(400).json({ message: 'productId, transactionId, and transactionReceipt are required' });
         }
 
-        if (transactionReceipt) {
-            const verification = await verifyAppleReceiptWithApple(transactionReceipt);
-            if (!verification.valid) {
-                return res.status(400).json({ message: verification.reason || 'Invalid Apple receipt' });
-            }
+        const verification = await verifyAppleReceiptWithApple(transactionReceipt, productId, transactionId);
+        if (!verification.valid) {
+            return res.status(400).json({ message: verification.reason || 'Invalid Apple receipt' });
         }
 
         const result = await grantAppleIapEntitlement({
-            userId,
+            userId: authUserId,
             productId,
             transactionId,
             receiptData: transactionReceipt,
@@ -1420,29 +1527,28 @@ router.post('/apple-iap/verify', async (req, res) => {
         });
     } catch (err) {
         console.error('[Apple IAP Verify Error]', err);
-        res.status(500).json({ message: err.message || 'Failed to verify Apple In-App Purchase' });
+        res.status(500).json({ message: 'Failed to verify Apple In-App Purchase' });
     }
 });
 
 router.post('/apple-iap/restore', async (req, res) => {
     try {
-        const { userId, purchases = [] } = req.body || {};
-        if (!userId || !Array.isArray(purchases)) {
-            return res.status(400).json({ message: 'userId and purchases array are required' });
+        const authUserId = req.isAdmin ? (req.body?.userId || req.userId) : req.userId;
+        const { purchases = [] } = req.body || {};
+        if (!authUserId || !Array.isArray(purchases)) {
+            return res.status(400).json({ message: 'purchases array is required' });
         }
 
         let restoredCount = 0;
         let latestUser = null;
 
         for (const item of purchases) {
-            if (!item?.productId || !item?.transactionId) continue;
+            if (!item?.productId || !item?.transactionId || !item?.transactionReceipt) continue;
             if (!APPLE_SUB_PRODUCT_MAP[item.productId]) continue;
-            if (item.transactionReceipt) {
-                const v = await verifyAppleReceiptWithApple(item.transactionReceipt);
-                if (!v.valid) continue;
-            }
+            const v = await verifyAppleReceiptWithApple(item.transactionReceipt, item.productId, item.transactionId);
+            if (!v.valid) continue;
             const resGrant = await grantAppleIapEntitlement({
-                userId,
+                userId: authUserId,
                 productId: item.productId,
                 transactionId: item.transactionId,
                 receiptData: item.transactionReceipt,
@@ -1462,7 +1568,7 @@ router.post('/apple-iap/restore', async (req, res) => {
         });
     } catch (err) {
         console.error('[Apple IAP Restore Error]', err);
-        res.status(500).json({ message: err.message || 'Failed to restore purchases' });
+        res.status(500).json({ message: 'Failed to restore purchases' });
     }
 });
 

@@ -1,0 +1,19 @@
+.git
+.gitignore
+.expo
+node_modules
+dist
+server/node_modules
+server/.env
+.env
+.env.*
+credentials.json
+expo ssh1/
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+*.pem
+*.log
+scratch/

@@ -1,6 +1,10 @@
 const path = require('path');
 const fs = require('fs');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
+if (!process.env.JWT_SECRET || !String(process.env.JWT_SECRET).trim()) {
+    console.error('[FATAL] JWT_SECRET environment variable is missing. Refusing to start.');
+    process.exit(1);
+}
 let express = require('express')
 let app = express()
 let cors = require('cors')
@@ -43,7 +47,12 @@ const uploadsBaseDir = path.resolve(__dirname, '../assets/uploads');
 });
 
 // middlewares
-app.use(express.json({ limit: '50mb' }))
+app.use(express.json({
+    limit: '50mb',
+    verify: (req, res, buf) => {
+        req.rawBody = buf.toString('utf8');
+    },
+}))
 app.use(express.urlencoded({ limit: '50mb', extended: false }))
 app.use(cors({
     origin: true, credentials: true

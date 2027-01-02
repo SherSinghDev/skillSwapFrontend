@@ -41,7 +41,7 @@ function resolveRequesterAuth(req) {
   if (!token) return { isAdmin: false, userId: null };
 
   const secrets = Array.from(
-    new Set([process.env.JWT_SECRET, process.env.ADMIN_JWT_SECRET, 'leteski-secret-key'].filter(Boolean))
+    new Set([process.env.JWT_SECRET, process.env.ADMIN_JWT_SECRET].filter(Boolean))
   );
 
   for (const secret of secrets) {
@@ -1244,8 +1244,43 @@ router.get('/:id/recordings/:index/watch', async (req, res) => {
  * POST /classes/webhook/100ms
  * Webhook receiver for 100ms events (e.g. recording success)
  */
+function verify100msWebhookSignature(req) {
+  const secret = (process.env.HMS_WEBHOOK_SECRET || process.env.HMS_SECRET || '').trim();
+  if (!secret) return false;
+
+  const crypto = require('crypto');
+  const timingSafeEq = (a, b) => {
+    const bufA = Buffer.from(String(a || ''), 'utf8');
+    const bufB = Buffer.from(String(b || ''), 'utf8');
+    return bufA.length > 0 && bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+  };
+
+  const directSecret = req.headers['x-webhook-secret'] || req.headers['x-hms-secret'] || req.headers['x-100ms-secret'];
+  if (directSecret && timingSafeEq(String(directSecret).trim(), secret)) {
+    return true;
+  }
+
+  const sigHeader = req.headers['x-100ms-signature'] || req.headers['x-hms-signature'];
+  if (sigHeader) {
+    const rawBody = typeof req.rawBody === 'string' ? req.rawBody : JSON.stringify(req.body || {});
+    const expectedHex = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+    const expectedB64 = crypto.createHmac('sha256', secret).update(rawBody).digest('base64');
+    const cleanSig = String(sigHeader).trim().replace(/^sha256=/i, '');
+    if (timingSafeEq(cleanSig, expectedHex) || timingSafeEq(cleanSig, expectedB64)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 router.post('/webhook/100ms', async (req, res) => {
-  // 1. Send an immediate 200 OK to prevent 100ms from retrying
+  if (!verify100msWebhookSignature(req)) {
+    console.warn('[POST /classes/webhook/100ms] Rejected request with invalid or missing signature');
+    return res.status(401).json({ message: 'Invalid webhook signature' });
+  }
+
+  // Send 200 OK after signature verification to prevent 100ms from retrying
   res.status(200).send('OK');
 
   try {
